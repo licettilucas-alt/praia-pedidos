@@ -1,18 +1,18 @@
 ﻿<#
 .SYNOPSIS
-    Suite automatizada de auditoria de QA e seguranca para o projeto Praia Pedidos (v1.3.0).
+    Suite automatizada de auditoria de QA e seguranca para o projeto Praia Pedidos (v1.3.1).
 
 .DESCRIPTION
-    Valida a integridade estrutural do projeto, artefatos da release v1.3.0
-    (dist\praia-pedidos-v1.3.0.apk, dist\praia-pedidos-latest.apk e version.json),
+    Valida a integridade estrutural do projeto, artefatos da release v1.3.1
+    (dist\praia-pedidos-v1.3.1.apk, dist\praia-pedidos-latest.apk e version.json com updatedAt),
     operacao 100% offline, 7 funcionalidades principais, cardapio real
     (Porcoes Caioba & Na Onda Mansa) com protecao do Pastel de Pizza,
     Parceiro IA, pagamentos Debito e Credito separados, copia para o Lucas (copyToOwner),
-    disparo imediato + Observacoes e interface de foto em assets/index.html,
-    suporte whatsapp://send, com.whatsapp, captureOrderPhoto e openWhatsAppWithPhoto
-    em MainActivity.java, metadados e permissoes do APK via aapt2
-    (incluindo REQUEST_INSTALL_PACKAGES, RECORD_AUDIO e CAMERA), assinatura criptografica
-    v2/v3 via apksigner (com fallback automatico para java -jar lib\apksigner.jar)
+    disparo imediato + Observacoes, interface de foto e exibicao de data/hora da atualizacao
+    em assets/index.html, suporte whatsapp://send, com.whatsapp, captureOrderPhoto,
+    openWhatsAppWithPhoto e getAppBuildDate em MainActivity.java, metadados e permissoes
+    do APK via aapt2 (incluindo REQUEST_INSTALL_PACKAGES, RECORD_AUDIO e CAMERA), assinatura
+    criptografica v2/v3 via apksigner (com fallback automatico para java -jar lib\apksigner.jar)
     e controles estaticos de seguranca em AndroidManifest.xml, MainActivity.java e
     PdfShareProvider.java (incluindo path traversal em /pdfs/*.pdf, /updates/*.apk e
     /photos/*.jpg mantendo /pdfs e /updates estritamente MODE_READ_ONLY, <queries>
@@ -31,10 +31,10 @@
 [CmdletBinding()]
 param(
     [string]$ProjectRoot = "",
-    [string]$ApkRelativePath = "dist\praia-pedidos-v1.3.0.apk",
+    [string]$ApkRelativePath = "dist\praia-pedidos-v1.3.1.apk",
     [string]$LatestApkRelativePath = "dist\praia-pedidos-latest.apk",
-    [string]$ExpectedVersionName = "1.3.0",
-    [int]$ExpectedVersionCode = 6,
+    [string]$ExpectedVersionName = "1.3.1",
+    [int]$ExpectedVersionCode = 7,
     [string]$SdkPath = "",
     [switch]$CheckDevice
 )
@@ -288,6 +288,17 @@ if (Test-Path -Path $versionJsonPath -PathType Leaf) {
         } else {
             Add-AuditResult -Category "Release" -Status "WARN" -Check "version.json: notes" `
                 -Details "Campo 'notes' vazio em version.json."
+        }
+
+        $updatedAtProp = $vObj.PSObject.Properties["updatedAt"]
+        $updatedAtVal  = if ($null -ne $updatedAtProp) { [string]$updatedAtProp.Value } else { "" }
+        if (-not [string]::IsNullOrWhiteSpace($updatedAtVal) -and
+            ($updatedAtVal -match '(\d{4}-\d{2}-\d{2}|\d{2}/\d{2}/\d{4})')) {
+            Add-AuditResult -Category "Release" -Status "PASS" -Check "version.json: updatedAt" `
+                -Details ("Confirmado updatedAt='{0}'." -f $updatedAtVal)
+        } else {
+            Add-AuditResult -Category "Release" -Status "FAIL" -Check "version.json: updatedAt" `
+                -Details ("Campo 'updatedAt' ausente ou sem data/hora valida em version.json ('{0}')." -f $updatedAtVal)
         }
     } catch {
         Add-AuditResult -Category "Release" -Status "FAIL" -Check "Parse JSON de version.json" `
@@ -609,6 +620,18 @@ if (Test-Path -Path $indexHtmlPath -PathType Leaf) {
     } else {
         Add-AuditResult -Category "Recursos v1.3.0" -Status "FAIL" -Check "UI: Interface de Foto do Pedido" `
             -Details ("bridge(captureOrderPhoto+openWhatsAppWithPhoto)={0}, controlesFoto={1}." -f $hasUiPhotoBridge, $hasUiPhotoControls)
+    }
+
+    # 2.9 Melhorias v1.3.1: Exibicao de data/hora da atualizacao (getAppBuildDate / updatedAt)
+    $hasUiBuildDate  = [regex]::IsMatch($htmlContent, '\bgetAppBuildDate\b')
+    $hasUiUpdatedAt  = [regex]::IsMatch($htmlContent, '\bupdatedAt\b')
+    $hasUiDateLabel  = [regex]::IsMatch($htmlContent, '(Atualizado\s+em|Build\s+em|[úu]ltima\s+atualiza[çc][aã]o|data.*atualiza[çc][aã]o|buildDate)', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+    if (($hasUiBuildDate -or $hasUiUpdatedAt) -and $hasUiDateLabel) {
+        Add-AuditResult -Category "Recursos v1.3.1" -Status "PASS" -Check "UI: Exibicao de data/hora da atualizacao" `
+            -Details ("Confirmado em assets/index.html (getAppBuildDate={0}, updatedAt={1}, rotuloData={2})." -f $hasUiBuildDate, $hasUiUpdatedAt, $hasUiDateLabel)
+    } else {
+        Add-AuditResult -Category "Recursos v1.3.1" -Status "FAIL" -Check "UI: Exibicao de data/hora da atualizacao" `
+            -Details ("Ausente/incompleto em assets/index.html (getAppBuildDate={0}, updatedAt={1}, rotuloData={2})." -f $hasUiBuildDate, $hasUiUpdatedAt, $hasUiDateLabel)
     }
 } else {
     Add-AuditResult -Category "Funcionalidades" -Status "FAIL" -Check "Leitura de assets/index.html" `
@@ -1029,7 +1052,11 @@ if (Test-Path -Path $pdfProviderPath -PathType Leaf) {
 
     # Politica de leitura/escrita: /pdfs e /updates ESTRITAMENTE MODE_READ_ONLY + mutacoes bloqueadas
     $usesReadOnlyMode = [regex]::IsMatch($provCode, 'MODE_READ_ONLY')
-    $blocksWriteMode  = [regex]::IsMatch($provCode, 'mode\.contains\s*\(\s*"w"\s*\)') -and [regex]::IsMatch($provCode, 'SecurityException')
+    $blocksWriteMode  = (
+        [regex]::IsMatch($provCode, 'mode\.contains\s*\(\s*"w"\s*\)') -or
+        ([regex]::IsMatch($provCode, 'ParcelFileDescriptor\.parseMode\s*\(\s*mode\s*\)') -and
+         [regex]::IsMatch($provCode, '!=\s*ParcelFileDescriptor\.MODE_READ_ONLY'))
+    ) -and [regex]::IsMatch($provCode, 'SecurityException')
     $blocksMutations  = [regex]::IsMatch($provCode, 'UnsupportedOperationException')
     $hasWriteBranch   = [regex]::IsMatch($provCode, 'MODE_WRITE_ONLY|MODE_READ_WRITE|MODE_CREATE|MODE_TRUNCATE')
     $writeGuardedToPhotos = $true
@@ -1183,6 +1210,16 @@ if (Test-Path -Path $mainActivityPath -PathType Leaf) {
     } else {
         Add-AuditResult -Category "Recursos v1.3.0" -Status "FAIL" -Check "MainActivity: Foto do Pedido (captureOrderPhoto + openWhatsAppWithPhoto)" `
             -Details ("captureOrderPhoto={0}, openWhatsAppWithPhoto={1}, cameraFlow={2}." -f $hasCapturePhoto, $hasWaWithPhoto, $hasCameraFlow)
+    }
+
+    # Data/hora da compilacao/instalacao via JS Bridge (getAppBuildDate) - v1.3.1
+    $hasGetAppBuildDate = [regex]::IsMatch($mainCode, '\bgetAppBuildDate\s*\(')
+    if ($hasGetAppBuildDate) {
+        Add-AuditResult -Category "Recursos v1.3.1" -Status "PASS" -Check "MainActivity: Metodo getAppBuildDate()" `
+            -Details "Metodo getAppBuildDate() confirmado em MainActivity.java."
+    } else {
+        Add-AuditResult -Category "Recursos v1.3.1" -Status "FAIL" -Check "MainActivity: Metodo getAppBuildDate()" `
+            -Details "Metodo getAppBuildDate() nao encontrado em MainActivity.java."
     }
 }
 
