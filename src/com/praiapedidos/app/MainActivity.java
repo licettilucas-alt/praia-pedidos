@@ -88,7 +88,7 @@ public class MainActivity extends Activity {
     private static final String PREFS_KEY_STATE = "app_state";
     private static final String PREFS_KEY_AI_API_KEY = "ai_api_key";
     private static final String APP_URL = "file:///android_asset/index.html";
-    private static final String APP_VERSION_NAME = "1.3.1";
+    private static final String APP_VERSION_NAME = "1.3.2";
     private static final String UPDATE_APK_FILENAME = "praia-pedidos-update.apk";
     private static final String STATE_PENDING_PHOTO_FILENAME = "pending_photo_filename";
 
@@ -2016,17 +2016,17 @@ public class MainActivity extends Activity {
                             Uri waUri = Uri.parse("whatsapp://send?phone=" + digits + "&text=" + encodedText);
 
                             try {
-                                Intent waIntent = new Intent(Intent.ACTION_VIEW, waUri);
-                                waIntent.setPackage("com.whatsapp");
-                                startActivity(waIntent);
+                                Intent waBusinessIntent = new Intent(Intent.ACTION_VIEW, waUri);
+                                waBusinessIntent.setPackage("com.whatsapp.w4b");
+                                startActivity(waBusinessIntent);
                                 return;
                             } catch (ActivityNotFoundException | SecurityException ignored) {
                             }
 
                             try {
-                                Intent waBusinessIntent = new Intent(Intent.ACTION_VIEW, waUri);
-                                waBusinessIntent.setPackage("com.whatsapp.w4b");
-                                startActivity(waBusinessIntent);
+                                Intent waIntent = new Intent(Intent.ACTION_VIEW, waUri);
+                                waIntent.setPackage("com.whatsapp");
+                                startActivity(waIntent);
                                 return;
                             } catch (ActivityNotFoundException | SecurityException ignored) {
                             }
@@ -2036,21 +2036,21 @@ public class MainActivity extends Activity {
                             startActivity(webIntent);
                         } else {
                             try {
-                                Intent waSend = new Intent(Intent.ACTION_SEND);
-                                waSend.setType("text/plain");
-                                waSend.putExtra(Intent.EXTRA_TEXT, safeMessage);
-                                waSend.setPackage("com.whatsapp");
-                                startActivity(waSend);
-                                return;
-                            } catch (ActivityNotFoundException | SecurityException ignored) {
-                            }
-
-                            try {
                                 Intent waBusinessSend = new Intent(Intent.ACTION_SEND);
                                 waBusinessSend.setType("text/plain");
                                 waBusinessSend.putExtra(Intent.EXTRA_TEXT, safeMessage);
                                 waBusinessSend.setPackage("com.whatsapp.w4b");
                                 startActivity(waBusinessSend);
+                                return;
+                            } catch (ActivityNotFoundException | SecurityException ignored) {
+                            }
+
+                            try {
+                                Intent waSend = new Intent(Intent.ACTION_SEND);
+                                waSend.setType("text/plain");
+                                waSend.putExtra(Intent.EXTRA_TEXT, safeMessage);
+                                waSend.setPackage("com.whatsapp");
+                                startActivity(waSend);
                                 return;
                             } catch (ActivityNotFoundException | SecurityException ignored) {
                             }
@@ -2102,23 +2102,23 @@ public class MainActivity extends Activity {
                         Uri photoUri = PdfShareProvider.getUriForPhoto(photoFile.getName());
 
                         try {
-                            Intent waPhoto = buildWhatsAppPhotoIntent(photoUri, safeMessage, digits, "com.whatsapp");
-                            try {
-                                grantUriPermission("com.whatsapp", photoUri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                            } catch (Exception ignored) {
-                            }
-                            startActivity(waPhoto);
-                            return;
-                        } catch (ActivityNotFoundException | SecurityException ignored) {
-                        }
-
-                        try {
                             Intent waBizPhoto = buildWhatsAppPhotoIntent(photoUri, safeMessage, digits, "com.whatsapp.w4b");
                             try {
                                 grantUriPermission("com.whatsapp.w4b", photoUri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
                             } catch (Exception ignored) {
                             }
                             startActivity(waBizPhoto);
+                            return;
+                        } catch (ActivityNotFoundException | SecurityException ignored) {
+                        }
+
+                        try {
+                            Intent waPhoto = buildWhatsAppPhotoIntent(photoUri, safeMessage, digits, "com.whatsapp");
+                            try {
+                                grantUriPermission("com.whatsapp", photoUri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                            } catch (Exception ignored) {
+                            }
+                            startActivity(waPhoto);
                             return;
                         } catch (ActivityNotFoundException | SecurityException ignored) {
                         }
@@ -2172,6 +2172,72 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String getAppVersion() {
             return getInstalledVersionName();
+        }
+
+        @JavascriptInterface
+        public boolean isAutoSendEnabled() {
+            return WhatsAppAutoSendService.isServiceEnabled(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void openAutoSendSettings() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
+                    try {
+                        showToastOnUi("Ative 'Praia Pedidos — Envio Automático' em Serviços baixados.");
+                        Intent intent = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
+                        startActivity(intent);
+                    } catch (Exception e) {
+                        showToastOnUi("Abra Configurações > Acessibilidade > Praia Pedidos.");
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public boolean startAutoWhatsAppQueue(final String targetsJson) {
+            if (!WhatsAppAutoSendService.isServiceEnabled(MainActivity.this)) {
+                return false;
+            }
+            try {
+                JSONArray arr = new JSONArray(targetsJson != null ? targetsJson : "[]");
+                final List<WhatsAppAutoSendService.PendingTarget> list = new ArrayList<WhatsAppAutoSendService.PendingTarget>();
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONObject obj = arr.optJSONObject(i);
+                    if (obj == null) {
+                        continue;
+                    }
+                    String digits = normalizeBrPhoneDigits(obj.optString("phone", ""));
+                    if (digits.isEmpty()) {
+                        continue;
+                    }
+                    String msg = obj.optString("message", "");
+                    String rawPhoto = obj.optString("photoFilename", "").trim();
+                    String photo = rawPhoto;
+                    if (ASSET_PIZZA_LOGO_TOKEN.equals(rawPhoto)) {
+                        File assetLogo = ensureAssetPhotoInCache(ASSET_PIZZA_LOGO_FILENAME);
+                        photo = (assetLogo != null && assetLogo.exists()) ? assetLogo.getName() : "";
+                    }
+                    String name = obj.optString("name", "");
+                    list.add(new WhatsAppAutoSendService.PendingTarget(digits, msg, photo, name));
+                }
+                if (list.isEmpty()) {
+                    return false;
+                }
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        WhatsAppAutoSendService.startQueue(MainActivity.this, list);
+                    }
+                });
+                return true;
+            } catch (Exception ignored) {
+                return false;
+            }
         }
 
         @JavascriptInterface
