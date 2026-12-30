@@ -81,7 +81,7 @@ public class MainActivity extends Activity {
     private static final String PREFS_KEY_STATE = "app_state";
     private static final String PREFS_KEY_AI_API_KEY = "ai_api_key";
     private static final String APP_URL = "file:///android_asset/index.html";
-    private static final String APP_VERSION_NAME = "1.2.0";
+    private static final String APP_VERSION_NAME = "1.2.1";
     private static final String UPDATE_APK_FILENAME = "praia-pedidos-update.apk";
 
     private static final int REQ_CODE_LOCATION = 1001;
@@ -775,7 +775,7 @@ public class MainActivity extends Activity {
             }
             return info.versionCode;
         } catch (Exception e) {
-            return 3L;
+            return 4L;
         }
     }
 
