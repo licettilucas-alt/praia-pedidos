@@ -57,18 +57,13 @@ public class WhatsAppAutoSendService extends AccessibilityService {
     private final Handler handler = new Handler(Looper.getMainLooper());
 
     public static boolean isServiceEnabled(Context context) {
+        if (activeInstance != null) {
+            return true;
+        }
         if (context == null) {
             return false;
         }
         try {
-            int enabled = Settings.Secure.getInt(
-                    context.getContentResolver(),
-                    Settings.Secure.ACCESSIBILITY_ENABLED,
-                    0
-            );
-            if (enabled != 1) {
-                return false;
-            }
             String settingValue = Settings.Secure.getString(
                     context.getContentResolver(),
                     Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
