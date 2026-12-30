@@ -1,19 +1,22 @@
 ﻿<#
 .SYNOPSIS
-    Suite automatizada de auditoria de QA e seguranca para o projeto Praia Pedidos (v1.2.1).
+    Suite automatizada de auditoria de QA e seguranca para o projeto Praia Pedidos (v1.3.0).
 
 .DESCRIPTION
-    Valida a integridade estrutural do projeto, artefatos da release v1.2.1
-    (dist\praia-pedidos-v1.2.1.apk, dist\praia-pedidos-latest.apk e version.json),
+    Valida a integridade estrutural do projeto, artefatos da release v1.3.0
+    (dist\praia-pedidos-v1.3.0.apk, dist\praia-pedidos-latest.apk e version.json),
     operacao 100% offline, 7 funcionalidades principais, cardapio real
     (Porcoes Caioba & Na Onda Mansa) com protecao do Pastel de Pizza,
-    Parceiro IA, pagamentos Debito e Credito separados e copia para o Lucas (copyToOwner)
-    em assets/index.html, metadados e permissoes do APK via aapt2
-    (incluindo REQUEST_INSTALL_PACKAGES e RECORD_AUDIO), assinatura criptografica
+    Parceiro IA, pagamentos Debito e Credito separados, copia para o Lucas (copyToOwner),
+    disparo imediato + Observacoes e interface de foto em assets/index.html,
+    suporte whatsapp://send, com.whatsapp, captureOrderPhoto e openWhatsAppWithPhoto
+    em MainActivity.java, metadados e permissoes do APK via aapt2
+    (incluindo REQUEST_INSTALL_PACKAGES, RECORD_AUDIO e CAMERA), assinatura criptografica
     v2/v3 via apksigner (com fallback automatico para java -jar lib\apksigner.jar)
     e controles estaticos de seguranca em AndroidManifest.xml, MainActivity.java e
-    PdfShareProvider.java (incluindo path traversal em /pdfs/*.pdf e /updates/*.apk,
-    <queries> para RecognitionService e TTS_SERVICE, e garantia de que a API key
+    PdfShareProvider.java (incluindo path traversal em /pdfs/*.pdf, /updates/*.apk e
+    /photos/*.jpg mantendo /pdfs e /updates estritamente MODE_READ_ONLY, <queries>
+    para RecognitionService, TTS_SERVICE e IMAGE_CAPTURE, e garantia de que a API key
     nunca e logada nem hardcoded).
 
     Opcionalmente, com -CheckDevice, audita tambem a instalacao no dispositivo Android via ADB.
@@ -28,10 +31,10 @@
 [CmdletBinding()]
 param(
     [string]$ProjectRoot = "",
-    [string]$ApkRelativePath = "dist\praia-pedidos-v1.2.1.apk",
+    [string]$ApkRelativePath = "dist\praia-pedidos-v1.3.0.apk",
     [string]$LatestApkRelativePath = "dist\praia-pedidos-latest.apk",
-    [string]$ExpectedVersionName = "1.2.1",
-    [int]$ExpectedVersionCode = 4,
+    [string]$ExpectedVersionName = "1.3.0",
+    [int]$ExpectedVersionCode = 6,
     [string]$SdkPath = "",
     [switch]$CheckDevice
 )
@@ -572,6 +575,41 @@ if (Test-Path -Path $indexHtmlPath -PathType Leaf) {
         Add-AuditResult -Category "Recursos v1.2.1" -Status "FAIL" -Check "UI: Copia para o proprio Lucas (copyToOwner)" `
             -Details "Identificador 'copyToOwner' nao encontrado em assets/index.html."
     }
+
+    # 2.7 Melhorias v1.2.2: Disparo imediato no WhatsApp + Campo/Secao Observacoes
+    $hasObservacoes = [regex]::IsMatch($htmlContent, 'Observa[çc][õo]es', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+    if ($hasObservacoes) {
+        Add-AuditResult -Category "Recursos v1.2.2" -Status "PASS" -Check "UI: Campo/Secao Observacoes" `
+            -Details "Campo/secao 'Observacoes' confirmado em assets/index.html."
+    } else {
+        Add-AuditResult -Category "Recursos v1.2.2" -Status "FAIL" -Check "UI: Campo/Secao Observacoes" `
+            -Details "Referencia a 'Observacoes' nao encontrada em assets/index.html."
+    }
+
+    $hasDisparoImediato = [regex]::IsMatch(
+        $htmlContent,
+        '(openWhatsApp|whatsapp://send|sendWhatsApp|disparo\s*imediato|envio\s*imediato|imediato|abrirWhatsApp)',
+        [System.Text.RegularExpressions.RegexOptions]::IgnoreCase
+    )
+    if ($hasDisparoImediato) {
+        Add-AuditResult -Category "Recursos v1.2.2" -Status "PASS" -Check "UI: Fluxo de Disparo Imediato (WhatsApp)" `
+            -Details "Logica/acao de disparo imediato no WhatsApp localizada em assets/index.html."
+    } else {
+        Add-AuditResult -Category "Recursos v1.2.2" -Status "FAIL" -Check "UI: Fluxo de Disparo Imediato (WhatsApp)" `
+            -Details "Fluxo de disparo imediato (openWhatsApp/whatsapp://send/imediato) nao encontrado em assets/index.html."
+    }
+
+    # 2.8 Melhorias v1.3.0: Interface de Foto do Pedido + Bridge Native (captureOrderPhoto / openWhatsAppWithPhoto)
+    $hasUiPhotoBridge = [regex]::IsMatch($htmlContent, '\bcaptureOrderPhoto\b') -and
+                        [regex]::IsMatch($htmlContent, '\bopenWhatsAppWithPhoto\b')
+    $hasUiPhotoControls = [regex]::IsMatch($htmlContent, '(foto|c[aâ]mera|photo)', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+    if ($hasUiPhotoBridge -and $hasUiPhotoControls) {
+        Add-AuditResult -Category "Recursos v1.3.0" -Status "PASS" -Check "UI: Interface de Foto do Pedido" `
+            -Details "Controles de foto/camera e chamadas captureOrderPhoto/openWhatsAppWithPhoto confirmados em assets/index.html."
+    } else {
+        Add-AuditResult -Category "Recursos v1.3.0" -Status "FAIL" -Check "UI: Interface de Foto do Pedido" `
+            -Details ("bridge(captureOrderPhoto+openWhatsAppWithPhoto)={0}, controlesFoto={1}." -f $hasUiPhotoBridge, $hasUiPhotoControls)
+    }
 } else {
     Add-AuditResult -Category "Funcionalidades" -Status "FAIL" -Check "Leitura de assets/index.html" `
         -Details "Validacao ignorada porque assets/index.html nao existe."
@@ -627,14 +665,15 @@ if (-not (Test-Path -Path $apkPath -PathType Leaf)) {
         }
     }
 
-    # Checar permissoes compiladas no APK (REQUEST_INSTALL_PACKAGES, RECORD_AUDIO, GPS, INTERNET)
+    # Checar permissoes compiladas no APK (REQUEST_INSTALL_PACKAGES, RECORD_AUDIO, CAMERA, GPS, INTERNET)
     $permLines = & $aapt2Path dump permissions $apkPath 2>&1
     $permText  = ($permLines | Out-String)
     $requiredPerms = @(
         "android.permission.INTERNET",
         "android.permission.ACCESS_FINE_LOCATION",
         "android.permission.REQUEST_INSTALL_PACKAGES",
-        "android.permission.RECORD_AUDIO"
+        "android.permission.RECORD_AUDIO",
+        "android.permission.CAMERA"
     )
     foreach ($perm in $requiredPerms) {
         if ($permText -match [regex]::Escape($perm)) {
@@ -809,6 +848,19 @@ if (Test-Path -Path $manifestPath -PathType Leaf) {
                 -Details "Permissao android.permission.RECORD_AUDIO ausente em AndroidManifest.xml."
         }
 
+        # Permissao CAMERA no Manifest (v1.3.0 Foto do Pedido)
+        $cameraNode = $manifestXml.SelectSingleNode(
+            "//uses-permission[@android:name='android.permission.CAMERA']",
+            $nsMgr
+        )
+        if ($null -ne $cameraNode) {
+            Add-AuditResult -Category "Seguranca" -Status "PASS" -Check "Manifest: CAMERA" `
+                -Details "Permissao android.permission.CAMERA declarada para captura de foto do pedido."
+        } else {
+            Add-AuditResult -Category "Seguranca" -Status "FAIL" -Check "Manifest: CAMERA" `
+                -Details "Permissao android.permission.CAMERA ausente em AndroidManifest.xml."
+        }
+
         # MainActivity android:exported="true"
         $mainActNode = $manifestXml.SelectSingleNode(
             "//application/activity[@android:name='.MainActivity' or @android:name='com.praiapedidos.app.MainActivity']",
@@ -895,6 +947,19 @@ if (Test-Path -Path $manifestPath -PathType Leaf) {
                 -Details "Intent action 'android.intent.action.TTS_SERVICE' ausente em <queries> (obrigatoria no Android 11+)."
         }
 
+        # <queries> para IMAGE_CAPTURE (v1.3.0 - Android 11+)
+        $imgCapNode = $manifestXml.SelectSingleNode(
+            "//queries/intent/action[@android:name='android.media.action.IMAGE_CAPTURE']",
+            $nsMgr
+        )
+        if ($null -ne $imgCapNode) {
+            Add-AuditResult -Category "Seguranca" -Status "PASS" -Check "Bloco <queries> para IMAGE_CAPTURE" `
+                -Details "Intent action 'android.media.action.IMAGE_CAPTURE' declarada em <queries>."
+        } else {
+            Add-AuditResult -Category "Seguranca" -Status "FAIL" -Check "Bloco <queries> para IMAGE_CAPTURE" `
+                -Details "Intent action 'android.media.action.IMAGE_CAPTURE' ausente em <queries> (obrigatoria no Android 11+)."
+        }
+
         # Checar debuggable="true"
         $appNode = $manifestXml.SelectSingleNode("//application")
         $debuggable = ""
@@ -914,7 +979,7 @@ if (Test-Path -Path $manifestPath -PathType Leaf) {
     }
 }
 
-# 5.2 PdfShareProvider.java (incluindo /pdfs/*.pdf e /updates/*.apk)
+# 5.2 PdfShareProvider.java (incluindo /pdfs/*.pdf, /updates/*.apk e /photos/*.jpg)
 if (Test-Path -Path $pdfProviderPath -PathType Leaf) {
     $provCode = [System.IO.File]::ReadAllText($pdfProviderPath, [System.Text.Encoding]::UTF8)
 
@@ -927,38 +992,63 @@ if (Test-Path -Path $pdfProviderPath -PathType Leaf) {
             -Details "Segmento 'updates', extensao '.apk' e MIME 'application/vnd.android.package-archive' confirmados."
     } else {
         Add-AuditResult -Category "Seguranca" -Status "FAIL" -Check "PdfShareProvider: Rota /updates/*.apk (auto-update)" `
-            -Details ("updates={0}, .apk={1}, MIME_APK={2} (todos obrigatorios na v1.1.0)." -f $hasUpdatesSeg, $hasApkExt, $hasApkMime)
+            -Details ("updates={0}, .apk={1}, MIME_APK={2} (todos obrigatorios)." -f $hasUpdatesSeg, $hasApkExt, $hasApkMime)
     }
 
-    # Protecao contra path traversal em AMBAS as rotas (/pdfs/*.pdf e /updates/*.apk)
+    # Suporte a /photos/*.jpg e MIME image/jpeg (v1.3.0)
+    $hasPhotosSeg  = [regex]::IsMatch($provCode, '"photos"')
+    $hasJpgExt     = [regex]::IsMatch($provCode, '"\.jpg"', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+    $hasJpegMime   = [regex]::IsMatch($provCode, 'image/jpeg', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+    if ($hasPhotosSeg -and $hasJpgExt -and $hasJpegMime) {
+        Add-AuditResult -Category "Seguranca" -Status "PASS" -Check "PdfShareProvider: Rota /photos/*.jpg (foto do pedido)" `
+            -Details "Segmento 'photos', extensao '.jpg' e MIME 'image/jpeg' confirmados."
+    } else {
+        Add-AuditResult -Category "Seguranca" -Status "FAIL" -Check "PdfShareProvider: Rota /photos/*.jpg (foto do pedido)" `
+            -Details ("photos={0}, .jpg={1}, MIME_JPEG={2} (todos obrigatorios na v1.3.0)." -f $hasPhotosSeg, $hasJpgExt, $hasJpegMime)
+    }
+
+    # Protecao contra path traversal em TODAS as 3 rotas (/pdfs/*.pdf, /updates/*.apk e /photos/*.jpg)
     $checksDotDot     = [regex]::IsMatch($provCode, 'contains\s*\(\s*"\.\."\s*\)')
     $checksSeparators = [regex]::IsMatch($provCode, 'contains\s*\(\s*"/"\s*\)') -and [regex]::IsMatch($provCode, 'contains\s*\(\s*"\\\\"\s*\)')
     $checksNullByte   = [regex]::IsMatch($provCode, "indexOf\s*\(\s*'\\0'\s*\)")
     $checksCanonical  = [regex]::IsMatch($provCode, 'getCanonicalPath\s*\(') -and [regex]::IsMatch($provCode, 'startsWith\s*\(\s*[^)]*\+\s*File\.separator\s*\)')
-    $checksBothSafe   = [regex]::IsMatch($provCode, 'isSafeFilename\s*\(\s*filename\s*,\s*"\.pdf"\s*\)') -and
-                        [regex]::IsMatch($provCode, 'isSafeFilename\s*\(\s*filename\s*,\s*"\.apk"\s*\)')
+    $checksAllThree   = [regex]::IsMatch($provCode, 'isSafeFilename\s*\(\s*filename\s*,\s*"\.pdf"\s*\)') -and
+                        [regex]::IsMatch($provCode, 'isSafeFilename\s*\(\s*filename\s*,\s*"\.apk"\s*\)') -and
+                        [regex]::IsMatch($provCode, 'isSafeFilename\s*\(\s*filename\s*,\s*"\.jpg"\s*\)')
     $checksTwoSegs    = [regex]::IsMatch($provCode, 'segments\.size\s*\(\s*\)\s*!=\s*2')
 
-    if ($checksDotDot -and $checksSeparators -and $checksCanonical -and $checksBothSafe -and $checksTwoSegs) {
-        Add-AuditResult -Category "Seguranca" -Status "PASS" -Check "PdfShareProvider: Path Traversal (/pdfs/*.pdf e /updates/*.apk)" `
-            -Details ("Validacao completa confirmada: '..'={0}, '/' e '\'={1}, nullByte={2}, Canonical+Separator={3}, .pdf+.apk={4}, 2-segmentos={5}." `
-                -f $checksDotDot, $checksSeparators, $checksNullByte, $checksCanonical, $checksBothSafe, $checksTwoSegs)
+    if ($checksDotDot -and $checksSeparators -and $checksCanonical -and $checksAllThree -and $checksTwoSegs) {
+        Add-AuditResult -Category "Seguranca" -Status "PASS" -Check "PdfShareProvider: Path Traversal (/pdfs/*.pdf, /updates/*.apk e /photos/*.jpg)" `
+            -Details ("Validacao completa confirmada: '..'={0}, '/' e '\'={1}, nullByte={2}, Canonical+Separator={3}, .pdf+.apk+.jpg={4}, 2-segmentos={5}." `
+                -f $checksDotDot, $checksSeparators, $checksNullByte, $checksCanonical, $checksAllThree, $checksTwoSegs)
     } else {
-        Add-AuditResult -Category "Seguranca" -Status "FAIL" -Check "PdfShareProvider: Path Traversal (/pdfs/*.pdf e /updates/*.apk)" `
-            -Details ("Protecao incompleta: '..'={0}, '/' e '\'={1}, Canonical+Separator={2}, .pdf+.apk={3}, 2-segmentos={4}." `
-                -f $checksDotDot, $checksSeparators, $checksCanonical, $checksBothSafe, $checksTwoSegs)
+        Add-AuditResult -Category "Seguranca" -Status "FAIL" -Check "PdfShareProvider: Path Traversal (/pdfs/*.pdf, /updates/*.apk e /photos/*.jpg)" `
+            -Details ("Protecao incompleta: '..'={0}, '/' e '\'={1}, Canonical+Separator={2}, .pdf+.apk+.jpg={3}, 2-segmentos={4}." `
+                -f $checksDotDot, $checksSeparators, $checksCanonical, $checksAllThree, $checksTwoSegs)
     }
 
-    # Modo somente leitura no openFile e bloqueio de escrita
+    # Politica de leitura/escrita: /pdfs e /updates ESTRITAMENTE MODE_READ_ONLY + mutacoes bloqueadas
     $usesReadOnlyMode = [regex]::IsMatch($provCode, 'MODE_READ_ONLY')
-    $blocksWriteMode  = [regex]::IsMatch($provCode, 'mode\.contains\s*\(\s*"w"\s*\)')
+    $blocksWriteMode  = [regex]::IsMatch($provCode, 'mode\.contains\s*\(\s*"w"\s*\)') -and [regex]::IsMatch($provCode, 'SecurityException')
     $blocksMutations  = [regex]::IsMatch($provCode, 'UnsupportedOperationException')
-    if ($usesReadOnlyMode -and $blocksWriteMode -and $blocksMutations) {
-        Add-AuditResult -Category "Seguranca" -Status "PASS" -Check "PdfShareProvider: Abertura somente-leitura e mutacoes bloqueadas" `
-            -Details "MODE_READ_ONLY, bloqueio de modo 'w' e UnsupportedOperationException em insert/update/delete confirmados."
+    $hasWriteBranch   = [regex]::IsMatch($provCode, 'MODE_WRITE_ONLY|MODE_READ_WRITE|MODE_CREATE|MODE_TRUNCATE')
+    $writeGuardedToPhotos = $true
+    if ($hasWriteBranch) {
+        # Se houver abertura para escrita em openFile, ela deve ser restrita exclusivamente a categoria photos
+        $writeGuardedToPhotos = [regex]::IsMatch(
+            $provCode,
+            '(PHOTO[S]?_PATH_SEGMENT\.equals\s*\(\s*category\s*\)|"photos"\.equals\s*\(\s*category\s*\)|category\s*\.equals\s*\(\s*PHOTO[S]?_PATH_SEGMENT\s*\))'
+        )
+    }
+
+    if ($usesReadOnlyMode -and $blocksWriteMode -and $blocksMutations -and $writeGuardedToPhotos) {
+        Add-AuditResult -Category "Seguranca" -Status "PASS" -Check "PdfShareProvider: /pdfs e /updates estritamente MODE_READ_ONLY" `
+            -Details ("MODE_READ_ONLY={0}, bloqueio escrita (SecurityException)={1}, escrita restrita a /photos={2}, mutacoes bloqueadas={3}." `
+                -f $usesReadOnlyMode, $blocksWriteMode, $writeGuardedToPhotos, $blocksMutations)
     } else {
-        Add-AuditResult -Category "Seguranca" -Status "FAIL" -Check "PdfShareProvider: Abertura somente-leitura e mutacoes bloqueadas" `
-            -Details ("MODE_READ_ONLY={0}, blocksWriteMode={1}, blocksMutations={2}." -f $usesReadOnlyMode, $blocksWriteMode, $blocksMutations)
+        Add-AuditResult -Category "Seguranca" -Status "FAIL" -Check "PdfShareProvider: /pdfs e /updates estritamente MODE_READ_ONLY" `
+            -Details ("Politica violada/incompleta: MODE_READ_ONLY={0}, blocksWriteMode={1}, writeGuardedToPhotos={2}, blocksMutations={3}." `
+                -f $usesReadOnlyMode, $blocksWriteMode, $writeGuardedToPhotos, $blocksMutations)
     }
 }
 
@@ -1070,6 +1160,29 @@ if (Test-Path -Path $mainActivityPath -PathType Leaf) {
     } else {
         Add-AuditResult -Category "Seguranca" -Status "FAIL" -Check "MainActivity: Nenhuma API Key hardcoded" `
             -Details "ALERTA CRITICO: possivel API key real hardcoded encontrada em MainActivity.java!"
+    }
+
+    # Integracao nativa direta WhatsApp (whatsapp://send e com.whatsapp) - v1.2.2
+    $hasWaScheme = [regex]::IsMatch($mainCode, 'whatsapp://send', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+    $hasWaPkg    = [regex]::IsMatch($mainCode, '"com\.whatsapp"')
+    if ($hasWaScheme -and $hasWaPkg) {
+        Add-AuditResult -Category "Recursos v1.2.2" -Status "PASS" -Check "MainActivity: Integracao nativa WhatsApp (whatsapp://send + com.whatsapp)" `
+            -Details "Esquema 'whatsapp://send' e pacote 'com.whatsapp' confirmados em MainActivity.java."
+    } else {
+        Add-AuditResult -Category "Recursos v1.2.2" -Status "FAIL" -Check "MainActivity: Integracao nativa WhatsApp (whatsapp://send + com.whatsapp)" `
+            -Details ("whatsapp://send={0}, com.whatsapp={1} (ambos obrigatorios na v1.2.2)." -f $hasWaScheme, $hasWaPkg)
+    }
+
+    # Foto do Pedido + Envio no WhatsApp (captureOrderPhoto + openWhatsAppWithPhoto + CAMERA) - v1.3.0
+    $hasCapturePhoto = [regex]::IsMatch($mainCode, '\bcaptureOrderPhoto\s*\(')
+    $hasWaWithPhoto  = [regex]::IsMatch($mainCode, '\bopenWhatsAppWithPhoto\s*\(')
+    $hasCameraFlow   = [regex]::IsMatch($mainCode, 'ACTION_IMAGE_CAPTURE') -and [regex]::IsMatch($mainCode, 'CAMERA')
+    if ($hasCapturePhoto -and $hasWaWithPhoto -and $hasCameraFlow) {
+        Add-AuditResult -Category "Recursos v1.3.0" -Status "PASS" -Check "MainActivity: Foto do Pedido (captureOrderPhoto + openWhatsAppWithPhoto)" `
+            -Details "Metodos captureOrderPhoto(), openWhatsAppWithPhoto(), ACTION_IMAGE_CAPTURE e checagem de CAMERA confirmados."
+    } else {
+        Add-AuditResult -Category "Recursos v1.3.0" -Status "FAIL" -Check "MainActivity: Foto do Pedido (captureOrderPhoto + openWhatsAppWithPhoto)" `
+            -Details ("captureOrderPhoto={0}, openWhatsAppWithPhoto={1}, cameraFlow={2}." -f $hasCapturePhoto, $hasWaWithPhoto, $hasCameraFlow)
     }
 }
 
