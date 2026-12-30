@@ -1117,6 +1117,85 @@
 
     .cart-summary-info {
       min-width: 0;
+      flex: 1;
+      cursor: pointer;
+    }
+
+    .cart-bar-inner {
+      cursor: pointer;
+    }
+
+    .cart-summary-hint {
+      font-size: 11px;
+      color: #7DD3FC;
+      font-weight: 700;
+      margin-top: 1px;
+    }
+
+    .order-drag-handle {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: grab;
+      font-size: 18px;
+      line-height: 1;
+      padding: 6px 6px;
+      border-radius: 8px;
+      color: var(--text-muted);
+      background: var(--bg-soft, #F1F5F9);
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .order-drag-handle:active {
+      cursor: grabbing;
+      background: var(--ocean-light);
+      color: var(--ocean-dark);
+    }
+
+    .order-history-card.dragging {
+      opacity: 0.92;
+      box-shadow: 0 10px 28px rgba(12, 74, 110, 0.25);
+      border-color: var(--ocean);
+      transform: scale(1.01);
+      z-index: 50;
+      position: relative;
+    }
+
+    .order-history-card.drag-over {
+      border-top: 3px solid var(--ocean);
+    }
+
+    .order-reorder-btns {
+      display: inline-flex;
+      flex-direction: column;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .order-reorder-btn {
+      width: 24px;
+      height: 18px;
+      padding: 0;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      background: #FFFFFF;
+      color: var(--ocean-dark);
+      font-size: 10px;
+      line-height: 1;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .order-reorder-btn:disabled {
+      opacity: 0.35;
+      cursor: default;
     }
 
     .cart-count-line {
@@ -2587,16 +2666,17 @@
   </main>
 
   <!-- ===== FLOATING CART BAR (ABA PEDIDO) ===== -->
-  <div class="cart-bar" id="cart-floating-bar">
+  <div class="cart-bar" id="cart-floating-bar" onclick="openCartSummaryModal()">
     <div class="cart-bar-inner">
       <div class="cart-summary-info">
         <div class="cart-count-line" id="cart-bar-count">0 itens • Pix</div>
         <div class="cart-breakdown-line" id="cart-bar-breakdown"></div>
         <div class="cart-total-line" id="cart-bar-total">R$ 0,00</div>
+        <div class="cart-summary-hint">🧾 Toque aqui para ver o resumo</div>
       </div>
       <div class="cart-actions">
-        <button type="button" class="btn-clear-cart" onclick="clearCart()" title="Limpar itens">🗑️</button>
-        <button type="button" class="btn-send-order" onclick="submitOrder()">
+        <button type="button" class="btn-clear-cart" onclick="event.stopPropagation(); clearCart()" title="Limpar itens">🗑️</button>
+        <button type="button" class="btn-send-order" onclick="event.stopPropagation(); submitOrder()">
           <span>Enviar Pedido</span>
           <span>➤</span>
         </button>
@@ -2963,6 +3043,46 @@
             console.warn('AndroidBridge.openWhatsAppWithPhoto erro:', e);
           }
           this.openWhatsApp(phone, message);
+        },
+
+        isAutoSendEnabled() {
+          try {
+            if (this.hasNative() && typeof window.AndroidBridge.isAutoSendEnabled === 'function') {
+              return !!window.AndroidBridge.isAutoSendEnabled();
+            }
+          } catch (e) {
+            console.warn('AndroidBridge.isAutoSendEnabled erro:', e);
+          }
+          return false;
+        },
+
+        openAutoSendSettings() {
+          try {
+            if (this.hasNative() && typeof window.AndroidBridge.openAutoSendSettings === 'function') {
+              window.AndroidBridge.openAutoSendSettings();
+              return true;
+            }
+          } catch (e) {
+            console.warn('AndroidBridge.openAutoSendSettings erro:', e);
+          }
+          return false;
+        },
+
+        startAutoWhatsAppQueue(targets) {
+          try {
+            if (this.hasNative() && typeof window.AndroidBridge.startAutoWhatsAppQueue === 'function') {
+              const payload = (targets || []).map(t => ({
+                phone: cleanPhoneForWhatsApp(t.phone || ''),
+                message: String(t.message || ''),
+                photoFilename: String(t.photoFilename || ''),
+                name: String(t.name || '')
+              }));
+              return !!window.AndroidBridge.startAutoWhatsAppQueue(JSON.stringify(payload));
+            }
+          } catch (e) {
+            console.warn('AndroidBridge.startAutoWhatsAppQueue erro:', e);
+          }
+          return false;
         },
 
         captureOrderPhoto() {
@@ -3766,6 +3886,11 @@
           const parsedSeedVer = Number(parsed.menuSeedVersion) || 0;
           const needsMigration = parsedSeedVer < MENU_SEED_VERSION;
 
+          const parsedOrders = Array.isArray(parsed.orders) ? parsed.orders : [];
+          const computedNextNum = parsedOrders.length === 0
+            ? 1
+            : (parsedOrders.reduce((mx, o) => Math.max(mx, Number(o && o.number) || 0), 0) + 1);
+
           const merged = {
             version: 1,
             menuSeedVersion: needsMigration ? MENU_SEED_VERSION : parsedSeedVer,
@@ -3773,12 +3898,12 @@
             pixKey: typeof parsed.pixKey === 'string' ? parsed.pixKey : '',
             ownerPhone: typeof parsed.ownerPhone === 'string' && parsed.ownerPhone.trim() ? parsed.ownerPhone.trim() : DEFAULT_OWNER_PHONE,
             copyToOwner: typeof parsed.copyToOwner === 'boolean' ? parsed.copyToOwner : true,
-            nextOrderNumber: Number.isInteger(parsed.nextOrderNumber) && parsed.nextOrderNumber >= 1 ? parsed.nextOrderNumber : 1,
+            nextOrderNumber: computedNextNum,
             selectedPresetId: typeof parsed.selectedPresetId === 'string' ? parsed.selectedPresetId : def.selectedPresetId,
             gps: Object.assign({}, def.gps, parsed.gps && typeof parsed.gps === 'object' ? parsed.gps : {}),
             presets: Array.isArray(parsed.presets) && parsed.presets.length ? parsed.presets : def.presets,
             menu: Array.isArray(parsed.menu) ? parsed.menu : def.menu,
-            orders: Array.isArray(parsed.orders) ? parsed.orders : [],
+            orders: parsedOrders,
             expenses: Array.isArray(parsed.expenses) ? parsed.expenses : []
           };
 
@@ -4081,8 +4206,12 @@
         if (order.customer) {
           lines.push('👤 *Cliente:* ' + order.customer);
         }
-        if (order.customerPhone && !isCustomerCopy) {
-          lines.push('📞 *WhatsApp:* ' + formatPhoneDisplay(order.customerPhone));
+        if (order.customerPhone) {
+          const cleanCustPhone = cleanPhoneForWhatsApp(order.customerPhone);
+          lines.push('📞 *Contato do cliente:* ' + formatPhoneDisplay(order.customerPhone));
+          if (!isCustomerCopy && cleanCustPhone) {
+            lines.push('💬 *WhatsApp do cliente:* https://wa.me/' + cleanCustPhone);
+          }
         }
         if (order.referencePoint) {
           lines.push('⛱️ *Referência:* ' + order.referencePoint);
@@ -5091,23 +5220,30 @@
           }).join('');
         }
 
-        // Lista de Pedidos do Expediente
+        // Lista de Pedidos do Expediente (com reordenação por arrasto e botões ▲▼)
         document.getElementById('finance-orders-count').textContent = state.orders.length + (state.orders.length === 1 ? ' pedido' : ' pedidos');
         const ordEl = document.getElementById('finance-orders-list');
         if (!state.orders.length) {
           ordEl.innerHTML = '<div class="empty-state">Os pedidos registrados na aba Pedido aparecerão aqui.</div>';
         } else {
           const reversed = state.orders.slice().reverse();
-          ordEl.innerHTML = reversed.map(ord => {
+          ordEl.innerHTML = reversed.map((ord, visualIdx) => {
             const itemsSummary = (ord.items || []).map(i => i.qty + 'x ' + i.name).join(', ');
             const hasPhoto = !!(ord.photoFilename || ord.photoThumb);
-            return '<div class="order-history-card">' +
+            const isFirst = visualIdx === 0;
+            const isLast = visualIdx === reversed.length - 1;
+            return '<div class="order-history-card" data-order-id="' + escapeHtml(ord.id) + '">' +
               '<div class="order-history-head">' +
                 '<div style="display:flex; align-items:center; gap:8px; min-width:0; flex:1;">' +
+                  '<span class="order-drag-handle" title="Segure e arraste para reorganizar" aria-label="Arrastar pedido">⠿</span>' +
+                  '<div class="order-reorder-btns">' +
+                    '<button type="button" class="order-reorder-btn" ' + (isFirst ? 'disabled ' : '') + 'onclick="moveFinanceOrder(\'' + escapeHtml(ord.id) + '\', -1)" title="Mover para cima">▲</button>' +
+                    '<button type="button" class="order-reorder-btn" ' + (isLast ? 'disabled ' : '') + 'onclick="moveFinanceOrder(\'' + escapeHtml(ord.id) + '\', 1)" title="Mover para baixo">▼</button>' +
+                  '</div>' +
                   (ord.photoThumb
                     ? '<img src="' + escapeHtml(ord.photoThumb) + '" class="photo-mini-thumb" alt="Foto do pedido" onclick="openOrderPhotoPreview(\'' + escapeHtml(ord.id) + '\')">'
                     : '') +
-                  '<div style="font-weight:900; color:var(--ocean-dark); min-width:0;">Pedido #' + ord.number + ' • ' + escapeHtml(ord.customer || 'Cliente') + '</div>' +
+                  '<div style="font-weight:900; color:var(--ocean-dark); min-width:0;">' + ord.number + 'º Pedido • ' + escapeHtml(ord.customer || 'Cliente') + '</div>' +
                 '</div>' +
                 '<div style="font-weight:900; color:var(--text); flex-shrink:0;">' + formatMoney(ord.total) + '</div>' +
               '</div>' +
@@ -5125,8 +5261,205 @@
               '</div>' +
             '</div>';
           }).join('');
+          attachFinanceOrderDragHandlers(ordEl);
         }
       }
+
+      function syncNextOrderNumber() {
+        if (!Array.isArray(state.orders) || state.orders.length === 0) {
+          state.nextOrderNumber = 1;
+        } else {
+          let maxNum = 0;
+          state.orders.forEach(o => {
+            const n = Number(o && o.number) || 0;
+            if (n > maxNum) maxNum = n;
+          });
+          state.nextOrderNumber = maxNum + 1;
+        }
+        return state.nextOrderNumber;
+      }
+
+      window.moveFinanceOrder = function (orderId, visualDelta) {
+        if (!Array.isArray(state.orders) || state.orders.length < 2) return;
+        const visualList = state.orders.slice().reverse();
+        const fromIdx = visualList.findIndex(o => o.id === orderId);
+        if (fromIdx === -1) return;
+        const toIdx = fromIdx + visualDelta;
+        if (toIdx < 0 || toIdx >= visualList.length) return;
+        const moved = visualList.splice(fromIdx, 1)[0];
+        visualList.splice(toIdx, 0, moved);
+        state.orders = visualList.reverse();
+        persist();
+        renderFinancasTab();
+      };
+
+      function attachFinanceOrderDragHandlers(container) {
+        if (!container) return;
+        const handles = container.querySelectorAll('.order-drag-handle');
+        handles.forEach(handle => {
+          handle.addEventListener('pointerdown', function (e) {
+            const card = handle.closest('.order-history-card');
+            if (!card) return;
+            e.preventDefault();
+            try { handle.setPointerCapture(e.pointerId); } catch (_) {}
+
+            card.classList.add('dragging');
+            let autoScrollRaf = 0;
+            let lastClientY = e.clientY;
+
+            const stepAutoScroll = () => {
+              const margin = 72;
+              if (lastClientY < margin) {
+                window.scrollBy(0, -10);
+              } else if (lastClientY > window.innerHeight - margin) {
+                window.scrollBy(0, 10);
+              }
+              autoScrollRaf = requestAnimationFrame(stepAutoScroll);
+            };
+            autoScrollRaf = requestAnimationFrame(stepAutoScroll);
+
+            const onMove = (ev) => {
+              lastClientY = ev.clientY;
+              const cards = Array.from(container.querySelectorAll('.order-history-card:not(.dragging)'));
+              cards.forEach(c => c.classList.remove('drag-over'));
+              let inserted = false;
+              for (let i = 0; i < cards.length; i++) {
+                const rect = cards[i].getBoundingClientRect();
+                if (ev.clientY < rect.top + rect.height / 2) {
+                  container.insertBefore(card, cards[i]);
+                  inserted = true;
+                  break;
+                }
+              }
+              if (!inserted) {
+                container.appendChild(card);
+              }
+            };
+
+            const onEnd = () => {
+              cancelAnimationFrame(autoScrollRaf);
+              card.classList.remove('dragging');
+              handle.removeEventListener('pointermove', onMove);
+              handle.removeEventListener('pointerup', onEnd);
+              handle.removeEventListener('pointercancel', onEnd);
+              try { handle.releasePointerCapture(e.pointerId); } catch (_) {}
+
+              const newVisualIds = Array.from(container.querySelectorAll('.order-history-card'))
+                .map(el => el.getAttribute('data-order-id'));
+              const byId = {};
+              state.orders.forEach(o => { byId[o.id] = o; });
+              const reorderedVisual = newVisualIds.map(id => byId[id]).filter(Boolean);
+              if (reorderedVisual.length === state.orders.length) {
+                state.orders = reorderedVisual.reverse();
+                persist();
+                renderFinancasTab();
+              }
+            };
+
+            handle.addEventListener('pointermove', onMove);
+            handle.addEventListener('pointerup', onEnd);
+            handle.addEventListener('pointercancel', onEnd);
+          });
+        });
+      }
+
+      window.openCartSummaryModal = function () {
+        const { entries } = getCartTotals();
+        if (!entries.length) {
+          Bridge.showToast('Adicione pelo menos 1 item para ver o resumo.');
+          return;
+        }
+        openModal('cart-summary', '🧾 Resumo do Pedido #' + state.nextOrderNumber, renderCartSummaryModalHtml());
+      };
+
+      function renderCartSummaryModalHtml() {
+        const { entries, subtotal, serviceFee, hasServiceFee, totalAmount } = getCartTotals();
+        if (!entries.length) {
+          return '<div class="empty-state">Nenhum item no carrinho.</div>' +
+            '<button type="button" class="btn btn-primary btn-block" onclick="closeModal()">Voltar ao Cardápio</button>';
+        }
+        const routing = analyzeItemsRouting(entries);
+        let destText = '🍤 Dona Silvia (Porções)';
+        if (routing.mode === 'mixed') destText = '🔀 Envio Separado (Porções + Pizzas/Açaí)';
+        else if (routing.mode === 'pizzas_acai') destText = '🍕🍧 Na Onda Mansa (Pizzas & Açaí)';
+
+        const nameInputEl = document.getElementById('input-customer-name');
+        const phoneInputEl = document.getElementById('input-customer-phone');
+        const refInputEl = document.getElementById('input-reference-point');
+        const notesInputEl = document.getElementById('input-notes');
+        const custName = ((nameInputEl ? nameInputEl.value : '') || ui.draft.customerName || '').trim();
+        const custPhone = ((phoneInputEl ? phoneInputEl.value : '') || ui.draft.customerPhone || '').trim();
+        const refPoint = ((refInputEl ? refInputEl.value : '') || ui.draft.referencePoint || '').trim();
+        const notesVal = ((notesInputEl ? notesInputEl.value : '') || ui.draft.notes || '').trim();
+
+        let html = '<div style="margin-bottom:10px; padding:10px 12px; background:var(--ocean-light); border:1.5px solid var(--ocean-border); border-radius:10px; font-size:13px;">' +
+          '<div style="font-weight:800; color:var(--ocean-dark);">Destino: ' + escapeHtml(destText) + '</div>' +
+          '<div style="margin-top:3px; color:var(--text-secondary);">Pagamento: <strong>' + escapeHtml(ui.draft.payment || 'Pix') + '</strong></div>' +
+          (custName ? '<div style="margin-top:2px;">👤 <strong>' + escapeHtml(custName) + '</strong>' + (custPhone ? (' • 📞 ' + escapeHtml(formatPhoneDisplay(custPhone))) : '') + '</div>' : '') +
+          (refPoint ? '<div style="margin-top:2px;">⛱️ ' + escapeHtml(refPoint) + '</div>' : '') +
+          (notesVal ? '<div style="margin-top:2px;">📝 ' + escapeHtml(notesVal) + '</div>' : '') +
+        '</div>';
+
+        html += '<div style="display:flex; flex-direction:column; gap:8px; margin-bottom:12px;">' +
+          entries.map(it =>
+            '<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 10px; background:#fff; border:1px solid var(--border); border-radius:10px;">' +
+              '<div style="min-width:0; flex:1;">' +
+                '<div style="font-weight:800; font-size:14px; color:var(--text);">' + escapeHtml(it.name) + '</div>' +
+                '<div style="font-size:12px; color:var(--text-muted);">' + it.qty + ' × ' + formatMoney(it.price) + ' = <strong>' + formatMoney(it.subtotal) + '</strong></div>' +
+              '</div>' +
+              '<div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">' +
+                '<button type="button" class="btn btn-soft btn-sm" style="min-width:30px; padding:4px 8px;" onclick="changeSummaryItemQty(\'' + escapeHtml(it.id) + '\', -1)">−</button>' +
+                '<span style="min-width:20px; text-align:center; font-weight:800;">' + it.qty + '</span>' +
+                '<button type="button" class="btn btn-soft btn-sm" style="min-width:30px; padding:4px 8px;" onclick="changeSummaryItemQty(\'' + escapeHtml(it.id) + '\', 1)">+</button>' +
+                '<button type="button" class="btn btn-danger-soft btn-sm" style="padding:4px 7px;" onclick="removeSummaryItem(\'' + escapeHtml(it.id) + '\')" title="Remover">✕</button>' +
+              '</div>' +
+            '</div>'
+          ).join('') +
+        '</div>';
+
+        html += '<div style="padding:10px 12px; background:var(--bg-soft, #F8FAFC); border:1px solid var(--border); border-radius:10px; margin-bottom:12px;">' +
+          '<div style="display:flex; justify-content:space-between; font-size:13.5px; margin-bottom:4px;"><span>Subtotal</span><strong>' + formatMoney(subtotal) + '</strong></div>' +
+          (hasServiceFee ? '<div style="display:flex; justify-content:space-between; font-size:13.5px; color:var(--success-dark); margin-bottom:4px;"><span>🍽️ 10% Garçom</span><strong>+ ' + formatMoney(serviceFee) + '</strong></div>' : '') +
+          '<div style="display:flex; justify-content:space-between; font-size:17px; font-weight:900; color:var(--ocean-dark); border-top:1px dashed var(--border); padding-top:6px; margin-top:4px;"><span>TOTAL</span><span>' + formatMoney(totalAmount) + '</span></div>' +
+        '</div>';
+
+        html += '<div style="display:flex; gap:8px;">' +
+          '<button type="button" class="btn btn-outline" style="flex:1;" onclick="closeModal()">✏️ Continuar</button>' +
+          '<button type="button" class="btn btn-wa" style="flex:1.3;" onclick="submitOrderFromSummary()">➤ Enviar Pedido</button>' +
+        '</div>';
+
+        return html;
+      }
+
+      window.changeSummaryItemQty = function (itemId, delta) {
+        if (typeof window.changeCartQty === 'function') {
+          window.changeCartQty(itemId, delta);
+        } else {
+          const cur = Number(ui.cart[itemId]) || 0;
+          const next = cur + delta;
+          if (next <= 0) delete ui.cart[itemId];
+          else ui.cart[itemId] = next;
+          renderAll();
+        }
+        const bodyEl = document.getElementById('modal-body');
+        if (bodyEl && ui.activeModal === 'cart-summary') {
+          bodyEl.innerHTML = renderCartSummaryModalHtml();
+        }
+      };
+
+      window.removeSummaryItem = function (itemId) {
+        delete ui.cart[itemId];
+        renderAll();
+        const bodyEl = document.getElementById('modal-body');
+        if (bodyEl && ui.activeModal === 'cart-summary') {
+          bodyEl.innerHTML = renderCartSummaryModalHtml();
+        }
+      };
+
+      window.submitOrderFromSummary = function () {
+        closeModal();
+        window.submitOrder();
+      };
 
       function renderAll() {
         renderHeader();
@@ -5437,9 +5770,9 @@
           } : null
         };
 
-        // Persiste pedido e avança numeração sequencial (NUNCA altera selectedPresetId!)
+        // Persiste pedido e sincroniza numeração (NUNCA altera selectedPresetId!)
         state.orders.push(order);
-        state.nextOrderNumber += 1;
+        syncNextOrderNumber();
         persist();
 
         // Monta destinatários para envio (separado automaticamente em pedidos mistos!)
@@ -5511,8 +5844,8 @@
         const targets = [];
         const allOrderItems = order.items || [];
         const routing = analyzeItemsRouting(allOrderItems);
-        const orderHasPizza = allOrderItems.some(it => isPizzaItem(it));
-        const ondaSectorHasPizza = (routing.pizzasAcaiItems || []).some(it => isPizzaItem(it));
+        const orderHasPizza = allOrderItems.some(it => getItemRouteGroup(it) === 'pizzas_acai');
+        const ondaSectorHasPizza = (routing.pizzasAcaiItems || []).length > 0;
 
         if (routing.mode === 'mixed') {
           const porcoesTotal = sumItemsSubtotal(routing.porcoesItems);
@@ -5611,6 +5944,8 @@
         const photoFile = (order && order.photoFilename) ? String(order.photoFilename).trim() : '';
         if (photoFile) {
           Bridge.openWhatsAppWithPhoto(target.phone, target.message, photoFile);
+        } else if (target && target.hasPizza) {
+          Bridge.openWhatsAppWithPhoto(target.phone, target.message, 'asset:na-onda-mansa-logo.jpg');
         } else {
           // Texto sempre via whatsapp://send?phone=55... para abrir DIRETO na conversa do contato pré-definido!
           Bridge.openWhatsApp(target.phone, target.message);
@@ -5623,19 +5958,47 @@
         Bridge.openWhatsAppWithPhoto(t.phone, '🍕 *Na Onda Mansa — Pedido #' + ui.queueState.order.number + '*', 'asset:na-onda-mansa-logo.jpg');
       };
 
+      window.openAutoSendSetup = function () {
+        if (!Bridge.openAutoSendSettings()) {
+          Bridge.showToast('Abra Configurações > Acessibilidade > Praia Pedidos no celular.');
+        }
+      };
+
       function dispatchOrderTargets(order, targets) {
         if (!targets || targets.length === 0) return;
 
-        // 1 único destinatário -> dispara WhatsApp imediatamente (com foto se anexada)!
+        const photoFile = (order && order.photoFilename) ? String(order.photoFilename).trim() : '';
+        const autoReady = Bridge.isAutoSendEnabled();
+        const targetsWithPhone = targets.filter(t => !!cleanPhoneForWhatsApp(t.phone));
+
+        // Se o serviço de Envio Automático (Acessibilidade) estiver ativado, dispara TODOS na fila automaticamente via WhatsApp Business!
+        if (autoReady && targetsWithPhone.length > 0) {
+          const queuePayload = targetsWithPhone.map(t => ({
+            phone: t.phone,
+            message: t.message,
+            photoFilename: photoFile || (t.hasPizza ? 'asset:na-onda-mansa-logo.jpg' : ''),
+            name: t.name || 'Destinatário'
+          }));
+          if (Bridge.startAutoWhatsAppQueue(queuePayload)) {
+            targetsWithPhone.forEach(t => { t.sent = true; });
+            if (targets.length > 1 || targetsWithPhone.length < targets.length) {
+              openSendQueueModal(order, targets);
+            }
+            Bridge.showToast('⚡ Enviando Pedido #' + order.number + ' automaticamente para ' + targetsWithPhone.length + ' contato(s) no WhatsApp Business!');
+            return;
+          }
+        }
+
+        // 1 único destinatário -> dispara WhatsApp Business imediatamente (com foto se anexada)!
         if (targets.length === 1) {
-          Bridge.showToast('Pedido #' + order.number + ' registrado! Abrindo WhatsApp...');
+          Bridge.showToast('Pedido #' + order.number + ' registrado! Abrindo WhatsApp Business...');
           openOrderTargetInWhatsApp(order, targets[0]);
           return;
         }
 
-        // 2+ destinatários -> abre a Fila atrás do WhatsApp E dispara IMEDIATAMENTE o 1º destinatário!
+        // 2+ destinatários -> abre a Fila atrás do WhatsApp Business E dispara IMEDIATAMENTE o 1º destinatário!
         openSendQueueModal(order, targets);
-        Bridge.showToast('Pedido #' + order.number + ' registrado! Abrindo WhatsApp para ' + (targets[0].name || '1º destino') + '...');
+        Bridge.showToast('Pedido #' + order.number + ' registrado! Abrindo WhatsApp Business para ' + (targets[0].name || '1º destino') + '...');
         window.sendQueueTarget(0);
       }
 
@@ -5665,9 +6028,21 @@
               (hasPhoto ? ' <span class="badge badge-success" style="vertical-align:middle;">📸 Com foto</span>' : '') +
             '</div>' +
             (isMixed ? '<div style="font-size:12px; font-weight:800; color:#4338CA; margin-top:2px;">🔀 Pedido Misto: mensagens separadas automaticamente por setor!</div>' : '') +
-            '<div style="font-size:12.5px; color:var(--text-secondary); margin-top:2px;">Progresso de envio no WhatsApp: <strong>' + sentCount + ' de ' + total + ' enviados</strong>.</div>' +
+            '<div style="font-size:12.5px; color:var(--text-secondary); margin-top:2px;">Progresso de envio no WhatsApp Business: <strong>' + sentCount + ' de ' + total + ' enviados</strong>.</div>' +
           '</div>' +
         '</div>';
+
+        const autoSendOn = Bridge.isAutoSendEnabled();
+        if (!autoSendOn) {
+          html += '<div style="margin-bottom:12px; padding:10px 12px; background:#FEF3C7; border:1.5px solid #F59E0B; border-radius:10px;">' +
+            '<div style="font-size:12.5px; font-weight:800; color:#92400E; margin-bottom:6px;">⚡ Quer que o app envie sozinho para todos no WhatsApp Business?</div>' +
+            '<button type="button" class="btn btn-primary btn-sm btn-block" onclick="openAutoSendSetup()">⚙️ Ativar Envio Automático (Acessibilidade)</button>' +
+          '</div>';
+        } else {
+          html += '<div style="margin-bottom:10px; padding:8px 10px; background:var(--success-bg); border:1px solid var(--success); border-radius:8px; font-size:12px; font-weight:800; color:var(--success-dark); text-align:center;">' +
+            '⚡ Envio Automático (WhatsApp Business) ATIVADO' +
+          '</div>';
+        }
 
         if (nextIdx !== -1) {
           const nextT = q.targets[nextIdx];
@@ -6185,6 +6560,7 @@
           'Remover',
           () => {
             state.orders = state.orders.filter(o => o.id !== orderId);
+            syncNextOrderNumber();
             persist();
             renderAll();
             Bridge.showToast('Pedido removido do expediente.');
@@ -7042,6 +7418,7 @@
                 notes.push('Não achei o pedido #' + String(rawTarget) + ' no expediente de hoje.');
               } else {
                 const removed = state.orders.splice(idx, 1)[0];
+                syncNextOrderNumber();
                 persist();
                 chips.push({ label: '❌ Pedido #' + removed.number + ' cancelado (' + formatMoney(removed.total) + ')', tone: 'danger' });
                 notes.push('Pedido #' + removed.number + ' de ' + (removed.customer || 'Cliente') + ' (' + formatMoney(removed.total) + ') foi cancelado e estornado do caixa.');
