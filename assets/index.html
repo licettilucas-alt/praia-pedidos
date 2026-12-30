@@ -2225,7 +2225,7 @@
       </div>
       <div class="brand-text">
         <div class="brand-title" id="header-store-name">Porções Caiobá &amp; Na Onda Mansa</div>
-        <div class="brand-sub" id="header-subtitle">Praia Pedidos v1.3.0 • 100% Offline</div>
+        <div class="brand-sub" id="header-subtitle">Praia Pedidos v1.3.1 • 100% Offline</div>
       </div>
     </div>
     <div class="header-pill" id="header-pill">Pedido #1</div>
@@ -2526,7 +2526,7 @@
         <div class="update-header">
           <div class="update-title-wrap">
             <span class="card-title" style="font-size:14.5px;">⚡ Atualizações do Aplicativo</span>
-            <span class="update-version-pill" id="app-update-version-badge">v1.3.0</span>
+            <span class="update-version-pill" id="app-update-version-badge">v1.3.1</span>
           </div>
           <button type="button" class="btn btn-primary btn-sm" id="btn-check-update" onclick="checkForAppUpdate()">
             🔄 Verificar Atualização
@@ -2747,7 +2747,7 @@
       const DEFAULT_STORE_NAME = 'Porções Caiobá & Na Onda Mansa';
       const LEGACY_DEMO_STORE_NAME = 'Quiosque Praia Sol';
       const MENU_SEED_VERSION = 3;
-      const APP_FALLBACK_VERSION = '1.3.0';
+      const APP_FALLBACK_VERSION = '1.3.1';
       const DEFAULT_OWNER_PHONE = '41995512051';
       const AI_KEY_STORAGE_KEY = 'praia_pedidos_ai_key_v1';
       const UPDATE_REPO_OWNER = 'licettilucas-alt';
@@ -3038,6 +3038,20 @@
             console.warn('AndroidBridge.getAppVersion erro:', e);
           }
           return APP_FALLBACK_VERSION;
+        },
+
+        getAppBuildDate() {
+          try {
+            if (this.hasNative() && typeof window.AndroidBridge.getAppBuildDate === 'function') {
+              const d = window.AndroidBridge.getAppBuildDate();
+              if (d && String(d).trim()) {
+                return String(d).trim();
+              }
+            }
+          } catch (e) {
+            console.warn('AndroidBridge.getAppBuildDate erro:', e);
+          }
+          return '';
         },
 
         checkForAppUpdate(owner, repo) {
@@ -4935,10 +4949,14 @@
         verBadge.textContent = installedTag;
 
         const up = ui.update;
+        const buildDate = Bridge.getAppBuildDate() || up.installedBuildDate || (up.result && up.result.installedBuildDate) || '';
         btnCheck.disabled = !!(up.checking || (up.downloading && up.progressPct < 100));
         btnCheck.textContent = up.checking ? '⏳ Verificando...' : '🔄 Verificar Atualização';
 
         let html = '';
+        if (buildDate) {
+          html += '<div style="margin-top:6px; font-size:12.5px; font-weight:700; color:var(--ocean-dark);">🕒 Atualizado em: <strong>' + escapeHtml(buildDate) + '</strong></div>';
+        }
 
         if (up.checking) {
           html += '<div class="update-box is-checking">🔍 Verificando nova versão no GitHub...</div>';
@@ -4950,9 +4968,11 @@
             const notes = (up.result.releaseNotes || '').trim() || 'Nova atualização disponível com melhorias de precisão e desempenho.';
             const canDownload = !!(up.result.apkUrl && String(up.result.apkUrl).trim());
             const isBusyDl = up.downloading && up.progressPct < 100;
+            const pubAt = (up.result.updatedAt || '').trim();
             html += '<div class="update-box is-available">' +
               '<div style="font-size:14.5px; font-weight:900;">🎉 Nova versão ' + escapeHtml(latestTag) + ' disponível!</div>' +
               '<div style="font-size:12px; margin-top:2px;">Instalada: <strong>' + escapeHtml(installedTag) + '</strong> → Nova: <strong>' + escapeHtml(latestTag) + '</strong></div>' +
+              (pubAt ? '<div style="font-size:12px; margin-top:3px; font-weight:700;">📅 Publicada em: <strong>' + escapeHtml(pubAt) + '</strong></div>' : '') +
               '<div class="update-notes">' + escapeHtml(notes) + '</div>' +
               (canDownload
                 ? '<button type="button" class="btn btn-wa btn-block" ' + (isBusyDl ? 'disabled' : '') + ' onclick="startAppUpdateDownload()">' +
@@ -4961,7 +4981,13 @@
                 : '<div style="font-size:12.5px; font-weight:700; color:var(--sand-dark);">Arquivo APK não anexado na release do GitHub.</div>') +
             '</div>';
           } else {
-            html += '<div class="update-box is-latest">✅ Você já está na versão mais recente (' + escapeHtml(installedTag) + ')</div>';
+            const verDate = (up.result.updatedAt || buildDate || '').trim();
+            const chkAt = (up.result.checkedAt || '').trim();
+            html += '<div class="update-box is-latest">' +
+              '<div>✅ Você já está na versão mais recente (' + escapeHtml(installedTag) + ')</div>' +
+              (verDate ? '<div style="font-size:12px; font-weight:600; margin-top:4px;">📅 Data/hora desta versão: <strong>' + escapeHtml(verDate) + '</strong></div>' : '') +
+              (chkAt ? '<div style="font-size:12px; font-weight:600; margin-top:2px;">🔍 Verificado em: <strong>' + escapeHtml(chkAt) + '</strong></div>' : '') +
+            '</div>';
           }
         } else {
           html += '<div class="helper-text" style="margin-top:6px;">Versão instalada: <strong>' + escapeHtml(installedTag) + '</strong> • Toque em <strong>Verificar Atualização</strong> para buscar novas versões direto no celular.</div>';
@@ -5585,12 +5611,17 @@
         const photoFile = (order && order.photoFilename) ? String(order.photoFilename).trim() : '';
         if (photoFile) {
           Bridge.openWhatsAppWithPhoto(target.phone, target.message, photoFile);
-        } else if (target && target.hasPizza) {
-          Bridge.openWhatsAppWithPhoto(target.phone, target.message, 'asset:na-onda-mansa-logo.jpg');
         } else {
+          // Texto sempre via whatsapp://send?phone=55... para abrir DIRETO na conversa do contato pré-definido!
           Bridge.openWhatsApp(target.phone, target.message);
         }
       }
+
+      window.sendPizzaLogoToWhatsApp = function (idx) {
+        if (!ui.queueState || !ui.queueState.targets[idx]) return;
+        const t = ui.queueState.targets[idx];
+        Bridge.openWhatsAppWithPhoto(t.phone, '🍕 *Na Onda Mansa — Pedido #' + ui.queueState.order.number + '*', 'asset:na-onda-mansa-logo.jpg');
+      };
 
       function dispatchOrderTargets(order, targets) {
         if (!targets || targets.length === 0) return;
@@ -6495,13 +6526,22 @@
         const latestVersion = normalizeVersionNumber(data.latestVersion || data.version || data.tagName || Bridge.getAppVersion());
         const apkUrl = String(data.apkUrl || data.downloadUrl || '');
         const releaseNotes = String(data.releaseNotes || data.notes || data.body || '');
+        const updatedAt = String(data.updatedAt || data.publishedAt || '').trim();
+        const installedBuildDate = String(data.installedBuildDate || data.buildDate || '').trim();
+        const checkedAt = getDateLabel() + ' às ' + getTimeNow();
 
+        if (installedBuildDate) {
+          ui.update.installedBuildDate = installedBuildDate;
+        }
         ui.update.errorMsg = '';
         ui.update.result = {
           hasUpdate: hasUpdate,
           latestVersion: latestVersion,
           apkUrl: apkUrl,
-          releaseNotes: releaseNotes
+          releaseNotes: releaseNotes,
+          updatedAt: updatedAt,
+          installedBuildDate: installedBuildDate,
+          checkedAt: checkedAt
         };
         renderAppUpdateCard();
 
