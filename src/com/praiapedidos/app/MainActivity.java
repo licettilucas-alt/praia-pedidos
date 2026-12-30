@@ -35,6 +35,10 @@ import android.os.Looper;
 import android.provider.ContactsContract;
 import android.provider.MediaStore;
 import android.provider.Settings;
+import android.speech.RecognitionListener;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
+import android.speech.tts.TextToSpeech;
 import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
@@ -57,11 +61,14 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
+import java.net.SocketTimeoutException;
 import java.net.URL;
 import java.net.URLEncoder;
+import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
+import java.util.ArrayList;
 import java.util.Locale;
 
 /**
@@ -72,15 +79,23 @@ public class MainActivity extends Activity {
 
     private static final String PREFS_NAME = "praia_pedidos_v1";
     private static final String PREFS_KEY_STATE = "app_state";
+    private static final String PREFS_KEY_AI_API_KEY = "ai_api_key";
     private static final String APP_URL = "file:///android_asset/index.html";
-    private static final String APP_VERSION_NAME = "1.1.0";
+    private static final String APP_VERSION_NAME = "1.2.0";
     private static final String UPDATE_APK_FILENAME = "praia-pedidos-update.apk";
 
     private static final int REQ_CODE_LOCATION = 1001;
     private static final int REQ_CODE_PICK_CONTACT = 1002;
+    private static final int REQ_CODE_AUDIO = 1003;
+    private static final int REQ_VOICE_INPUT = 1004;
     private static final int UPDATE_HTTP_TIMEOUT_MS = 10000;
     private static final int UPDATE_MAX_REDIRECTS = 5;
     private static final int UPDATE_JSON_MAX_BYTES = 262144;
+    private static final int AI_CONNECT_TIMEOUT_MS = 15000;
+    private static final int AI_READ_TIMEOUT_MS = 30000;
+    private static final int AI_RESPONSE_MAX_BYTES = 524288;
+    private static final String GEMINI_MODEL_PRIMARY = "gemini-2.5-flash";
+    private static final String GEMINI_MODEL_FALLBACK = "gemini-2.0-flash";
 
     private static final long GPS_TIMEOUT_MS = 30000L;
     private static final long GPS_MIN_TIME_MS = 500L;
@@ -121,6 +136,14 @@ public class MainActivity extends Activity {
     // Controle de download OTA
     private volatile boolean updateDownloadInProgress = false;
 
+    // Parceiro IA por Voz (Reconhecimento + Síntese TTS)
+    private SpeechRecognizer speechRecognizer;
+    private boolean voiceListening = false;
+    private boolean pendingVoiceAfterPermission = false;
+    private TextToSpeech tts;
+    private volatile boolean ttsReady = false;
+    private String pendingTtsText = null;
+
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -128,6 +151,7 @@ public class MainActivity extends Activity {
 
         mainHandler = new Handler(Looper.getMainLooper());
         locationManager = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+        initTextToSpeech();
 
         webView = new WebView(this);
         setContentView(webView);
@@ -270,6 +294,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         stopGpsUpdates();
+        destroySpeechRecognizer();
+        shutdownTextToSpeech();
         if (webView != null) {
             webView.removeJavascriptInterface("AndroidBridge");
             webView.stopLoading();
@@ -298,6 +324,17 @@ public class MainActivity extends Activity {
             } else {
                 pendingGpsAfterPermission = false;
                 sendGpsError("Permissão de localização negada pelo usuário.");
+            }
+        } else if (requestCode == REQ_CODE_AUDIO) {
+            boolean granted = grantResults != null
+                    && grantResults.length > 0
+                    && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+            if (granted && pendingVoiceAfterPermission) {
+                pendingVoiceAfterPermission = false;
+                startNativeVoiceRecognition();
+            } else {
+                pendingVoiceAfterPermission = false;
+                sendVoiceState("error", "Permissão de microfone negada pelo usuário.");
             }
         }
     }
@@ -336,6 +373,18 @@ public class MainActivity extends Activity {
                     cursor.close();
                 }
             }
+        } else if (requestCode == REQ_VOICE_INPUT) {
+            voiceListening = false;
+            if (resultCode == RESULT_OK && data != null) {
+                ArrayList<String> matches = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+                if (matches != null && !matches.isEmpty()) {
+                    String first = matches.get(0);
+                    if (first != null && !first.trim().isEmpty()) {
+                        sendVoiceResult(first.trim());
+                    }
+                }
+            }
+            sendVoiceState("idle", "");
         }
     }
 
@@ -726,7 +775,7 @@ public class MainActivity extends Activity {
             }
             return info.versionCode;
         } catch (Exception e) {
-            return 2L;
+            return 3L;
         }
     }
 
@@ -752,6 +801,520 @@ public class MainActivity extends Activity {
         String js = "if (typeof window.onNativeUpdateProgress === 'function') { window.onNativeUpdateProgress("
                 + pct + ", " + JSONObject.quote(safeStatus) + "); }";
         dispatchJs(js);
+    }
+
+    // =========================================================================
+    // PARCEIRO IA POR VOZ: RECONHECIMENTO (STT), SÍNTESE (TTS) E GEMINI API
+    // =========================================================================
+
+    private void sendVoiceState(String state, String message) {
+        String safeState = state != null ? state : "idle";
+        String safeMessage = message != null ? message : "";
+        String js = "if (typeof window.onNativeVoiceState === 'function') { window.onNativeVoiceState("
+                + JSONObject.quote(safeState) + ", " + JSONObject.quote(safeMessage) + "); }";
+        dispatchJs(js);
+    }
+
+    private void sendVoicePartial(String text) {
+        String safeText = text != null ? text : "";
+        String js = "if (typeof window.onNativeVoicePartial === 'function') { window.onNativeVoicePartial("
+                + JSONObject.quote(safeText) + "); }";
+        dispatchJs(js);
+    }
+
+    private void sendVoiceResult(String text) {
+        String safeText = text != null ? text : "";
+        String js = "if (typeof window.onNativeVoiceResult === 'function') { window.onNativeVoiceResult("
+                + JSONObject.quote(safeText) + "); }";
+        dispatchJs(js);
+    }
+
+    private void sendAiResponse(boolean ok, String payload) {
+        String safePayload = payload != null ? payload : "";
+        String js = "if (typeof window.onNativeAiResponse === 'function') { window.onNativeAiResponse("
+                + (ok ? "true" : "false") + ", " + JSONObject.quote(safePayload) + "); }";
+        dispatchJs(js);
+    }
+
+    private void initTextToSpeech() {
+        try {
+            tts = new TextToSpeech(this, new TextToSpeech.OnInitListener() {
+                @Override
+                public void onInit(int status) {
+                    if (status == TextToSpeech.SUCCESS && tts != null) {
+                        Locale ptBr = new Locale("pt", "BR");
+                        int langResult = tts.setLanguage(ptBr);
+                        if (langResult == TextToSpeech.LANG_MISSING_DATA
+                                || langResult == TextToSpeech.LANG_NOT_SUPPORTED) {
+                            tts.setLanguage(new Locale("pt"));
+                        }
+                        tts.setSpeechRate(1.08f);
+                        ttsReady = true;
+                        final String queued = pendingTtsText;
+                        pendingTtsText = null;
+                        if (queued != null && !queued.isEmpty() && mainHandler != null) {
+                            mainHandler.post(new Runnable() {
+                                @Override
+                                public void run() {
+                                    speakCleanText(queued);
+                                }
+                            });
+                        }
+                    } else {
+                        ttsReady = false;
+                    }
+                }
+            });
+        } catch (Exception e) {
+            ttsReady = false;
+        }
+    }
+
+    private void speakCleanText(String cleanText) {
+        if (cleanText == null || cleanText.isEmpty() || isFinishing() || isDestroyed()) {
+            return;
+        }
+        if (tts != null && ttsReady) {
+            try {
+                tts.speak(cleanText, TextToSpeech.QUEUE_FLUSH, null, "praia_ia_" + System.currentTimeMillis());
+            } catch (Exception ignored) {
+            }
+        } else {
+            pendingTtsText = cleanText;
+            if (tts == null) {
+                initTextToSpeech();
+            }
+        }
+    }
+
+    private void stopTtsSpeaking() {
+        pendingTtsText = null;
+        if (tts != null) {
+            try {
+                tts.stop();
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    private void shutdownTextToSpeech() {
+        pendingTtsText = null;
+        ttsReady = false;
+        if (tts != null) {
+            try {
+                tts.stop();
+                tts.shutdown();
+            } catch (Exception ignored) {
+            }
+            tts = null;
+        }
+    }
+
+    private static String cleanTextForSpeech(String raw) {
+        if (raw == null) {
+            return "";
+        }
+        String text = raw;
+        // Remove emojis (pares substitutos UTF-16 e blocos de símbolos/dingbats)
+        text = text.replaceAll("[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]", " ");
+        text = text.replaceAll("[\\u2600-\\u27BF\\uFE0F\\u200D]", " ");
+        // Remove marcações markdown excessivas
+        text = text.replaceAll("[*#_`~]+", " ");
+        text = text.replace('\r', ' ').replace('\n', ' ');
+        text = text.replaceAll("\\s+", " ").trim();
+        return text;
+    }
+
+    private boolean hasAudioPermission() {
+        return checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private Intent buildVoiceRecognizerIntent() {
+        Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "pt-BR");
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "pt-BR");
+        intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+        intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3);
+        intent.putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, getPackageName());
+        return intent;
+    }
+
+    private void launchFallbackVoiceIntent() {
+        Intent fallbackIntent = buildVoiceRecognizerIntent();
+        fallbackIntent.putExtra(RecognizerIntent.EXTRA_PROMPT, "Fale seu pedido ou comando...");
+        try {
+            voiceListening = true;
+            sendVoiceState("listening", "Ouvindo...");
+            startActivityForResult(fallbackIntent, REQ_VOICE_INPUT);
+        } catch (ActivityNotFoundException e) {
+            voiceListening = false;
+            sendVoiceState("error", "Reconhecimento de voz indisponível neste aparelho.");
+        } catch (Exception e) {
+            voiceListening = false;
+            sendVoiceState("error", "Não foi possível abrir o reconhecimento de voz.");
+        }
+    }
+
+    private void startNativeVoiceRecognition() {
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+        stopTtsSpeaking();
+
+        if (!hasAudioPermission()) {
+            pendingVoiceAfterPermission = true;
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_CODE_AUDIO);
+            return;
+        }
+
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+            launchFallbackVoiceIntent();
+            return;
+        }
+
+        destroySpeechRecognizer();
+
+        try {
+            speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this);
+            speechRecognizer.setRecognitionListener(new RecognitionListener() {
+                @Override
+                public void onReadyForSpeech(Bundle params) {
+                    voiceListening = true;
+                    sendVoiceState("listening", "Ouvindo...");
+                }
+
+                @Override
+                public void onBeginningOfSpeech() {
+                }
+
+                @Override
+                public void onRmsChanged(float rmsdB) {
+                }
+
+                @Override
+                public void onBufferReceived(byte[] buffer) {
+                }
+
+                @Override
+                public void onEndOfSpeech() {
+                }
+
+                @Override
+                public void onError(int error) {
+                    boolean wasActive = voiceListening;
+                    voiceListening = false;
+                    if (!wasActive && error == SpeechRecognizer.ERROR_CLIENT) {
+                        return;
+                    }
+                    sendVoiceState("error", mapSpeechErrorToMessage(error));
+                }
+
+                @Override
+                public void onResults(Bundle results) {
+                    voiceListening = false;
+                    ArrayList<String> matches = results != null
+                            ? results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) : null;
+                    if (matches != null && !matches.isEmpty()) {
+                        String best = matches.get(0);
+                        if (best != null && !best.trim().isEmpty()) {
+                            sendVoiceResult(best.trim());
+                            sendVoiceState("idle", "");
+                            return;
+                        }
+                    }
+                    sendVoiceState("error", "Não consegui entender. Tente falar novamente.");
+                }
+
+                @Override
+                public void onPartialResults(Bundle partialResults) {
+                    ArrayList<String> partial = partialResults != null
+                            ? partialResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) : null;
+                    if (partial != null && !partial.isEmpty()) {
+                        String text = partial.get(0);
+                        if (text != null && !text.trim().isEmpty()) {
+                            sendVoicePartial(text.trim());
+                        }
+                    }
+                }
+
+                @Override
+                public void onEvent(int eventType, Bundle params) {
+                }
+            });
+
+            voiceListening = true;
+            speechRecognizer.startListening(buildVoiceRecognizerIntent());
+        } catch (Exception e) {
+            voiceListening = false;
+            destroySpeechRecognizer();
+            launchFallbackVoiceIntent();
+        }
+    }
+
+    private void stopNativeVoiceRecognition() {
+        voiceListening = false;
+        if (speechRecognizer != null) {
+            try {
+                speechRecognizer.stopListening();
+                speechRecognizer.cancel();
+            } catch (Exception ignored) {
+            }
+        }
+        sendVoiceState("idle", "");
+    }
+
+    private void destroySpeechRecognizer() {
+        voiceListening = false;
+        if (speechRecognizer != null) {
+            try {
+                speechRecognizer.cancel();
+                speechRecognizer.destroy();
+            } catch (Exception ignored) {
+            }
+            speechRecognizer = null;
+        }
+    }
+
+    private static String mapSpeechErrorToMessage(int errorCode) {
+        switch (errorCode) {
+            case SpeechRecognizer.ERROR_AUDIO:
+                return "Erro ao capturar áudio do microfone.";
+            case SpeechRecognizer.ERROR_CLIENT:
+                return "Erro interno no reconhecimento de voz.";
+            case SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS:
+                return "Permissão de microfone necessária.";
+            case SpeechRecognizer.ERROR_NETWORK:
+            case SpeechRecognizer.ERROR_NETWORK_TIMEOUT:
+                return "Sem conexão para o serviço de voz.";
+            case SpeechRecognizer.ERROR_NO_MATCH:
+                return "Não consegui entender. Tente falar novamente.";
+            case SpeechRecognizer.ERROR_RECOGNIZER_BUSY:
+                return "Serviço de voz ocupado. Tente novamente.";
+            case SpeechRecognizer.ERROR_SERVER:
+                return "Erro no servidor de reconhecimento de voz.";
+            case SpeechRecognizer.ERROR_SPEECH_TIMEOUT:
+                return "Nenhuma fala detectada.";
+            default:
+                return "Não foi possível reconhecer a voz (código " + errorCode + ").";
+        }
+    }
+
+    private static final class SimpleHttpResponse {
+        final int statusCode;
+        final String body;
+
+        SimpleHttpResponse(int statusCode, String body) {
+            this.statusCode = statusCode;
+            this.body = body;
+        }
+    }
+
+    private static JSONObject buildGeminiRequestBody(String systemPrompt, String historyJson, String userMessage) throws Exception {
+        JSONObject root = new JSONObject();
+
+        if (systemPrompt != null && !systemPrompt.trim().isEmpty()) {
+            JSONObject sysPart = new JSONObject();
+            sysPart.put("text", systemPrompt);
+            JSONArray sysParts = new JSONArray();
+            sysParts.put(sysPart);
+            JSONObject sysInstruction = new JSONObject();
+            sysInstruction.put("parts", sysParts);
+            root.put("system_instruction", sysInstruction);
+        }
+
+        JSONArray contents = new JSONArray();
+        if (historyJson != null && !historyJson.trim().isEmpty()) {
+            try {
+                JSONArray historyArr = new JSONArray(historyJson);
+                for (int i = 0; i < historyArr.length(); i++) {
+                    JSONObject item = historyArr.optJSONObject(i);
+                    if (item == null) {
+                        continue;
+                    }
+                    String rawRole = item.optString("role", item.optString("from", "user")).trim().toLowerCase(Locale.US);
+                    String normalizedRole = ("model".equals(rawRole) || "assistant".equals(rawRole)
+                            || "ai".equals(rawRole) || "bot".equals(rawRole)) ? "model" : "user";
+
+                    JSONArray parts = item.optJSONArray("parts");
+                    if (parts != null && parts.length() > 0) {
+                        JSONObject msgObj = new JSONObject();
+                        msgObj.put("role", normalizedRole);
+                        msgObj.put("parts", parts);
+                        contents.put(msgObj);
+                    } else {
+                        String text = item.optString("text", item.optString("content", item.optString("message", ""))).trim();
+                        if (!text.isEmpty()) {
+                            JSONObject partObj = new JSONObject();
+                            partObj.put("text", text);
+                            JSONArray pArr = new JSONArray();
+                            pArr.put(partObj);
+                            JSONObject msgObj = new JSONObject();
+                            msgObj.put("role", normalizedRole);
+                            msgObj.put("parts", pArr);
+                            contents.put(msgObj);
+                        }
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+        }
+
+        String trimmedUserMsg = userMessage != null ? userMessage.trim() : "";
+        if (!trimmedUserMsg.isEmpty()) {
+            JSONObject userPart = new JSONObject();
+            userPart.put("text", trimmedUserMsg);
+            JSONArray userParts = new JSONArray();
+            userParts.put(userPart);
+            JSONObject userContent = new JSONObject();
+            userContent.put("role", "user");
+            userContent.put("parts", userParts);
+            contents.put(userContent);
+        }
+
+        root.put("contents", contents);
+
+        JSONObject genConfig = new JSONObject();
+        genConfig.put("temperature", 0.35);
+        genConfig.put("responseMimeType", "application/json");
+        root.put("generationConfig", genConfig);
+
+        return root;
+    }
+
+    private static SimpleHttpResponse postGeminiToModel(String modelName, String apiKey, byte[] payloadBytes) throws IOException {
+        String encodedKey = URLEncoder.encode(apiKey, "UTF-8");
+        String endpoint = "https://generativelanguage.googleapis.com/v1beta/models/"
+                + modelName + ":generateContent?key=" + encodedKey;
+        HttpURLConnection conn = null;
+        OutputStream out = null;
+        InputStream in = null;
+        try {
+            URL url = new URL(endpoint);
+            conn = (HttpURLConnection) url.openConnection();
+            conn.setRequestMethod("POST");
+            conn.setConnectTimeout(AI_CONNECT_TIMEOUT_MS);
+            conn.setReadTimeout(AI_READ_TIMEOUT_MS);
+            conn.setDoOutput(true);
+            conn.setUseCaches(false);
+            conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+            conn.setRequestProperty("Accept", "application/json");
+            conn.setRequestProperty("User-Agent", "PraiaPedidos/" + APP_VERSION_NAME);
+            conn.setFixedLengthStreamingMode(payloadBytes.length);
+
+            out = conn.getOutputStream();
+            out.write(payloadBytes);
+            out.flush();
+            out.close();
+            out = null;
+
+            int code = conn.getResponseCode();
+            InputStream rawStream = (code >= 200 && code < 300) ? conn.getInputStream() : conn.getErrorStream();
+            String body = "";
+            if (rawStream != null) {
+                in = new BufferedInputStream(rawStream);
+                ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                byte[] buf = new byte[4096];
+                int total = 0;
+                int read;
+                while ((read = in.read(buf)) != -1) {
+                    total += read;
+                    if (total > AI_RESPONSE_MAX_BYTES) {
+                        throw new IOException("Resposta da IA excedeu o limite máximo permitido.");
+                    }
+                    baos.write(buf, 0, read);
+                }
+                body = new String(baos.toByteArray(), StandardCharsets.UTF_8);
+            }
+            return new SimpleHttpResponse(code, body);
+        } finally {
+            if (out != null) {
+                try {
+                    out.close();
+                } catch (IOException ignored) {
+                }
+            }
+            if (in != null) {
+                try {
+                    in.close();
+                } catch (IOException ignored) {
+                }
+            }
+            if (conn != null) {
+                conn.disconnect();
+            }
+        }
+    }
+
+    private static String extractGeminiReplyText(String responseBody) throws Exception {
+        JSONObject root = new JSONObject(responseBody);
+        JSONArray candidates = root.optJSONArray("candidates");
+        if (candidates == null || candidates.length() == 0) {
+            throw new IOException("A IA não retornou nenhuma resposta.");
+        }
+        JSONObject firstCandidate = candidates.optJSONObject(0);
+        if (firstCandidate == null) {
+            throw new IOException("Resposta da IA inválida.");
+        }
+        JSONObject content = firstCandidate.optJSONObject("content");
+        if (content == null) {
+            throw new IOException("Resposta da IA sem conteúdo.");
+        }
+        JSONArray parts = content.optJSONArray("parts");
+        if (parts == null || parts.length() == 0) {
+            throw new IOException("Resposta da IA vazia.");
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < parts.length(); i++) {
+            JSONObject part = parts.optJSONObject(i);
+            if (part != null) {
+                String text = part.optString("text", "");
+                if (!text.isEmpty()) {
+                    sb.append(text);
+                }
+            }
+        }
+        String reply = sb.toString().trim();
+        if (reply.isEmpty()) {
+            throw new IOException("Texto de resposta da IA vazio.");
+        }
+        return reply;
+    }
+
+    private static String sanitizeSecret(String text, String secret) {
+        if (text == null) {
+            return "";
+        }
+        if (secret == null || secret.isEmpty()) {
+            return text;
+        }
+        return text.replace(secret, "***");
+    }
+
+    private static String mapGeminiHttpError(int statusCode, String errorBody, String apiKey) {
+        if (statusCode == 401 || statusCode == 403) {
+            return "Chave da API Gemini inválida ou sem permissão (HTTP " + statusCode + ").";
+        }
+        if (statusCode == 429) {
+            return "Limite de uso da API Gemini atingido. Aguarde alguns instantes e tente novamente.";
+        }
+        if (statusCode >= 500) {
+            return "Serviço Gemini temporariamente indisponível (HTTP " + statusCode + ").";
+        }
+        if (errorBody != null && !errorBody.trim().isEmpty()) {
+            try {
+                JSONObject errRoot = new JSONObject(errorBody);
+                JSONObject errObj = errRoot.optJSONObject("error");
+                if (errObj != null) {
+                    String apiMsg = errObj.optString("message", "").trim();
+                    if (!apiMsg.isEmpty()) {
+                        return "Erro Gemini (HTTP " + statusCode + "): " + sanitizeSecret(apiMsg, apiKey);
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        return "Falha ao consultar a IA Gemini (HTTP " + statusCode + ").";
     }
 
     private static boolean isSafeRepoToken(String token) {
@@ -1276,6 +1839,107 @@ public class MainActivity extends Activity {
                     requestHomeScreenShortcut();
                 }
             });
+        }
+
+        @JavascriptInterface
+        public void startVoiceListening() {
+            mainHandler.post(new Runnable() {
+                @Override
+                public void run() {
+                    startNativeVoiceRecognition();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void stopVoiceListening() {
+            mainHandler.post(new Runnable() {
+                @Override
+                public void run() {
+                    stopNativeVoiceRecognition();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void speakText(final String text) {
+            final String cleanText = cleanTextForSpeech(text);
+            if (cleanText.isEmpty()) {
+                return;
+            }
+            mainHandler.post(new Runnable() {
+                @Override
+                public void run() {
+                    speakCleanText(cleanText);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void stopSpeaking() {
+            mainHandler.post(new Runnable() {
+                @Override
+                public void run() {
+                    stopTtsSpeaking();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public String getAiApiKey() {
+            SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+            return prefs.getString(PREFS_KEY_AI_API_KEY, "");
+        }
+
+        @JavascriptInterface
+        public void saveAiApiKey(String key) {
+            SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+            String cleanKey = key != null ? key.trim() : "";
+            prefs.edit().putString(PREFS_KEY_AI_API_KEY, cleanKey).apply();
+        }
+
+        @JavascriptInterface
+        public void callGeminiAssistant(final String systemPrompt, final String historyJson, final String userMessage) {
+            SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+            final String apiKey = prefs.getString(PREFS_KEY_AI_API_KEY, "").trim();
+            if (apiKey.isEmpty()) {
+                sendAiResponse(false, "NO_API_KEY");
+                return;
+            }
+
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        JSONObject requestBody = buildGeminiRequestBody(systemPrompt, historyJson, userMessage);
+                        JSONArray contents = requestBody.optJSONArray("contents");
+                        if (contents == null || contents.length() == 0) {
+                            sendAiResponse(false, "Nenhuma mensagem enviada para a IA.");
+                            return;
+                        }
+                        byte[] payloadBytes = requestBody.toString().getBytes(StandardCharsets.UTF_8);
+
+                        SimpleHttpResponse resp = postGeminiToModel(GEMINI_MODEL_PRIMARY, apiKey, payloadBytes);
+                        if (resp.statusCode == HttpURLConnection.HTTP_NOT_FOUND) {
+                            resp = postGeminiToModel(GEMINI_MODEL_FALLBACK, apiKey, payloadBytes);
+                        }
+
+                        if (resp.statusCode >= 200 && resp.statusCode < 300) {
+                            String replyText = extractGeminiReplyText(resp.body);
+                            sendAiResponse(true, replyText);
+                        } else {
+                            sendAiResponse(false, mapGeminiHttpError(resp.statusCode, resp.body, apiKey));
+                        }
+                    } catch (UnknownHostException e) {
+                        sendAiResponse(false, "Sem conexão com a internet para consultar a IA Gemini.");
+                    } catch (SocketTimeoutException e) {
+                        sendAiResponse(false, "Tempo esgotado ao aguardar resposta da IA Gemini.");
+                    } catch (Exception e) {
+                        String msg = e.getMessage() != null ? sanitizeSecret(e.getMessage(), apiKey) : "Erro ao consultar a IA Gemini.";
+                        sendAiResponse(false, msg);
+                    }
+                }
+            }).start();
         }
     }
 
