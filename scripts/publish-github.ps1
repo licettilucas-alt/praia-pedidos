@@ -21,11 +21,11 @@
 param(
     [string]$Repo = "licettilucas-alt/praia-pedidos",
     [string]$Branch = "main",
-    [string]$ReleaseTag = "v1.3.2",
-    [string]$ReleaseTitle = "Praia Pedidos v1.3.2",
-    [string]$ApkRelativePath = "dist\praia-pedidos-v1.3.2.apk",
+    [string]$ReleaseTag = "v1.3.3",
+    [string]$ReleaseTitle = "Praia Pedidos v1.3.3",
+    [string]$ApkRelativePath = "dist\praia-pedidos-v1.3.3.apk",
     [string]$LatestApkRelativePath = "dist\praia-pedidos-latest.apk",
-    [string]$CommitMessage = "feat: publicar Praia Pedidos v1.3.2 (WhatsApp Business + envio automatico + resumo + numeracao + arrastar)",
+    [string]$CommitMessage = "fix: Praia Pedidos v1.3.3 (corrigir AccessibilityService exported=true + setas de reordenacao)",
     [switch]$ForceApi
 )
 
