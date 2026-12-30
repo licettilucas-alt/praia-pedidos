@@ -88,7 +88,7 @@ public class MainActivity extends Activity {
     private static final String PREFS_KEY_STATE = "app_state";
     private static final String PREFS_KEY_AI_API_KEY = "ai_api_key";
     private static final String APP_URL = "file:///android_asset/index.html";
-    private static final String APP_VERSION_NAME = "1.3.0";
+    private static final String APP_VERSION_NAME = "1.3.1";
     private static final String UPDATE_APK_FILENAME = "praia-pedidos-update.apk";
     private static final String STATE_PENDING_PHOTO_FILENAME = "pending_photo_filename";
 
@@ -107,10 +107,10 @@ public class MainActivity extends Activity {
     private static final String GEMINI_MODEL_PRIMARY = "gemini-2.5-flash";
     private static final String GEMINI_MODEL_FALLBACK = "gemini-2.0-flash";
 
-    private static final int PHOTO_MAX_DIMENSION_PX = 1280;
-    private static final int PHOTO_JPEG_QUALITY = 82;
-    private static final int THUMB_MAX_DIMENSION_PX = 240;
-    private static final int THUMB_JPEG_QUALITY = 72;
+    private static final int PHOTO_MAX_DIMENSION_PX = 4096;
+    private static final int PHOTO_JPEG_QUALITY = 100;
+    private static final int THUMB_MAX_DIMENSION_PX = 720;
+    private static final int THUMB_JPEG_QUALITY = 90;
     private static final long PHOTO_RETENTION_MS = 7L * 24L * 60L * 60L * 1000L;
     private static final String ASSET_PIZZA_LOGO_TOKEN = "asset:na-onda-mansa-logo.jpg";
     private static final String ASSET_PIZZA_LOGO_FILENAME = "na-onda-mansa-logo.jpg";
@@ -870,7 +870,7 @@ public class MainActivity extends Activity {
             }
             return info.versionCode;
         } catch (Exception e) {
-            return 6L;
+            return 7L;
         }
     }
 
@@ -883,6 +883,15 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) {
         }
         return APP_VERSION_NAME;
+    }
+
+    private String getAppBuildDateSafe() {
+        try {
+            String value = getString(R.string.app_build_date);
+            return value != null ? value.trim() : "";
+        } catch (Exception ignored) {
+            return "";
+        }
     }
 
     private void sendUpdateCheckResult(JSONObject result) {
@@ -1667,11 +1676,46 @@ public class MainActivity extends Activity {
                     }
 
                     int rotationDegrees = 0;
-                    if (photoFile.exists() && photoFile.isFile() && photoFile.length() > 0L) {
+                    boolean hasOriginalCameraFile = photoFile.exists() && photoFile.isFile() && photoFile.length() > 0L;
+                    if (hasOriginalCameraFile) {
+                        // Preserva 100% do arquivo JPEG original da câmera em qualidade máxima (sem recomprimir nem reduzir!)
                         rotationDegrees = readExifRotationDegrees(photoFile.getAbsolutePath());
-                        decoded = decodeSampledBitmap(photoFile.getAbsolutePath(), PHOTO_MAX_DIMENSION_PX);
+                        decoded = decodeSampledBitmap(photoFile.getAbsolutePath(), THUMB_MAX_DIMENSION_PX);
                     } else if (fallbackExtraBitmap != null) {
                         decoded = fallbackExtraBitmap;
+                        File photosDir = getPhotosDir();
+                        if (!photosDir.exists() && !photosDir.mkdirs()) {
+                            sendPhotoError("Não foi possível salvar a foto capturada.");
+                            return;
+                        }
+                        File tempFile = new File(photosDir, filename + ".tmp");
+                        FileOutputStream fos = null;
+                        try {
+                            fos = new FileOutputStream(tempFile);
+                            if (!decoded.compress(Bitmap.CompressFormat.JPEG, PHOTO_JPEG_QUALITY, fos)) {
+                                throw new IOException("Falha ao salvar JPEG.");
+                            }
+                            fos.flush();
+                        } finally {
+                            if (fos != null) {
+                                try {
+                                    fos.close();
+                                } catch (IOException ignored) {
+                                }
+                            }
+                        }
+                        if (photoFile.exists() && !photoFile.delete()) {
+                            //noinspection ResultOfMethodCallIgnored
+                            tempFile.delete();
+                            sendPhotoError("Não foi possível atualizar o arquivo da foto.");
+                            return;
+                        }
+                        if (!tempFile.renameTo(photoFile)) {
+                            //noinspection ResultOfMethodCallIgnored
+                            tempFile.delete();
+                            sendPhotoError("Não foi possível finalizar o arquivo da foto.");
+                            return;
+                        }
                     }
 
                     if (decoded == null) {
@@ -1679,51 +1723,9 @@ public class MainActivity extends Activity {
                         return;
                     }
 
-                    normalized = rotateAndResizeBitmap(decoded, rotationDegrees, PHOTO_MAX_DIMENSION_PX);
-                    if (normalized == null) {
-                        sendPhotoError("Falha ao otimizar a foto capturada.");
-                        return;
-                    }
-
-                    File photosDir = getPhotosDir();
-                    if (!photosDir.exists() && !photosDir.mkdirs()) {
-                        sendPhotoError("Não foi possível salvar a foto otimizada.");
-                        return;
-                    }
-
-                    File tempFile = new File(photosDir, filename + ".tmp");
-                    FileOutputStream fos = null;
-                    try {
-                        fos = new FileOutputStream(tempFile);
-                        if (!normalized.compress(Bitmap.CompressFormat.JPEG, PHOTO_JPEG_QUALITY, fos)) {
-                            throw new IOException("Falha ao comprimir JPEG.");
-                        }
-                        fos.flush();
-                    } finally {
-                        if (fos != null) {
-                            try {
-                                fos.close();
-                            } catch (IOException ignored) {
-                            }
-                        }
-                    }
-
-                    if (photoFile.exists() && !photoFile.delete()) {
-                        //noinspection ResultOfMethodCallIgnored
-                        tempFile.delete();
-                        sendPhotoError("Não foi possível atualizar o arquivo da foto.");
-                        return;
-                    }
-                    if (!tempFile.renameTo(photoFile)) {
-                        //noinspection ResultOfMethodCallIgnored
-                        tempFile.delete();
-                        sendPhotoError("Não foi possível finalizar o arquivo da foto.");
-                        return;
-                    }
-
-                    thumb = rotateAndResizeBitmap(normalized, 0, THUMB_MAX_DIMENSION_PX);
+                    thumb = rotateAndResizeBitmap(decoded, rotationDegrees, THUMB_MAX_DIMENSION_PX);
                     if (thumb == null) {
-                        sendPhotoError("Falha ao gerar miniatura da foto.");
+                        sendPhotoError("Falha ao gerar pré-visualização da foto.");
                         return;
                     }
                     ByteArrayOutputStream thumbOut = new ByteArrayOutputStream();
@@ -2173,11 +2175,17 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public String getAppBuildDate() {
+            return getAppBuildDateSafe();
+        }
+
+        @JavascriptInterface
         public void checkForAppUpdate(final String repoOwner, final String repoName) {
             new Thread(new Runnable() {
                 @Override
                 public void run() {
                     String currentVersion = getInstalledVersionName();
+                    String installedBuildDate = getAppBuildDateSafe();
                     long currentCode = getInstalledVersionCode();
                     JSONObject result = new JSONObject();
                     HttpURLConnection conn = null;
@@ -2213,6 +2221,7 @@ public class MainActivity extends Activity {
                         JSONObject remote = new JSONObject(jsonText);
                         long remoteVersionCode = remote.optLong("versionCode", 0L);
                         String latestVersion = remote.optString("versionName", "").trim();
+                        String remoteUpdatedAt = remote.optString("updatedAt", "").trim();
                         String apkUrl = remote.optString("apkUrl", "").trim();
                         String notes = remote.optString("notes", "").trim();
                         boolean hasUpdate = remoteVersionCode > currentCode;
@@ -2220,8 +2229,10 @@ public class MainActivity extends Activity {
                         result.put("ok", true);
                         result.put("hasUpdate", hasUpdate);
                         result.put("currentVersion", currentVersion);
+                        result.put("installedBuildDate", installedBuildDate);
                         result.put("latestVersion", latestVersion);
                         result.put("latestCode", remoteVersionCode);
+                        result.put("updatedAt", remoteUpdatedAt);
                         result.put("apkUrl", apkUrl);
                         result.put("notes", notes);
                         result.put("error", "");
@@ -2230,8 +2241,10 @@ public class MainActivity extends Activity {
                             result.put("ok", false);
                             result.put("hasUpdate", false);
                             result.put("currentVersion", currentVersion);
+                            result.put("installedBuildDate", installedBuildDate);
                             result.put("latestVersion", "");
                             result.put("latestCode", 0);
+                            result.put("updatedAt", "");
                             result.put("apkUrl", "");
                             result.put("notes", "");
                             result.put("error", e.getMessage() != null ? e.getMessage() : "Falha ao verificar atualizações.");
