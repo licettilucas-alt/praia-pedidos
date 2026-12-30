@@ -7,11 +7,11 @@ $projectRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $projectRoot
 
 Write-Host "==========================================" -ForegroundColor Cyan
-Write-Host "  Praia Pedidos - Build APK Android v1.1.0" -ForegroundColor Cyan
+Write-Host "  Praia Pedidos - Build APK Android v1.2.0" -ForegroundColor Cyan
 Write-Host "==========================================" -ForegroundColor Cyan
 
-$versionCode = 2
-$versionName = "1.1.0"
+$versionCode = 3
+$versionName = "1.2.0"
 
 # 1. Localizar Android SDK
 $sdkCandidates = @(
@@ -124,7 +124,7 @@ if (Test-Path $genDir) {
 }
 if ($javaFiles.Count -eq 0) { throw "Nenhum arquivo .java encontrado." }
 
-& $javac --release 8 -encoding UTF-8 -Xlint:deprecation -cp $androidJar -d $classesDir @javaFiles
+& $javac --release 8 -encoding UTF-8 -Xlint:deprecation -Werror -cp $androidJar -d $classesDir @javaFiles
 if ($LASTEXITCODE -ne 0) { throw "Falha na compilação Java (javac)." }
 
 # 8. Empacotar .class em classes.jar e converter para classes.dex com d8
