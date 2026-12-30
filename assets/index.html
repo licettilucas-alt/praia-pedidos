@@ -882,7 +882,7 @@
     /* ===== PAYMENT SELECTOR ===== */
     .payment-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(2, 1fr);
       gap: 8px;
     }
 
@@ -2167,7 +2167,7 @@
       </div>
       <div class="brand-text">
         <div class="brand-title" id="header-store-name">Porções Caiobá &amp; Na Onda Mansa</div>
-        <div class="brand-sub" id="header-subtitle">Praia Pedidos v1.2.0 • 100% Offline</div>
+        <div class="brand-sub" id="header-subtitle">Praia Pedidos v1.2.1 • 100% Offline</div>
       </div>
     </div>
     <div class="header-pill" id="header-pill">Pedido #1</div>
@@ -2271,6 +2271,16 @@
               <span class="slider"></span>
             </label>
           </div>
+          <div class="switch-row" style="padding: 8px 0 0; border-top: 1px dashed var(--border-soft); margin-top: 6px;">
+            <div>
+              <span class="switch-label" style="font-size: 13px;">📲 Enviar cópia pra mim (Lucas)</span>
+              <span class="switch-sub" id="copy-owner-sub">Cópia completa para (41) 99551-2051</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="input-copy-owner" checked onchange="toggleCopyToOwner(this.checked)">
+              <span class="slider"></span>
+            </label>
+          </div>
         </div>
 
         <div class="field">
@@ -2287,16 +2297,20 @@
           <span class="field-label">Forma de pagamento</span>
           <div class="payment-grid" id="payment-selector">
             <button type="button" class="pay-btn active" data-pay="Pix" onclick="selectPayment('Pix')">
-              <span class="pay-emoji">🔑</span>
+              <span class="pay-emoji">💠</span>
               <span>Pix</span>
             </button>
             <button type="button" class="pay-btn" data-pay="Dinheiro" onclick="selectPayment('Dinheiro')">
               <span class="pay-emoji">💵</span>
               <span>Dinheiro</span>
             </button>
-            <button type="button" class="pay-btn" data-pay="Cartão" onclick="selectPayment('Cartão')">
+            <button type="button" class="pay-btn" data-pay="Débito" onclick="selectPayment('Débito')">
               <span class="pay-emoji">💳</span>
-              <span>Cartão</span>
+              <span>Débito</span>
+            </button>
+            <button type="button" class="pay-btn" data-pay="Crédito" onclick="selectPayment('Crédito')">
+              <span class="pay-emoji">💳</span>
+              <span>Crédito</span>
             </button>
           </div>
 
@@ -2358,6 +2372,11 @@
           <input type="text" id="input-pix-key" class="input" placeholder="Ex.: 11999998888 ou pix@quiosque.com.br" oninput="updateStoreField('pixKey', this.value)">
         </div>
 
+        <div class="field">
+          <label class="field-label" for="input-owner-phone">📲 Meu WhatsApp (Lucas — cópia dos pedidos e fechamento)</label>
+          <input type="tel" id="input-owner-phone" class="input" placeholder="(41) 99551-2051" oninput="updateOwnerPhone(this.value)">
+        </div>
+
         <div class="grid-2" style="margin-top: 10px;">
           <button type="button" class="btn btn-wa" onclick="sendMenuAndPixWhatsApp()">📲 Enviar Cardápio + Pix</button>
           <button type="button" class="btn btn-outline" onclick="copyMenuAndPix()">📋 Copiar Cardápio + Pix</button>
@@ -2404,6 +2423,10 @@
         <p style="font-size: 13px; color: var(--text-secondary); font-weight: 500;">
           Pedidos de <strong>Porções, Combos e Pastéis 🍤</strong> vão automaticamente para <strong>Dona Silvia</strong>, e pedidos de <strong>Pizzas e Açaí 🍕🍧</strong> vão automaticamente para <strong>Na Onda Mansa</strong> (Erick + Maylin). Em pedidos mistos, o app separa as mensagens automaticamente!
         </p>
+        <div class="field" style="margin-top: 10px; background: #FFFFFF; padding: 10px; border-radius: 10px; border: 1px solid var(--ocean-border);">
+          <label class="field-label" for="input-owner-phone-contacts">📲 Meu WhatsApp (Lucas — cópia automática dos pedidos)</label>
+          <input type="tel" id="input-owner-phone-contacts" class="input" placeholder="(41) 99551-2051" oninput="updateOwnerPhone(this.value)">
+        </div>
         <div style="margin-top: 10px;">
           <button type="button" class="btn btn-primary btn-block" onclick="openPresetModal(null)">+ Criar Nova Pré-definição</button>
         </div>
@@ -2421,7 +2444,7 @@
         <div class="update-header">
           <div class="update-title-wrap">
             <span class="card-title" style="font-size:14.5px;">⚡ Atualizações do Aplicativo</span>
-            <span class="update-version-pill" id="app-update-version-badge">v1.2.0</span>
+            <span class="update-version-pill" id="app-update-version-badge">v1.2.1</span>
           </div>
           <button type="button" class="btn btn-primary btn-sm" id="btn-check-update" onclick="checkForAppUpdate()">
             🔄 Verificar Atualização
@@ -2642,7 +2665,8 @@
       const DEFAULT_STORE_NAME = 'Porções Caiobá & Na Onda Mansa';
       const LEGACY_DEMO_STORE_NAME = 'Quiosque Praia Sol';
       const MENU_SEED_VERSION = 3;
-      const APP_FALLBACK_VERSION = '1.2.0';
+      const APP_FALLBACK_VERSION = '1.2.1';
+      const DEFAULT_OWNER_PHONE = '41995512051';
       const AI_KEY_STORAGE_KEY = 'praia_pedidos_ai_key_v1';
       const UPDATE_REPO_OWNER = 'licettilucas-alt';
       const UPDATE_REPO_NAME = 'praia-pedidos';
@@ -3573,6 +3597,8 @@
           menuSeedVersion: MENU_SEED_VERSION,
           storeName: DEFAULT_STORE_NAME,
           pixKey: '',
+          ownerPhone: DEFAULT_OWNER_PHONE,
+          copyToOwner: true,
           nextOrderNumber: 1,
           selectedPresetId: 'porcoes_silvia',
           gps: {
@@ -3609,6 +3635,8 @@
             menuSeedVersion: needsMigration ? MENU_SEED_VERSION : parsedSeedVer,
             storeName: typeof parsed.storeName === 'string' && parsed.storeName.trim() ? parsed.storeName : def.storeName,
             pixKey: typeof parsed.pixKey === 'string' ? parsed.pixKey : '',
+            ownerPhone: typeof parsed.ownerPhone === 'string' && parsed.ownerPhone.trim() ? parsed.ownerPhone.trim() : DEFAULT_OWNER_PHONE,
+            copyToOwner: typeof parsed.copyToOwner === 'boolean' ? parsed.copyToOwner : true,
             nextOrderNumber: Number.isInteger(parsed.nextOrderNumber) && parsed.nextOrderNumber >= 1 ? parsed.nextOrderNumber : 1,
             selectedPresetId: typeof parsed.selectedPresetId === 'string' ? parsed.selectedPresetId : def.selectedPresetId,
             gps: Object.assign({}, def.gps, parsed.gps && typeof parsed.gps === 'object' ? parsed.gps : {}),
@@ -3992,7 +4020,7 @@
         if (state.pixKey && state.pixKey.trim()) {
           lines.push('🔑 *CHAVE PIX:* ' + state.pixKey.trim());
         } else {
-          lines.push('💳 Aceitamos Pix, Dinheiro e Cartão!');
+          lines.push('💳 Aceitamos Pix, Dinheiro, Débito e Crédito!');
         }
         lines.push('📲 Faça seu pedido aqui pelo WhatsApp!');
 
@@ -4014,7 +4042,9 @@
         const payMap = {
           'Pix': { label: 'Pix', amount: 0, count: 0 },
           'Dinheiro': { label: 'Dinheiro', amount: 0, count: 0 },
-          'Cartão': { label: 'Cartão', amount: 0, count: 0 }
+          'Débito': { label: 'Débito', amount: 0, count: 0 },
+          'Crédito': { label: 'Crédito', amount: 0, count: 0 },
+          'Cartão': { label: 'Cartão (anterior)', amount: 0, count: 0 }
         };
         const itemMap = {};
         const catMap = {};
@@ -4098,7 +4128,10 @@
         });
 
         const sectors = [sectorMap.porcoes, sectorMap.pizzas_acai, sectorMap.geral].filter(s => s.qty > 0);
-        const payments = [payMap['Pix'], payMap['Dinheiro'], payMap['Cartão']];
+        const payments = [payMap['Pix'], payMap['Dinheiro'], payMap['Débito'], payMap['Crédito']];
+        if (payMap['Cartão'].count > 0) {
+          payments.push(payMap['Cartão']);
+        }
 
         const cleanOrders = orders.map(ord => ({
           number: parseInt(ord.number, 10) || 0,
@@ -4561,6 +4594,26 @@
         }
       }
 
+      function syncOwnerCopyUi() {
+        const chk = document.getElementById('input-copy-owner');
+        if (chk) chk.checked = state.copyToOwner !== false;
+        const sub = document.getElementById('copy-owner-sub');
+        if (sub) {
+          const ph = getLucasOwnPhone();
+          sub.textContent = ph
+            ? ('Cópia completa para ' + formatPhoneDisplay(ph))
+            : 'Defina seu número na aba Cardápio ou Contatos';
+        }
+        const ownerCardapio = document.getElementById('input-owner-phone');
+        if (ownerCardapio && document.activeElement !== ownerCardapio) {
+          ownerCardapio.value = state.ownerPhone || DEFAULT_OWNER_PHONE;
+        }
+        const ownerContatos = document.getElementById('input-owner-phone-contacts');
+        if (ownerContatos && document.activeElement !== ownerContatos) {
+          ownerContatos.value = state.ownerPhone || DEFAULT_OWNER_PHONE;
+        }
+      }
+
       function syncDraftInputs() {
         document.getElementById('input-customer-name').value = ui.draft.customerName;
         document.getElementById('input-customer-phone').value = ui.draft.customerPhone;
@@ -4574,6 +4627,7 @@
           btn.classList.toggle('active', btn.getAttribute('data-pay') === ui.draft.payment);
         });
         renderServiceFeeBox();
+        syncOwnerCopyUi();
       }
 
       // ----- ABA CARDÁPIO -----
@@ -4582,6 +4636,7 @@
         const pixInput = document.getElementById('input-pix-key');
         if (document.activeElement !== storeInput) storeInput.value = state.storeName || '';
         if (document.activeElement !== pixInput) pixInput.value = state.pixKey || '';
+        syncOwnerCopyUi();
 
         const catStrip = document.getElementById('manage-cat-strip');
         catStrip.innerHTML = CATEGORIES.map(cat => {
@@ -4625,6 +4680,7 @@
 
       // ----- ABA CONTATOS -----
       function renderContatosTab() {
+        syncOwnerCopyUi();
         const container = document.getElementById('presets-list');
         if (!state.presets.length) {
           container.innerHTML = '<div class="empty-state">Nenhuma pré-definição cadastrada.</div>';
@@ -4778,8 +4834,8 @@
           '</div>';
 
         // Pagamentos com barras proporcionais
-        const payColors = { 'Pix': '#0E7490', 'Dinheiro': '#059669', 'Cartão': '#F59E0B' };
-        const payIcons = { 'Pix': '🔑', 'Dinheiro': '💵', 'Cartão': '💳' };
+        const payColors = { 'Pix': '#0E7490', 'Dinheiro': '#059669', 'Débito': '#2563EB', 'Crédito': '#F59E0B', 'Cartão (anterior)': '#64748B' };
+        const payIcons = { 'Pix': '💠', 'Dinheiro': '💵', 'Débito': '💳', 'Crédito': '💳', 'Cartão (anterior)': '💳' };
         const baseRev = rep.grossRevenue > 0 ? rep.grossRevenue : 1;
 
         document.getElementById('finance-payments').innerHTML = rep.payments.map(p => {
@@ -4988,6 +5044,19 @@
         renderCartBar();
       };
 
+      window.toggleCopyToOwner = function (enabled) {
+        state.copyToOwner = !!enabled;
+        persist();
+        syncOwnerCopyUi();
+        Bridge.showToast(state.copyToOwner ? '📲 Cópia automática pro Lucas ativada!' : 'Cópia automática pro Lucas desativada.');
+      };
+
+      window.updateOwnerPhone = function (val) {
+        state.ownerPhone = String(val || '').trim();
+        persist();
+        syncOwnerCopyUi();
+      };
+
       window.onOrderSearch = function (val) {
         ui.orderSearch = val;
         renderOrderMenuList();
@@ -5045,6 +5114,8 @@
           customer: (ui.draft.customerName || '').trim() || ('Cliente #' + state.nextOrderNumber),
           customerPhone: (ui.draft.customerPhone || '').trim(),
           sendCopyToCustomer: !!ui.draft.sendCopyToCustomer,
+          copyToOwner: state.copyToOwner !== false,
+          ownerPhone: getLucasOwnPhone(),
           referencePoint: (ui.draft.referencePoint || '').trim(),
           notes: (ui.draft.notes || '').trim(),
           payment: ui.draft.payment || 'Pix',
@@ -5192,17 +5263,42 @@
           });
         }
 
+        const shouldCopyOwner = (typeof order.copyToOwner === 'boolean') ? order.copyToOwner : (state.copyToOwner !== false);
+        const ownerPhoneRaw = order.ownerPhone || getLucasOwnPhone();
+        const ownerClean = cleanPhoneForWhatsApp(ownerPhoneRaw);
+        if (shouldCopyOwner && ownerClean) {
+          const alreadySingleToOwner = (targets.length === 1 && cleanPhoneForWhatsApp(targets[0].phone) === ownerClean);
+          if (!alreadySingleToOwner) {
+            let ownerSectorLabel = '';
+            if (routing.mode === 'mixed') ownerSectorLabel = '🔀 PEDIDO MISTO — CÓPIA COMPLETA (LUCAS)';
+            else if (routing.mode === 'pizzas_acai') ownerSectorLabel = '🍕🍧 SETOR: PIZZAS & AÇAÍ — CÓPIA (LUCAS)';
+            else if (routing.mode === 'porcoes') ownerSectorLabel = '🍤 SETOR: PORÇÕES & PASTÉIS — CÓPIA (LUCAS)';
+            else ownerSectorLabel = '📲 CÓPIA COMPLETA (LUCAS)';
+
+            targets.push({
+              id: uid('tgt'),
+              presetId: '',
+              contactId: '',
+              name: 'Minha Cópia (Lucas)',
+              phone: ownerPhoneRaw,
+              role: '📲 Minha Cópia (Lucas) — Pedido Completo',
+              message: buildOrderMessage(order, false, { sectorLabel: ownerSectorLabel }),
+              sent: false
+            });
+          }
+        }
+
         return targets;
       }
 
       function dispatchOrderTargets(order, targets) {
-        // 1 único destinatário COM número salvo (sem cópia cliente) -> abre WhatsApp direto!
+        // 1 único destinatário COM número salvo (sem cópia cliente e sem cópia extra) -> abre WhatsApp direto!
         if (targets.length === 1 && !order.sendCopyToCustomer && cleanPhoneForWhatsApp(targets[0].phone)) {
           Bridge.showToast('Pedido #' + order.number + ' registrado! Abrindo WhatsApp...');
           Bridge.openWhatsApp(targets[0].phone, targets[0].message);
           return;
         }
-        // Múltiplos destinatários, pedido misto, cópia cliente ou contato sem número salvo -> abre Fila de Envio 1-toque
+        // Múltiplos destinatários, pedido misto, cópia cliente/Lucas ou contato sem número salvo -> abre Fila de Envio 1-toque
         openSendQueueModal(order, targets);
       }
 
@@ -5744,13 +5840,16 @@
       };
 
       function getLucasOwnPhone() {
+        if (state.ownerPhone && cleanPhoneForWhatsApp(state.ownerPhone)) {
+          return state.ownerPhone.trim();
+        }
         const lucasPreset = state.presets.find(p => p.id === 'lucas_geral') ||
                             state.presets.find(p => normalizeText(p.name).indexOf('lucas') !== -1);
         if (lucasPreset && Array.isArray(lucasPreset.contacts)) {
           const withNum = lucasPreset.contacts.find(c => cleanPhoneForWhatsApp(c.phone));
           if (withNum) return withNum.phone;
         }
-        return '41995512051';
+        return DEFAULT_OWNER_PHONE;
       }
 
       function renderClosingModalHtml() {
@@ -6396,7 +6495,8 @@
         if (!n) return null;
         if (n.indexOf('pix') !== -1) return 'Pix';
         if (n.indexOf('dinheiro') !== -1 || n.indexOf('especie') !== -1) return 'Dinheiro';
-        if (n.indexOf('cartao') !== -1 || n.indexOf('credito') !== -1 || n.indexOf('debito') !== -1 || n.indexOf('maquininha') !== -1) return 'Cartão';
+        if (n.indexOf('debito') !== -1) return 'Débito';
+        if (n.indexOf('credito') !== -1 || n.indexOf('cartao') !== -1 || n.indexOf('maquininha') !== -1) return 'Crédito';
         return null;
       }
 
@@ -6497,6 +6597,12 @@
             if (typeof copyFlag === 'boolean') {
               ui.draft.sendCopyToCustomer = copyFlag;
               chips.push({ label: copyFlag ? '✅ Cópia p/ cliente' : '✅ Sem cópia cliente', tone: 'info' });
+            }
+            if (typeof act.copyToOwner === 'boolean') {
+              state.copyToOwner = act.copyToOwner;
+              persist();
+              syncOwnerCopyUi();
+              chips.push({ label: act.copyToOwner ? '✅ Cópia p/ Lucas' : '✅ Sem cópia Lucas', tone: 'info' });
             }
             if (typeof act.useGps === 'boolean') {
               state.gps.enabled = act.useGps;
@@ -6968,8 +7074,11 @@
         } else if (/\bdinheiro\b|\bespecie\b/.test(norm)) {
           setOrder.payment = 'Dinheiro';
           hasSetOrder = true;
-        } else if (/\bcartao\b|\bcredito\b|\bdebito\b|\bmaquininha\b/.test(norm)) {
-          setOrder.payment = 'Cartão';
+        } else if (/\bdebito\b/.test(norm)) {
+          setOrder.payment = 'Débito';
+          hasSetOrder = true;
+        } else if (/\bcredito\b|\bcartao\b|\bmaquininha\b/.test(norm)) {
+          setOrder.payment = 'Crédito';
           hasSetOrder = true;
         }
 
@@ -7015,11 +7124,11 @@
           let candName = cleanTrailingCommandWords(nameMatch[1]);
           // Remove segunda palavra se for um conector/referência
           const parts = candName.split(/\s+/);
-          const badSecond = /^(guarda|barraca|cadeira|quiosque|mesa|posto|no|na|com|sem|pix|dinheiro|cartao|cartão|obs|perto|e|manda|envia|hoje)$/i;
+          const badSecond = /^(guarda|barraca|cadeira|quiosque|mesa|posto|no|na|com|sem|pix|dinheiro|cartao|cartão|debito|débito|credito|crédito|obs|perto|e|manda|envia|hoje)$/i;
           if (parts.length > 1 && badSecond.test(parts[1])) {
             candName = parts[0];
           }
-          const badFirst = /^(o|a|os|as|um|uma|cliente|pix|dinheiro|cartao|cartão|guarda|barraca|quiosque|mesa|gps|dia|turno|caixa|cozinha|whatsapp|zap|mim|voce|você)$/i;
+          const badFirst = /^(o|a|os|as|um|uma|cliente|pix|dinheiro|cartao|cartão|debito|débito|credito|crédito|guarda|barraca|quiosque|mesa|gps|dia|turno|caixa|cozinha|whatsapp|zap|mim|voce|você)$/i;
           if (candName && !badFirst.test(parts[0])) {
             setOrder.customerName = capitalizeWords(candName);
             hasSetOrder = true;
@@ -7108,7 +7217,7 @@
           '- {"type":"add_items","items":[{"query":"nome item","qty":1}]}',
           '- {"type":"remove_items","items":[{"query":"nome item","qty":1}]}',
           '- {"type":"clear_cart"}',
-          '- {"type":"set_order","customerName":"","customerPhone":"","reference":"","notes":"","payment":"Pix|Dinheiro|Cartão","serviceFee":true,"sendToCustomer":false,"useGps":true} (inclua apenas campos alterados)',
+          '- {"type":"set_order","customerName":"","customerPhone":"","reference":"","notes":"","payment":"Pix|Dinheiro|Débito|Crédito","serviceFee":true,"sendToCustomer":false,"copyToOwner":true,"useGps":true} (inclua apenas campos alterados; para pagamento use "Débito" quando falar débito, "Crédito" quando falar crédito ou cartão)',
           '- {"type":"send_order"}',
           '- {"type":"cancel_order","target":"last" ou numero}',
           '- {"type":"add_expense","desc":"","amount":40}',
