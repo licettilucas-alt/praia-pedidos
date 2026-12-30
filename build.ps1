@@ -7,11 +7,11 @@ $projectRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $projectRoot
 
 Write-Host "==========================================" -ForegroundColor Cyan
-Write-Host "  Praia Pedidos - Build APK Android v1.3.1" -ForegroundColor Cyan
+Write-Host "  Praia Pedidos - Build APK Android v1.3.2" -ForegroundColor Cyan
 Write-Host "==========================================" -ForegroundColor Cyan
 
-$versionCode = 7
-$versionName = "1.3.1"
+$versionCode = 8
+$versionName = "1.3.2"
 
 # 1. Localizar Android SDK
 $sdkCandidates = @(
