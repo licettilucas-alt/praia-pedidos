@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Praia Pedidos</string>
+    <string name="autosend_service_label">Praia Pedidos — Envio Automático</string>
+    <string name="autosend_service_desc">Envia automaticamente os pedidos na fila do Praia Pedidos pelo WhatsApp Business quando você clica em Enviar Pedido.</string>
 </resources>
