@@ -1,17 +1,17 @@
 ﻿<#
 .SYNOPSIS
-    Publica o projeto Praia Pedidos no GitHub (repositorio privado) e cria/atualiza a Release com links diretos dos APKs no repositorio.
+    Publica o projeto Praia Pedidos no GitHub (repositorio publico) e cria/atualiza a Release com links diretos dos APKs no repositorio.
 
 .DESCRIPTION
     Usa o GitHub CLI (`gh`) autenticado na conta `licettilucas-alt`:
-    1. Verifica se o repositorio `licettilucas-alt/praia-pedidos` existe; caso contrario, cria como privado.
+    1. Verifica se o repositorio `licettilucas-alt/praia-pedidos` existe; caso contrario, cria como publico (mantendo o existente publico).
     2. Se `git.exe` estiver disponivel (e -ForceApi nao for informado), faz commit e push na branch `main`.
        Caso `git.exe` nao esteja acessivel (ou o push falhe por restricao de ambiente), envia todos os arquivos-fonte
-       e os artefatos de distribuicao (`version.json`, `dist/praia-pedidos-v1.2.0.apk`, `dist/praia-pedidos-latest.apk`)
+       e os artefatos de distribuicao (`version.json`, `dist/praia-pedidos-v1.2.1.apk`, `dist/praia-pedidos-latest.apk`)
        diretamente via GitHub Contents API (`gh api -X PUT repos/.../contents/...`) em Base64, com verificacao de
        `sha` para idempotencia.
-    3. Cria ou atualiza a Release `v1.2.0` via `api.github.com` (sem upload binario para `uploads.github.com`),
-       apontando nas notas os links diretos para `dist/praia-pedidos-v1.2.0.apk` e `dist/praia-pedidos-latest.apk`.
+    3. Cria ou atualiza a Release `v1.2.1` via `api.github.com` (sem upload binario para `uploads.github.com`),
+       apontando nas notas os links diretos para `dist/praia-pedidos-v1.2.1.apk` e `dist/praia-pedidos-latest.apk`.
 
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File .\scripts\publish-github.ps1
@@ -21,11 +21,11 @@
 param(
     [string]$Repo = "licettilucas-alt/praia-pedidos",
     [string]$Branch = "main",
-    [string]$ReleaseTag = "v1.2.0",
-    [string]$ReleaseTitle = "Praia Pedidos v1.2.0",
-    [string]$ApkRelativePath = "dist\praia-pedidos-v1.2.0.apk",
+    [string]$ReleaseTag = "v1.2.1",
+    [string]$ReleaseTitle = "Praia Pedidos v1.2.1",
+    [string]$ApkRelativePath = "dist\praia-pedidos-v1.2.1.apk",
     [string]$LatestApkRelativePath = "dist\praia-pedidos-latest.apk",
-    [string]$CommitMessage = "feat: publicar Praia Pedidos v1.2.0 com Parceiro IA por voz",
+    [string]$CommitMessage = "feat: publicar Praia Pedidos v1.2.1 (Debito/Credito e copia para Lucas)",
     [switch]$ForceApi
 )
 
@@ -388,7 +388,7 @@ $ghLogin = ($userRes.Output -split "`r?`n" | Select-Object -First 1).Trim()
 Write-Host ("  Autenticado como: {0}" -f $ghLogin) -ForegroundColor Green
 
 # ---------------------------------------------------------------------------
-# 2. Verificar ou criar repositorio privado
+# 2. Verificar ou criar repositorio publico
 # ---------------------------------------------------------------------------
 
 Write-Host "[2/4] Verificando repositorio '$Repo'..." -ForegroundColor Yellow
@@ -397,19 +397,19 @@ $repoView = Invoke-Native -Executable $ghExe -Arguments @(
 )
 
 if ($repoView.ExitCode -ne 0) {
-    Write-Host "  Repositorio nao encontrado. Criando como privado..." -ForegroundColor Yellow
+    Write-Host "  Repositorio nao encontrado. Criando como publico..." -ForegroundColor Yellow
     $emDash = [char]0x2014
     $aAcute = [char]0x00E1
     $cCedil = [char]0x00E7
     $description = "Praia Pedidos $emDash App Android Nativo de Card${aAcute}pio, WhatsApp, GPS e Finan${cCedil}as"
     Invoke-Native -Executable $ghExe -Arguments @(
         "repo", "create", $Repo,
-        "--private",
+        "--public",
         "--description", $description
     ) -ThrowOnError | Out-Null
-    Write-Host ("  Repositorio privado criado: https://github.com/{0}" -f $Repo) -ForegroundColor Green
+    Write-Host ("  Repositorio publico criado: https://github.com/{0}" -f $Repo) -ForegroundColor Green
 } else {
-    Write-Host ("  Repositorio ja existe: https://github.com/{0}" -f $Repo) -ForegroundColor Green
+    Write-Host ("  Repositorio ja existe (mantido publico): https://github.com/{0}" -f $Repo) -ForegroundColor Green
 }
 
 # ---------------------------------------------------------------------------
@@ -482,7 +482,7 @@ $latestStatusNote = if (Test-Path -LiteralPath $latestApkFullPath -PathType Leaf
 $releaseNotes = @"
 ## Praia Pedidos $ReleaseTag
 
-Aplicativo Android nativo (WebView + ponte Java pura, Android SDK 30, sem dependencias externas) para gestao de pedidos, cardapio, WhatsApp, GPS, contatos, Parceiro IA por voz, atualizacao OTA e fechamento financeiro em PDF A4.
+Aplicativo Android nativo (WebView + ponte Java pura, Android SDK 30, sem dependencias externas) para gestao de pedidos, cardapio, pagamentos (Debito/Credito, Pix e Dinheiro), WhatsApp (com copia para Lucas), GPS, contatos, Parceiro IA por voz, atualizacao OTA e fechamento financeiro em PDF A4.
 
 ### Download do APK Assinado (no repositorio)
 - **APK ${ReleaseTag}:** [$apkPosixPath]($apkBlobUrl) ([Download direto]($apkRawUrl))
