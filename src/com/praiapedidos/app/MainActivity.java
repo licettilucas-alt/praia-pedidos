@@ -88,7 +88,7 @@ public class MainActivity extends Activity {
     private static final String PREFS_KEY_STATE = "app_state";
     private static final String PREFS_KEY_AI_API_KEY = "ai_api_key";
     private static final String APP_URL = "file:///android_asset/index.html";
-    private static final String APP_VERSION_NAME = "1.3.2";
+    private static final String APP_VERSION_NAME = "1.3.3";
     private static final String UPDATE_APK_FILENAME = "praia-pedidos-update.apk";
     private static final String STATE_PENDING_PHOTO_FILENAME = "pending_photo_filename";
 
