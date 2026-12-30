@@ -7,8 +7,11 @@ $projectRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $projectRoot
 
 Write-Host "==========================================" -ForegroundColor Cyan
-Write-Host "  Praia Pedidos - Build APK Android v1.0.0" -ForegroundColor Cyan
+Write-Host "  Praia Pedidos - Build APK Android v1.1.0" -ForegroundColor Cyan
 Write-Host "==========================================" -ForegroundColor Cyan
+
+$versionCode = 2
+$versionName = "1.1.0"
 
 # 1. Localizar Android SDK
 $sdkCandidates = @(
@@ -106,8 +109,8 @@ $unalignedApk = Join-Path $apkDir "unaligned.apk"
     --java $genDir `
     --min-sdk-version 24 `
     --target-sdk-version 30 `
-    --version-code 1 `
-    --version-name "1.0.0" `
+    --version-code $versionCode `
+    --version-name $versionName `
     --auto-add-overlay `
     $resZip
 if ($LASTEXITCODE -ne 0) { throw "Falha em aapt2 link." }
@@ -185,7 +188,8 @@ if (-not (Test-Path $keystorePath)) {
 
 # 12. Assinar e verificar APK final
 Write-Host "[8/8] Assinando APK final (apksigner)..." -ForegroundColor Yellow
-$finalApk = Join-Path $distDir "praia-pedidos-v1.0.0.apk"
+$finalApk = Join-Path $distDir ("praia-pedidos-v{0}.apk" -f $versionName)
+$latestApk = Join-Path $distDir "praia-pedidos-latest.apk"
 & $java -jar $apksignerJar sign `
     --ks $keystorePath `
     --ks-key-alias $ksAlias `
@@ -198,7 +202,10 @@ if ($LASTEXITCODE -ne 0) { throw "Falha ao assinar APK com apksigner." }
 & $java -jar $apksignerJar verify $finalApk
 if ($LASTEXITCODE -ne 0) { throw "Falha na verificação da assinatura do APK." }
 
+Copy-Item -Path $finalApk -Destination $latestApk -Force
+
 $apkSizeKb = [Math]::Round((Get-Item $finalApk).Length / 1KB, 1)
 Write-Host ""
 Write-Host "BUILD CONCLUIDO COM SUCESSO!" -ForegroundColor Green
 Write-Host ("APK gerado: {0} ({1} KB)" -f $finalApk, $apkSizeKb) -ForegroundColor Green
+Write-Host ("Copia latest: {0}" -f $latestApk) -ForegroundColor Green
