@@ -11,6 +11,7 @@ import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ShortcutInfo;
 import android.content.pm.ShortcutManager;
@@ -33,6 +34,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.provider.ContactsContract;
 import android.provider.MediaStore;
+import android.provider.Settings;
 import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
@@ -46,12 +48,18 @@ import android.widget.Toast;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.BufferedInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.util.Locale;
@@ -65,21 +73,53 @@ public class MainActivity extends Activity {
     private static final String PREFS_NAME = "praia_pedidos_v1";
     private static final String PREFS_KEY_STATE = "app_state";
     private static final String APP_URL = "file:///android_asset/index.html";
+    private static final String APP_VERSION_NAME = "1.1.0";
+    private static final String UPDATE_APK_FILENAME = "praia-pedidos-update.apk";
 
     private static final int REQ_CODE_LOCATION = 1001;
     private static final int REQ_CODE_PICK_CONTACT = 1002;
-    private static final long GPS_TIMEOUT_MS = 12000L;
-    private static final long FRESH_LOCATION_MAX_AGE_MS = 90000L;
-    private static final float FRESH_LOCATION_MAX_ACCURACY_M = 40f;
+    private static final int UPDATE_HTTP_TIMEOUT_MS = 10000;
+    private static final int UPDATE_MAX_REDIRECTS = 5;
+    private static final int UPDATE_JSON_MAX_BYTES = 262144;
+
+    private static final long GPS_TIMEOUT_MS = 30000L;
+    private static final long GPS_MIN_TIME_MS = 500L;
+    private static final float GPS_MIN_DISTANCE_M = 0f;
+    private static final int GPS_MAX_WINDOW_SAMPLES = 12;
+    private static final int GPS_AUTO_LOCK_MIN_SAMPLES = 5;
+    private static final float GPS_AUTO_LOCK_ACCURACY_M = 3.5f;
+    private static final float GPS_OUTLIER_BASELINE_M = 12f;
+    private static final float GPS_OUTLIER_REJECT_M = 18f;
 
     private WebView webView;
     private Handler mainHandler;
     private LocationManager locationManager;
-    private LocationListener activeLocationListener;
+    private LocationListener gpsLocationListener;
+    private LocationListener networkLocationListener;
     private Runnable gpsTimeoutRunnable;
     private Location fallbackBestLocation;
     private boolean gpsRequestInProgress = false;
     private boolean pendingGpsAfterPermission = false;
+
+    // Acumulador GNSS de alta precisão (média ponderada por inverso da variância)
+    private int sampleCount = 0;
+    private double sumW = 0.0;
+    private double sumLatW = 0.0;
+    private double sumLngW = 0.0;
+    private float bestAccuracy = Float.MAX_VALUE;
+    private boolean hasSatFix = false;
+    private final double[] satLatWindow = new double[GPS_MAX_WINDOW_SAMPLES];
+    private final double[] satLngWindow = new double[GPS_MAX_WINDOW_SAMPLES];
+    private final double[] satWeightWindow = new double[GPS_MAX_WINDOW_SAMPLES];
+    private int satWindowCursor = 0;
+    private int satWindowCount = 0;
+    private double lastFusedLat = 0.0;
+    private double lastFusedLng = 0.0;
+    private float lastReportedAccuracy = Float.MAX_VALUE;
+    private boolean hasAnyLiveFix = false;
+
+    // Controle de download OTA
+    private volatile boolean updateDownloadInProgress = false;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
@@ -322,21 +362,29 @@ public class MainActivity extends Activity {
         });
     }
 
-    private void sendGpsResult(Location loc) {
+    private void sendGpsResult(double lat, double lng, float accuracy, String provider, int samples, boolean isLocked) {
+        String safeProvider = (provider != null && !provider.isEmpty()) ? provider : "unknown";
+        float safeAccuracy = (Float.isNaN(accuracy) || Float.isInfinite(accuracy) || accuracy <= 0f) ? 999f : accuracy;
+        String js = String.format(
+                Locale.US,
+                "if (typeof window.onNativeGpsResult === 'function') { window.onNativeGpsResult(%.7f, %.7f, %.2f, %s, %d, %s); }",
+                lat,
+                lng,
+                safeAccuracy,
+                JSONObject.quote(safeProvider),
+                samples,
+                isLocked ? "true" : "false"
+        );
+        dispatchJs(js);
+    }
+
+    private void sendGpsLocationFallback(Location loc, boolean isLocked) {
         if (loc == null) {
             sendGpsError("Coordenadas indisponíveis.");
             return;
         }
         String provider = loc.getProvider() != null ? loc.getProvider() : "unknown";
-        String js = String.format(
-                Locale.US,
-                "if (typeof window.onNativeGpsResult === 'function') { window.onNativeGpsResult(%.7f, %.7f, %.2f, %s); }",
-                loc.getLatitude(),
-                loc.getLongitude(),
-                loc.getAccuracy(),
-                JSONObject.quote(provider)
-        );
-        dispatchJs(js);
+        sendGpsResult(loc.getLatitude(), loc.getLongitude(), loc.getAccuracy(), provider, 0, isLocked);
     }
 
     private void sendGpsError(String message) {
@@ -344,6 +392,21 @@ public class MainActivity extends Activity {
         String js = "if (typeof window.onNativeGpsError === 'function') { window.onNativeGpsError("
                 + JSONObject.quote(safeMsg) + "); }";
         dispatchJs(js);
+    }
+
+    private void resetGnssAccumulator() {
+        sampleCount = 0;
+        sumW = 0.0;
+        sumLatW = 0.0;
+        sumLngW = 0.0;
+        bestAccuracy = Float.MAX_VALUE;
+        hasSatFix = false;
+        satWindowCursor = 0;
+        satWindowCount = 0;
+        lastFusedLat = 0.0;
+        lastFusedLng = 0.0;
+        lastReportedAccuracy = Float.MAX_VALUE;
+        hasAnyLiveFix = false;
     }
 
     private boolean hasLocationPermission() {
@@ -370,6 +433,7 @@ public class MainActivity extends Activity {
         }
 
         stopGpsUpdates();
+        resetGnssAccumulator();
         gpsRequestInProgress = true;
         fallbackBestLocation = null;
 
@@ -397,34 +461,55 @@ public class MainActivity extends Activity {
 
         fallbackBestLocation = pickBetterLocation(lastGps, lastNet);
 
-        if (fallbackBestLocation != null && isFreshAndAccurate(fallbackBestLocation)) {
-            gpsRequestInProgress = false;
-            sendGpsResult(fallbackBestLocation);
-            return;
-        }
-
         if (!gpsEnabled && !networkEnabled) {
             gpsRequestInProgress = false;
             if (fallbackBestLocation != null) {
-                sendGpsResult(fallbackBestLocation);
+                sendGpsLocationFallback(fallbackBestLocation, true);
             } else {
                 sendGpsError("Localização/GPS desativado. Ative o GPS do aparelho e tente novamente.");
             }
             return;
         }
 
-        activeLocationListener = new LocationListener() {
+        gpsLocationListener = new LocationListener() {
             @Override
             public void onLocationChanged(Location location) {
                 if (!gpsRequestInProgress || location == null) {
                     return;
                 }
-                fallbackBestLocation = pickBetterLocation(location, fallbackBestLocation);
-                // Se já veio do GPS ou tem precisão boa, entrega imediatamente
-                if (LocationManager.GPS_PROVIDER.equals(location.getProvider()) || location.getAccuracy() <= 50f) {
-                    stopGpsUpdates();
-                    sendGpsResult(location);
+                handleSatelliteFix(location);
+            }
+
+            @Override
+            @SuppressWarnings("deprecation")
+            public void onStatusChanged(String provider, int status, Bundle extras) {
+            }
+
+            @Override
+            public void onProviderEnabled(String provider) {
+            }
+
+            @Override
+            public void onProviderDisabled(String provider) {
+            }
+        };
+
+        networkLocationListener = new LocationListener() {
+            @Override
+            public void onLocationChanged(Location location) {
+                if (!gpsRequestInProgress || location == null || hasSatFix) {
+                    return;
                 }
+                fallbackBestLocation = pickBetterLocation(location, fallbackBestLocation);
+                hasAnyLiveFix = true;
+                sendGpsResult(
+                        location.getLatitude(),
+                        location.getLongitude(),
+                        location.getAccuracy(),
+                        LocationManager.NETWORK_PROVIDER,
+                        0,
+                        false
+                );
             }
 
             @Override
@@ -444,16 +529,26 @@ public class MainActivity extends Activity {
         try {
             if (gpsEnabled) {
                 locationManager.requestLocationUpdates(
-                        LocationManager.GPS_PROVIDER, 0L, 0f, activeLocationListener, Looper.getMainLooper());
+                        LocationManager.GPS_PROVIDER,
+                        GPS_MIN_TIME_MS,
+                        GPS_MIN_DISTANCE_M,
+                        gpsLocationListener,
+                        Looper.getMainLooper()
+                );
             }
             if (networkEnabled) {
                 locationManager.requestLocationUpdates(
-                        LocationManager.NETWORK_PROVIDER, 0L, 0f, activeLocationListener, Looper.getMainLooper());
+                        LocationManager.NETWORK_PROVIDER,
+                        1000L,
+                        0f,
+                        networkLocationListener,
+                        Looper.getMainLooper()
+                );
             }
         } catch (Exception e) {
             stopGpsUpdates();
             if (fallbackBestLocation != null) {
-                sendGpsResult(fallbackBestLocation);
+                sendGpsLocationFallback(fallbackBestLocation, true);
             } else {
                 sendGpsError("Falha ao iniciar leitura de GPS: " + e.getMessage());
             }
@@ -466,16 +561,127 @@ public class MainActivity extends Activity {
                 if (!gpsRequestInProgress) {
                     return;
                 }
-                Location best = fallbackBestLocation;
+                boolean lockedSat = hasSatFix && sampleCount > 0;
+                double finalLat = lastFusedLat;
+                double finalLng = lastFusedLng;
+                float finalAcc = lastReportedAccuracy;
+                int finalSamples = sampleCount;
+                Location bestFallback = fallbackBestLocation;
+
                 stopGpsUpdates();
-                if (best != null) {
-                    sendGpsResult(best);
+
+                if (lockedSat) {
+                    sendGpsResult(finalLat, finalLng, finalAcc, LocationManager.GPS_PROVIDER, finalSamples, true);
+                } else if (bestFallback != null) {
+                    sendGpsLocationFallback(bestFallback, true);
                 } else {
-                    sendGpsError("Tempo esgotado (12s) ao buscar sinal de GPS. Tente em área aberta.");
+                    sendGpsError("Tempo esgotado (30s) ao buscar sinal de GPS. Tente em área aberta.");
                 }
             }
         };
         mainHandler.postDelayed(gpsTimeoutRunnable, GPS_TIMEOUT_MS);
+    }
+
+    private void handleSatelliteFix(Location location) {
+        if (!hasSatFix) {
+            hasSatFix = true;
+            removeNetworkListenerOnly();
+        }
+
+        float rawAcc = (location.hasAccuracy() && location.getAccuracy() > 0f) ? location.getAccuracy() : 25f;
+
+        // Filtro anti-degradação: descarta outlier > 18m quando já possuímos leitura melhor que 12m
+        if (bestAccuracy < GPS_OUTLIER_BASELINE_M && rawAcc > GPS_OUTLIER_REJECT_M) {
+            return;
+        }
+
+        double accForWeight = Math.max(1.5d, (double) rawAcc);
+        double w = 1.0d / (accForWeight * accForWeight);
+
+        satLatWindow[satWindowCursor] = location.getLatitude();
+        satLngWindow[satWindowCursor] = location.getLongitude();
+        satWeightWindow[satWindowCursor] = w;
+        satWindowCursor = (satWindowCursor + 1) % GPS_MAX_WINDOW_SAMPLES;
+        if (satWindowCount < GPS_MAX_WINDOW_SAMPLES) {
+            satWindowCount++;
+        }
+        sampleCount++;
+
+        double newSumW = 0.0;
+        double newSumLatW = 0.0;
+        double newSumLngW = 0.0;
+        for (int i = 0; i < satWindowCount; i++) {
+            double wi = satWeightWindow[i];
+            newSumW += wi;
+            newSumLatW += satLatWindow[i] * wi;
+            newSumLngW += satLngWindow[i] * wi;
+        }
+        sumW = newSumW;
+        sumLatW = newSumLatW;
+        sumLngW = newSumLngW;
+
+        if (rawAcc < bestAccuracy) {
+            bestAccuracy = rawAcc;
+        }
+
+        double fusedLat = (sumW > 0.0) ? (sumLatW / sumW) : location.getLatitude();
+        double fusedLng = (sumW > 0.0) ? (sumLngW / sumW) : location.getLongitude();
+        float combinedAccuracy = Math.min(
+                bestAccuracy,
+                Math.max(1.5f, (float) (rawAcc / Math.sqrt(Math.min(sampleCount, 4))))
+        );
+
+        lastFusedLat = fusedLat;
+        lastFusedLng = fusedLng;
+        lastReportedAccuracy = combinedAccuracy;
+        hasAnyLiveFix = true;
+        fallbackBestLocation = location;
+
+        boolean autoLock = hasSatFix
+                && sampleCount >= GPS_AUTO_LOCK_MIN_SAMPLES
+                && bestAccuracy <= GPS_AUTO_LOCK_ACCURACY_M;
+
+        if (autoLock) {
+            int finalSamples = sampleCount;
+            stopGpsUpdates();
+            sendGpsResult(fusedLat, fusedLng, combinedAccuracy, LocationManager.GPS_PROVIDER, finalSamples, true);
+        } else {
+            sendGpsResult(fusedLat, fusedLng, combinedAccuracy, LocationManager.GPS_PROVIDER, sampleCount, false);
+        }
+    }
+
+    private void finishGpsRefinementManually() {
+        if (!gpsRequestInProgress) {
+            stopGpsUpdates();
+            return;
+        }
+        boolean lockedSat = hasSatFix && sampleCount > 0;
+        double finalLat = lastFusedLat;
+        double finalLng = lastFusedLng;
+        float finalAcc = lastReportedAccuracy;
+        int finalSamples = sampleCount;
+        Location bestFallback = fallbackBestLocation;
+        boolean hadLive = hasAnyLiveFix;
+
+        stopGpsUpdates();
+
+        if (lockedSat) {
+            sendGpsResult(finalLat, finalLng, finalAcc, LocationManager.GPS_PROVIDER, finalSamples, true);
+        } else if (hadLive && bestFallback != null) {
+            sendGpsLocationFallback(bestFallback, true);
+        } else if (bestFallback != null) {
+            sendGpsLocationFallback(bestFallback, true);
+        }
+    }
+
+    private void removeNetworkListenerOnly() {
+        if (locationManager != null && networkLocationListener != null) {
+            try {
+                locationManager.removeUpdates(networkLocationListener);
+            } catch (Exception ignored) {
+            }
+            networkLocationListener = null;
+        }
     }
 
     private void stopGpsUpdates() {
@@ -484,20 +690,14 @@ public class MainActivity extends Activity {
             mainHandler.removeCallbacks(gpsTimeoutRunnable);
             gpsTimeoutRunnable = null;
         }
-        if (locationManager != null && activeLocationListener != null) {
+        if (locationManager != null && gpsLocationListener != null) {
             try {
-                locationManager.removeUpdates(activeLocationListener);
+                locationManager.removeUpdates(gpsLocationListener);
             } catch (Exception ignored) {
             }
-            activeLocationListener = null;
+            gpsLocationListener = null;
         }
-    }
-
-    private static boolean isFreshAndAccurate(Location loc) {
-        long ageMs = System.currentTimeMillis() - loc.getTime();
-        return ageMs >= 0 && ageMs <= FRESH_LOCATION_MAX_AGE_MS
-                && loc.hasAccuracy()
-                && loc.getAccuracy() <= FRESH_LOCATION_MAX_ACCURACY_M;
+        removeNetworkListenerOnly();
     }
 
     private static Location pickBetterLocation(Location a, Location b) {
@@ -515,6 +715,176 @@ public class MainActivity extends Activity {
             return b;
         }
         return a.getAccuracy() <= b.getAccuracy() ? a : b;
+    }
+
+    @SuppressWarnings("deprecation")
+    private long getInstalledVersionCode() {
+        try {
+            PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), 0);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                return info.getLongVersionCode();
+            }
+            return info.versionCode;
+        } catch (Exception e) {
+            return 2L;
+        }
+    }
+
+    private String getInstalledVersionName() {
+        try {
+            PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), 0);
+            if (info != null && info.versionName != null && !info.versionName.trim().isEmpty()) {
+                return info.versionName.trim();
+            }
+        } catch (Exception ignored) {
+        }
+        return APP_VERSION_NAME;
+    }
+
+    private void sendUpdateCheckResult(JSONObject result) {
+        String js = "if (typeof window.onNativeUpdateCheckResult === 'function') { window.onNativeUpdateCheckResult("
+                + JSONObject.quote(result.toString()) + "); }";
+        dispatchJs(js);
+    }
+
+    private void sendUpdateProgress(int pct, String statusText) {
+        String safeStatus = statusText != null ? statusText : "";
+        String js = "if (typeof window.onNativeUpdateProgress === 'function') { window.onNativeUpdateProgress("
+                + pct + ", " + JSONObject.quote(safeStatus) + "); }";
+        dispatchJs(js);
+    }
+
+    private static boolean isSafeRepoToken(String token) {
+        if (token == null || token.isEmpty() || token.length() > 100) {
+            return false;
+        }
+        if (token.contains("..")) {
+            return false;
+        }
+        for (int i = 0; i < token.length(); i++) {
+            char c = token.charAt(i);
+            boolean ok = (c >= 'a' && c <= 'z')
+                    || (c >= 'A' && c <= 'Z')
+                    || (c >= '0' && c <= '9')
+                    || c == '.' || c == '_' || c == '-';
+            if (!ok) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean isAllowedUpdateUrl(String url) {
+        if (url == null) {
+            return false;
+        }
+        return url.startsWith("https://raw.githubusercontent.com/")
+                || url.startsWith("https://github.com/")
+                || url.startsWith("https://objects.githubusercontent.com/");
+    }
+
+    private static boolean isAllowedRedirectUrl(String url) {
+        if (url == null) {
+            return false;
+        }
+        return isAllowedUpdateUrl(url)
+                || url.startsWith("https://release-assets.githubusercontent.com/");
+    }
+
+    private HttpURLConnection openUpdateConnection(String initialUrl, String userAgent) throws IOException {
+        String currentUrl = initialUrl;
+        for (int redirectCount = 0; redirectCount <= UPDATE_MAX_REDIRECTS; redirectCount++) {
+            URL url = new URL(currentUrl);
+            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+            conn.setRequestMethod("GET");
+            conn.setConnectTimeout(UPDATE_HTTP_TIMEOUT_MS);
+            conn.setReadTimeout(UPDATE_HTTP_TIMEOUT_MS);
+            conn.setUseCaches(false);
+            conn.setInstanceFollowRedirects(false);
+            conn.setRequestProperty("User-Agent", userAgent);
+            conn.setRequestProperty("Cache-Control", "no-cache");
+
+            int code = conn.getResponseCode();
+            if (code == HttpURLConnection.HTTP_MOVED_PERM
+                    || code == HttpURLConnection.HTTP_MOVED_TEMP
+                    || code == HttpURLConnection.HTTP_SEE_OTHER
+                    || code == 307
+                    || code == 308) {
+                String location = conn.getHeaderField("Location");
+                conn.disconnect();
+                if (location == null || !isAllowedRedirectUrl(location)) {
+                    throw new IOException("Redirecionamento de atualização não autorizado.");
+                }
+                currentUrl = location;
+                continue;
+            }
+            return conn;
+        }
+        throw new IOException("Muitos redirecionamentos ao baixar atualização.");
+    }
+
+    private static boolean isValidApkZipHeader(File file) {
+        if (file == null || !file.exists() || file.length() < 64) {
+            return false;
+        }
+        FileInputStream fis = null;
+        try {
+            fis = new FileInputStream(file);
+            byte[] header = new byte[4];
+            int read = fis.read(header);
+            return read == 4
+                    && header[0] == 0x50
+                    && header[1] == 0x4B
+                    && header[2] == 0x03
+                    && header[3] == 0x04;
+        } catch (IOException e) {
+            return false;
+        } finally {
+            if (fis != null) {
+                try {
+                    fis.close();
+                } catch (IOException ignored) {
+                }
+            }
+        }
+    }
+
+    private void launchApkInstaller(final File apkFile) {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                        && !getPackageManager().canRequestPackageInstalls()) {
+                    sendUpdateProgress(100, "Permita instalar apps desconhecidos e toque novamente");
+                    try {
+                        Intent settingsIntent = new Intent(
+                                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                Uri.parse("package:" + getPackageName())
+                        );
+                        settingsIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        startActivity(settingsIntent);
+                    } catch (Exception e) {
+                        showToastOnUi("Ative a instalação de apps desconhecidos nas configurações.");
+                    }
+                    return;
+                }
+
+                try {
+                    Uri apkUri = PdfShareProvider.getUriForUpdate(apkFile.getName());
+                    Intent installIntent = new Intent(Intent.ACTION_VIEW);
+                    installIntent.setDataAndType(apkUri, "application/vnd.android.package-archive");
+                    installIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(installIntent);
+                    sendUpdateProgress(100, "Instalador aberto! Confirme a atualização.");
+                } catch (Exception e) {
+                    showToastOnUi("Não foi possível abrir o instalador do APK.");
+                    sendUpdateProgress(-1, "Erro ao abrir instalador: " + e.getMessage());
+                }
+            }
+        });
     }
 
     /**
@@ -568,6 +938,7 @@ public class MainActivity extends Activity {
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
+                    resetGnssAccumulator();
                     if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
                         pendingGpsAfterPermission = true;
                         requestPermissions(
@@ -582,6 +953,224 @@ public class MainActivity extends Activity {
                     }
                 }
             });
+        }
+
+        @JavascriptInterface
+        public void stopGpsRefinement() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    finishGpsRefinementManually();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public String getAppVersion() {
+            return getInstalledVersionName();
+        }
+
+        @JavascriptInterface
+        public void checkForAppUpdate(final String repoOwner, final String repoName) {
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    String currentVersion = getInstalledVersionName();
+                    long currentCode = getInstalledVersionCode();
+                    JSONObject result = new JSONObject();
+                    HttpURLConnection conn = null;
+                    InputStream in = null;
+                    try {
+                        String owner = repoOwner != null ? repoOwner.trim() : "";
+                        String repo = repoName != null ? repoName.trim() : "";
+                        if (!isSafeRepoToken(owner) || !isSafeRepoToken(repo)) {
+                            throw new IllegalArgumentException("Repositório de atualização inválido.");
+                        }
+
+                        String urlStr = "https://raw.githubusercontent.com/" + owner + "/" + repo + "/main/version.json";
+                        conn = openUpdateConnection(urlStr, "PraiaPedidos/" + APP_VERSION_NAME);
+                        int httpCode = conn.getResponseCode();
+                        if (httpCode != HttpURLConnection.HTTP_OK) {
+                            throw new IOException("Servidor retornou HTTP " + httpCode);
+                        }
+
+                        in = new BufferedInputStream(conn.getInputStream());
+                        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                        byte[] buf = new byte[4096];
+                        int total = 0;
+                        int read;
+                        while ((read = in.read(buf)) != -1) {
+                            total += read;
+                            if (total > UPDATE_JSON_MAX_BYTES) {
+                                throw new IOException("Arquivo version.json excede o tamanho máximo permitido.");
+                            }
+                            baos.write(buf, 0, read);
+                        }
+
+                        String jsonText = new String(baos.toByteArray(), StandardCharsets.UTF_8);
+                        JSONObject remote = new JSONObject(jsonText);
+                        long remoteVersionCode = remote.optLong("versionCode", 0L);
+                        String latestVersion = remote.optString("versionName", "").trim();
+                        String apkUrl = remote.optString("apkUrl", "").trim();
+                        String notes = remote.optString("notes", "").trim();
+                        boolean hasUpdate = remoteVersionCode > currentCode;
+
+                        result.put("ok", true);
+                        result.put("hasUpdate", hasUpdate);
+                        result.put("currentVersion", currentVersion);
+                        result.put("latestVersion", latestVersion);
+                        result.put("latestCode", remoteVersionCode);
+                        result.put("apkUrl", apkUrl);
+                        result.put("notes", notes);
+                        result.put("error", "");
+                    } catch (Exception e) {
+                        try {
+                            result.put("ok", false);
+                            result.put("hasUpdate", false);
+                            result.put("currentVersion", currentVersion);
+                            result.put("latestVersion", "");
+                            result.put("latestCode", 0);
+                            result.put("apkUrl", "");
+                            result.put("notes", "");
+                            result.put("error", e.getMessage() != null ? e.getMessage() : "Falha ao verificar atualizações.");
+                        } catch (Exception ignored) {
+                        }
+                    } finally {
+                        if (in != null) {
+                            try {
+                                in.close();
+                            } catch (IOException ignored) {
+                            }
+                        }
+                        if (conn != null) {
+                            conn.disconnect();
+                        }
+                    }
+                    sendUpdateCheckResult(result);
+                }
+            }).start();
+        }
+
+        @JavascriptInterface
+        public void downloadAndInstallUpdate(final String apkUrl, final String versionName) {
+            final String trimmedUrl = apkUrl != null ? apkUrl.trim() : "";
+            final String safeVersion = (versionName != null && !versionName.trim().isEmpty())
+                    ? versionName.trim() : "";
+
+            if (!isAllowedUpdateUrl(trimmedUrl)) {
+                sendUpdateProgress(-1, "URL de atualização não autorizada.");
+                return;
+            }
+            if (updateDownloadInProgress) {
+                sendUpdateProgress(0, "Download de atualização já está em andamento...");
+                return;
+            }
+
+            updateDownloadInProgress = true;
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    HttpURLConnection conn = null;
+                    InputStream in = null;
+                    FileOutputStream out = null;
+                    File tempFile = null;
+                    try {
+                        String versionLabel = safeVersion.isEmpty() ? "" : (" v" + safeVersion);
+                        sendUpdateProgress(0, "Conectando para baixar atualização" + versionLabel + "...");
+
+                        File updatesDir = new File(getCacheDir(), "updates");
+                        if (!updatesDir.exists() && !updatesDir.mkdirs()) {
+                            throw new IOException("Não foi possível criar diretório de atualizações.");
+                        }
+
+                        File finalFile = new File(updatesDir, UPDATE_APK_FILENAME);
+                        tempFile = new File(updatesDir, UPDATE_APK_FILENAME + ".tmp");
+                        if (tempFile.exists()) {
+                            //noinspection ResultOfMethodCallIgnored
+                            tempFile.delete();
+                        }
+
+                        conn = openUpdateConnection(trimmedUrl, "PraiaPedidos/" + APP_VERSION_NAME);
+                        int httpCode = conn.getResponseCode();
+                        if (httpCode != HttpURLConnection.HTTP_OK) {
+                            throw new IOException("Falha ao baixar APK (HTTP " + httpCode + ").");
+                        }
+
+                        long totalBytes = conn.getContentLengthLong();
+                        in = new BufferedInputStream(conn.getInputStream());
+                        out = new FileOutputStream(tempFile);
+
+                        byte[] buffer = new byte[8192];
+                        long downloaded = 0L;
+                        int lastPct = 0;
+                        int read;
+                        while ((read = in.read(buffer)) != -1) {
+                            out.write(buffer, 0, read);
+                            downloaded += read;
+
+                            if (totalBytes > 0L) {
+                                int pct = (int) ((downloaded * 100L) / totalBytes);
+                                if (pct > 99) {
+                                    pct = 99;
+                                }
+                                if (pct > lastPct) {
+                                    lastPct = pct;
+                                    sendUpdateProgress(pct, "Baixando atualização" + versionLabel + "... " + pct + "%");
+                                }
+                            } else {
+                                int estPct = (int) Math.min(95L, downloaded / 32768L);
+                                if (estPct > lastPct) {
+                                    lastPct = estPct;
+                                    sendUpdateProgress(estPct, "Baixando atualização" + versionLabel + "... " + estPct + "%");
+                                }
+                            }
+                        }
+                        out.flush();
+                        out.close();
+                        out = null;
+
+                        if (!isValidApkZipHeader(tempFile)) {
+                            throw new IOException("Arquivo baixado não é um APK válido.");
+                        }
+
+                        if (finalFile.exists() && !finalFile.delete()) {
+                            throw new IOException("Não foi possível substituir APK anterior em cache.");
+                        }
+                        if (!tempFile.renameTo(finalFile)) {
+                            throw new IOException("Não foi possível finalizar arquivo de atualização.");
+                        }
+                        tempFile = null;
+
+                        sendUpdateProgress(100, "Download concluído! Abrindo instalador...");
+                        launchApkInstaller(finalFile);
+                    } catch (Exception e) {
+                        if (tempFile != null && tempFile.exists()) {
+                            //noinspection ResultOfMethodCallIgnored
+                            tempFile.delete();
+                        }
+                        String msg = e.getMessage() != null ? e.getMessage() : "Erro ao baixar atualização.";
+                        sendUpdateProgress(-1, "Erro na atualização: " + msg);
+                        showToastOnUi("Falha ao baixar atualização: " + msg);
+                    } finally {
+                        if (out != null) {
+                            try {
+                                out.close();
+                            } catch (IOException ignored) {
+                            }
+                        }
+                        if (in != null) {
+                            try {
+                                in.close();
+                            } catch (IOException ignored) {
+                            }
+                        }
+                        if (conn != null) {
+                            conn.disconnect();
+                        }
+                        updateDownloadInProgress = false;
+                    }
+                }
+            }).start();
         }
 
         @JavascriptInterface
