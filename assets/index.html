@@ -1,0 +1,4036 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0C4A6E">
+  <title>Praia Pedidos</title>
+  <style>
+    :root {
+      --ocean: #0E7490;
+      --ocean-dark: #0C4A6E;
+      --ocean-mid: #0891B2;
+      --ocean-light: #ECFEFF;
+      --ocean-border: #A5F3FC;
+      --sand: #F59E0B;
+      --sand-dark: #B45309;
+      --sand-light: #FFFBEB;
+      --sand-border: #FDE68A;
+      --bg: #F8FAFC;
+      --surface: #FFFFFF;
+      --surface-alt: #F1F5F9;
+      --text: #0F172A;
+      --text-secondary: #334155;
+      --text-muted: #64748B;
+      --border: #CBD5E1;
+      --border-soft: #E2E8F0;
+      --success: #059669;
+      --success-dark: #047857;
+      --success-bg: #ECFDF5;
+      --success-border: #A7F3D0;
+      --danger: #DC2626;
+      --danger-bg: #FEF2F2;
+      --danger-border: #FECACA;
+      --pizza: #EA580C;
+      --pizza-bg: #FFF7ED;
+      --pizza-border: #FDBA74;
+      --wa: #16A34A;
+      --wa-dark: #15803D;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.10);
+      --shadow-lg: 0 10px 28px rgba(15, 23, 42, 0.18);
+      --radius: 14px;
+      --radius-sm: 10px;
+      --nav-height: 68px;
+      --header-height: 60px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+      overscroll-behavior-y: contain;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+      touch-action: manipulation;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+    }
+
+    input, select, textarea {
+      outline: none;
+    }
+
+    /* ===== TOP HEADER ===== */
+    .app-header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: var(--header-height);
+      background: linear-gradient(135deg, var(--ocean-dark) 0%, var(--ocean) 100%);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      z-index: 100;
+      box-shadow: 0 2px 10px rgba(12, 74, 110, 0.28);
+    }
+
+    .brand-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .brand-text {
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: #BAE6FD;
+      font-weight: 600;
+    }
+
+    .header-pill {
+      background: var(--sand);
+      color: #0F172A;
+      font-weight: 800;
+      font-size: 13px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+      flex-shrink: 0;
+    }
+
+    /* ===== MAIN CONTAINER ===== */
+    .app-main {
+      padding-top: calc(var(--header-height) + 12px);
+      padding-left: 12px;
+      padding-right: 12px;
+      padding-bottom: calc(var(--nav-height) + 28px);
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    .app-main.has-cart-bar {
+      padding-bottom: calc(var(--nav-height) + 110px);
+    }
+
+    .tab-view {
+      display: none;
+    }
+
+    .tab-view.active {
+      display: block;
+    }
+
+    /* ===== CARDS & SECTIONS ===== */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--ocean-dark);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .section-label {
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    /* ===== FORM ELEMENTS ===== */
+    .field {
+      margin-bottom: 10px;
+    }
+
+    .field:last-child {
+      margin-bottom: 0;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 12px;
+      background: #FFFFFF;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--ocean);
+      box-shadow: 0 0 0 3px rgba(14, 116, 144, 0.16);
+    }
+
+    .textarea {
+      min-height: 64px;
+      resize: vertical;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .input-row > .input {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    /* ===== BUTTONS ===== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 800;
+      text-align: center;
+      transition: transform 0.08s, opacity 0.15s, background-color 0.15s;
+      border: 1.5px solid transparent;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      pointer-events: none;
+    }
+
+    .btn-sm {
+      min-height: 36px;
+      padding: 6px 10px;
+      font-size: 13px;
+      border-radius: 8px;
+    }
+
+    .btn-block {
+      width: 100%;
+    }
+
+    .btn-primary {
+      background: var(--ocean);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:active {
+      background: var(--ocean-dark);
+    }
+
+    .btn-sand {
+      background: var(--sand);
+      color: #0F172A;
+    }
+
+    .btn-sand:active {
+      background: #D97706;
+    }
+
+    .btn-wa {
+      background: var(--wa);
+      color: #FFFFFF;
+    }
+
+    .btn-wa:active {
+      background: var(--wa-dark);
+    }
+
+    .btn-outline {
+      background: #FFFFFF;
+      color: var(--ocean-dark);
+      border-color: var(--ocean);
+    }
+
+    .btn-soft {
+      background: var(--ocean-light);
+      color: var(--ocean-dark);
+      border-color: var(--ocean-border);
+    }
+
+    .btn-ghost {
+      background: var(--surface-alt);
+      color: var(--text-secondary);
+      border-color: var(--border-soft);
+    }
+
+    .btn-danger-soft {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border-color: var(--danger-border);
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #FFFFFF;
+    }
+
+    /* ===== TOGGLE SWITCH ===== */
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 0;
+    }
+
+    .switch-label {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .switch-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: block;
+      font-weight: 500;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 50px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      background-color: #CBD5E1;
+      border-radius: 999px;
+      transition: 0.2s;
+      cursor: pointer;
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      height: 22px;
+      width: 22px;
+      left: 3px;
+      bottom: 3px;
+      background-color: #FFFFFF;
+      border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+      transition: 0.2s;
+    }
+
+    .switch input:checked + .slider {
+      background-color: var(--ocean);
+    }
+
+    .switch input:checked + .slider::before {
+      transform: translateX(22px);
+    }
+
+    /* ===== PRESET BAR & PIZZA ALERT ===== */
+    .preset-strip {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+
+    .preset-strip::-webkit-scrollbar {
+      display: none;
+    }
+
+    .preset-chip {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      background: #FFFFFF;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      min-height: 38px;
+    }
+
+    .preset-chip.active {
+      background: var(--ocean-dark);
+      color: #FFFFFF;
+      border-color: var(--ocean-dark);
+      box-shadow: 0 2px 6px rgba(12, 74, 110, 0.24);
+    }
+
+    .preset-chip-count {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.08);
+    }
+
+    .preset-chip.active .preset-chip-count {
+      background: rgba(255, 255, 255, 0.22);
+      color: #FFFFFF;
+    }
+
+    .pizza-banner {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      background: var(--pizza-bg);
+      border: 2px solid var(--pizza);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      margin-top: 10px;
+      color: #9A3412;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .pizza-banner.visible {
+      display: flex;
+    }
+
+    .pizza-banner-icon {
+      font-size: 22px;
+      flex-shrink: 0;
+    }
+
+    .pizza-banner-sub {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #C2410C;
+      margin-top: 2px;
+    }
+
+    /* ===== GPS WIDGET ===== */
+    .gps-box {
+      background: var(--ocean-light);
+      border: 1.5px solid var(--ocean-border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+    }
+
+    .gps-status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 6px;
+      flex-wrap: wrap;
+    }
+
+    .gps-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+
+    .gps-pill.locked {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+      color: var(--success-dark);
+    }
+
+    .gps-pill.loading {
+      background: var(--sand-light);
+      border-color: var(--sand-border);
+      color: var(--sand-dark);
+    }
+
+    .gps-pill.error {
+      background: var(--danger-bg);
+      border-color: var(--danger-border);
+      color: var(--danger);
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      display: inline-block;
+    }
+
+    .gps-pill.loading .pulse-dot {
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.3; transform: scale(1.4); }
+    }
+
+    .gps-coords {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      word-break: break-all;
+    }
+
+    /* ===== PAYMENT SELECTOR ===== */
+    .payment-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .pay-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 10px 6px;
+      min-height: 58px;
+      border-radius: var(--radius-sm);
+      border: 2px solid var(--border);
+      background: #FFFFFF;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-secondary);
+    }
+
+    .pay-btn .pay-emoji {
+      font-size: 18px;
+    }
+
+    .pay-btn.active {
+      border-color: var(--ocean);
+      background: var(--ocean-light);
+      color: var(--ocean-dark);
+      box-shadow: 0 2px 6px rgba(14, 116, 144, 0.16);
+    }
+
+    /* ===== CATEGORY CHIPS ===== */
+    .cat-strip {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 4px 0 8px;
+      scrollbar-width: none;
+    }
+
+    .cat-strip::-webkit-scrollbar {
+      display: none;
+    }
+
+    .cat-chip {
+      flex-shrink: 0;
+      padding: 7px 14px;
+      min-height: 36px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      background: #FFFFFF;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .cat-chip.active {
+      background: var(--ocean);
+      border-color: var(--ocean);
+      color: #FFFFFF;
+    }
+
+    /* ===== MENU ITEM CARDS (ORDER TAB) ===== */
+    .menu-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .food-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #FFFFFF;
+      border: 1.5px solid var(--border-soft);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+
+    .food-card.in-cart {
+      border-color: var(--ocean);
+      background: #F0FDFA;
+    }
+
+    .food-card.sold-out {
+      opacity: 0.6;
+      background: var(--surface-alt);
+    }
+
+    .food-svg-wrap {
+      width: 54px;
+      height: 54px;
+      flex-shrink: 0;
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--surface-alt);
+    }
+
+    .food-svg-wrap svg {
+      width: 54px;
+      height: 54px;
+      display: block;
+    }
+
+    .food-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .food-name {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.25;
+    }
+
+    .food-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 3px;
+      flex-wrap: wrap;
+    }
+
+    .food-price {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--ocean-dark);
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      color: var(--text-muted);
+    }
+
+    .badge-pizza {
+      background: var(--pizza-bg);
+      color: var(--pizza);
+    }
+
+    .badge-soldout {
+      background: var(--danger-bg);
+      color: var(--danger);
+    }
+
+    .badge-success {
+      background: var(--success-bg);
+      color: var(--success-dark);
+    }
+
+    .badge-sand {
+      background: var(--sand-light);
+      color: var(--sand-dark);
+    }
+
+    .qty-control {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .qty-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      font-size: 22px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+
+    .qty-btn.minus {
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1.5px solid var(--border);
+    }
+
+    .qty-btn.plus {
+      background: var(--ocean);
+      color: #FFFFFF;
+    }
+
+    .qty-btn.plus:active {
+      background: var(--ocean-dark);
+    }
+
+    .qty-val {
+      min-width: 24px;
+      text-align: center;
+      font-size: 16px;
+      font-weight: 900;
+      color: var(--ocean-dark);
+    }
+
+    /* ===== FLOATING CART BAR ===== */
+    .cart-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: var(--nav-height);
+      background: var(--ocean-dark);
+      color: #FFFFFF;
+      padding: 10px 12px;
+      z-index: 95;
+      box-shadow: 0 -4px 16px rgba(12, 74, 110, 0.28);
+      display: none;
+    }
+
+    .cart-bar.visible {
+      display: block;
+    }
+
+    .cart-bar-inner {
+      max-width: 680px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .cart-summary-info {
+      min-width: 0;
+    }
+
+    .cart-count-line {
+      font-size: 12px;
+      color: #BAE6FD;
+      font-weight: 700;
+    }
+
+    .cart-total-line {
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      color: #FFFFFF;
+    }
+
+    .cart-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn-clear-cart {
+      width: 42px;
+      height: 44px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.14);
+      color: #FFFFFF;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-send-order {
+      min-height: 46px;
+      padding: 0 16px;
+      border-radius: 10px;
+      background: var(--sand);
+      color: #0F172A;
+      font-size: 14px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+    }
+
+    /* ===== BOTTOM NAV ===== */
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: var(--nav-height);
+      background: #FFFFFF;
+      border-top: 1.5px solid var(--border-soft);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      z-index: 100;
+      box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.07);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    .nav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      color: var(--text-muted);
+      font-size: 11.5px;
+      font-weight: 700;
+      position: relative;
+      padding: 6px 2px;
+    }
+
+    .nav-btn.active {
+      color: var(--ocean-dark);
+      font-weight: 800;
+    }
+
+    .nav-btn.active::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 18%;
+      right: 18%;
+      height: 3px;
+      background: var(--ocean);
+      border-radius: 0 0 4px 4px;
+    }
+
+    .nav-icon-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .nav-badge {
+      position: absolute;
+      top: -5px;
+      right: -10px;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: var(--sand);
+      color: #0F172A;
+      font-size: 10.5px;
+      font-weight: 900;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .nav-badge.visible {
+      display: flex;
+    }
+
+    /* ===== CONTACTS / PRESETS ===== */
+    .preset-card {
+      background: #FFFFFF;
+      border: 1.5px solid var(--border-soft);
+      border-radius: var(--radius);
+      padding: 12px;
+      margin-bottom: 10px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .preset-card.is-fixed {
+      border-color: var(--ocean);
+      box-shadow: 0 0 0 2px rgba(14, 116, 144, 0.12);
+    }
+
+    .preset-card.is-pizza {
+      border-color: var(--pizza);
+    }
+
+    .preset-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .preset-title-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .preset-name {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .contact-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin: 8px 0 10px;
+    }
+
+    .contact-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--surface-alt);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+
+    .contact-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .contact-phone {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .preset-footer-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* ===== FINANCES ===== */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .kpi-card {
+      background: #FFFFFF;
+      border: 1.5px solid var(--border-soft);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .kpi-card.kpi-wide {
+      grid-column: span 2;
+      background: linear-gradient(135deg, #0C4A6E 0%, #0E7490 100%);
+      color: #FFFFFF;
+      border-color: var(--ocean-dark);
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .kpi-wide .kpi-label {
+      color: #BAE6FD;
+    }
+
+    .kpi-val {
+      font-size: 21px;
+      font-weight: 900;
+      margin-top: 3px;
+      color: var(--text);
+      letter-spacing: -0.02em;
+    }
+
+    .kpi-wide .kpi-val {
+      font-size: 26px;
+      color: #FFFFFF;
+    }
+
+    .kpi-val.positive {
+      color: var(--success-dark);
+    }
+
+    .kpi-val.negative {
+      color: var(--danger);
+    }
+
+    .kpi-wide .kpi-val.positive {
+      color: #6EE7B7;
+    }
+
+    .kpi-wide .kpi-val.negative {
+      color: #FCA5A5;
+    }
+
+    .pay-bar-item {
+      margin-bottom: 10px;
+    }
+
+    .pay-bar-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .pay-bar-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13.5px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .pay-bar-track {
+      height: 10px;
+      background: var(--surface-alt);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .pay-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    .rank-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    .rank-item:last-child {
+      border-bottom: none;
+    }
+
+    .rank-pos {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--ocean-light);
+      color: var(--ocean-dark);
+      font-size: 12px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .rank-pos.top1 {
+      background: var(--sand);
+      color: #0F172A;
+    }
+
+    .rank-svg {
+      width: 40px;
+      height: 40px;
+      flex-shrink: 0;
+    }
+
+    .rank-svg svg {
+      width: 40px;
+      height: 40px;
+    }
+
+    .order-history-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      margin-bottom: 8px;
+    }
+
+    .order-history-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .order-history-items {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin: 4px 0 8px;
+    }
+
+    /* ===== MODALS ===== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.62);
+      z-index: 200;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      background: #FFFFFF;
+      width: 100%;
+      max-width: 680px;
+      max-height: 92vh;
+      border-radius: 20px 20px 0 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+      animation: slideUp 0.18s ease-out;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(30px); opacity: 0.5; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .modal-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #FFFFFF;
+      flex-shrink: 0;
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 900;
+      color: var(--ocean-dark);
+    }
+
+    .modal-close {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--surface-alt);
+      color: var(--text);
+      font-size: 18px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-body {
+      padding: 14px 16px 24px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* ===== QUEUE MODAL ===== */
+    .queue-item {
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      margin-bottom: 10px;
+      background: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .queue-item.sent {
+      border-color: var(--success);
+      background: var(--success-bg);
+    }
+
+    /* ===== CLOSING MODAL TABS ===== */
+    .seg-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--surface-alt);
+      padding: 4px;
+      border-radius: var(--radius-sm);
+      margin-bottom: 12px;
+    }
+
+    .seg-btn {
+      padding: 9px 6px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-muted);
+    }
+
+    .seg-btn.active {
+      background: #FFFFFF;
+      color: var(--ocean-dark);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .receipt-paper {
+      background: #FFFDF7;
+      border: 1.5px dashed #CBD5E1;
+      border-radius: 10px;
+      padding: 14px;
+      font-size: 13.5px;
+    }
+
+    .receipt-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 0;
+    }
+
+    .receipt-divider {
+      border-top: 1px dashed #94A3B8;
+      margin: 8px 0;
+    }
+
+    .text-preview {
+      width: 100%;
+      min-height: 240px;
+      padding: 12px;
+      background: var(--surface-alt);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--text);
+      white-space: pre-wrap;
+    }
+
+    /* ===== MENU ITEM PREVIEW ===== */
+    .svg-preview-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      background: var(--ocean-light);
+      border: 1.5px solid var(--ocean-border);
+      border-radius: var(--radius-sm);
+      margin-bottom: 12px;
+    }
+
+    .svg-preview-art {
+      width: 64px;
+      height: 64px;
+      flex-shrink: 0;
+      background: #FFFFFF;
+      border-radius: 12px;
+      padding: 4px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .svg-preview-art svg {
+      width: 56px;
+      height: 56px;
+    }
+
+    /* ===== EMPTY STATE ===== */
+    .empty-state {
+      text-align: center;
+      padding: 20px 12px;
+      color: var(--text-muted);
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    /* ===== TOAST ===== */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(var(--nav-height) + 18px);
+      transform: translateX(-50%) translateY(20px);
+      background: #0F172A;
+      color: #FFFFFF;
+      padding: 11px 16px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 700;
+      box-shadow: var(--shadow-lg);
+      z-index: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .helper-text {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--border-soft);
+      margin: 10px 0;
+    }
+
+    @media print {
+      .app-header, .bottom-nav, .cart-bar, .no-print { display: none !important; }
+      .modal-backdrop { position: static; background: none; }
+      .modal-sheet { max-height: none; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===== TOP HEADER ===== -->
+  <header class="app-header">
+    <div class="brand-box">
+      <div class="brand-logo" aria-hidden="true">
+        <svg viewBox="0 0 36 36" width="26" height="26">
+          <circle cx="24" cy="11" r="6" fill="#F59E0B"/>
+          <path d="M4 22c3-4 6-4 9 0s6 4 9 0 6-4 10 0v6H4v-6z" fill="#67E8F9"/>
+          <path d="M4 27c3-3 6-3 9 0s6 3 9 0 6-3 10 0v4H4v-4z" fill="#FFFFFF"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <div class="brand-title" id="header-store-name">Quiosque Praia Sol</div>
+        <div class="brand-sub" id="header-subtitle">Praia Pedidos • 100% Offline</div>
+      </div>
+    </div>
+    <div class="header-pill" id="header-pill">Pedido #1</div>
+  </header>
+
+  <!-- ===== MAIN CONTENT ===== -->
+  <main class="app-main" id="app-main">
+
+    <!-- ==================== ABA 1: PEDIDO ==================== -->
+    <section class="tab-view active" id="view-pedido">
+
+      <!-- Destino Fixo + Alerta Pizza -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📌 Destino Fixo do Pedido</div>
+          <button type="button" class="btn btn-soft btn-sm" onclick="switchTab('contatos')">Gerenciar</button>
+        </div>
+        <div class="preset-strip" id="order-preset-strip"></div>
+        <div class="helper-text" id="order-preset-hint"></div>
+        <div class="pizza-banner" id="pizza-alert-banner">
+          <span class="pizza-banner-icon">🍕</span>
+          <div>
+            <span id="pizza-banner-text">Pizza no pedido — enviando para Pizzas (Pizzaria)</span>
+            <span class="pizza-banner-sub">Seu contato fixo padrão continua salvo para os próximos pedidos.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Localização Fixa de Alta Precisão (GPS) -->
+      <div class="card">
+        <div class="gps-box">
+          <div class="switch-row" style="padding: 0;">
+            <div>
+              <span class="switch-label">📍 Enviar com localização fixa</span>
+              <span class="switch-sub">Inclui link do Google Maps no WhatsApp</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="gps-enabled-toggle" onchange="toggleGpsEnabled(this.checked)">
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="gps-status-row">
+            <span class="gps-pill" id="gps-status-pill">
+              <span class="pulse-dot"></span>
+              <span id="gps-status-text">Nenhuma localização travada</span>
+            </span>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-lock-gps" onclick="requestGps()">
+              🛰️ Travar / Atualizar GPS
+            </button>
+          </div>
+          <div class="gps-coords" id="gps-coords-text" style="display:none;"></div>
+        </div>
+      </div>
+
+      <!-- Dados do Cliente -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🧾 <span id="order-form-title">Pedido #1</span> — Dados do Cliente</div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="input-customer-name">Nome do cliente</label>
+          <input type="text" id="input-customer-name" class="input" placeholder="Ex.: Maria Clara" oninput="updateDraft('customerName', this.value)">
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="input-customer-phone">WhatsApp do cliente (opcional)</label>
+          <div class="input-row">
+            <input type="tel" id="input-customer-phone" class="input" placeholder="(00) 99999-9999" oninput="updateDraft('customerPhone', this.value)">
+            <button type="button" class="btn btn-soft" style="flex-shrink:0;" onclick="pickContactForCustomer()" title="Importar da agenda">📒 Agenda</button>
+          </div>
+          <div class="switch-row" style="padding: 8px 0 0;">
+            <span class="switch-label" style="font-size: 13px;">Enviar cópia do pedido para o cliente</span>
+            <label class="switch">
+              <input type="checkbox" id="input-copy-customer" onchange="updateDraft('sendCopyToCustomer', this.checked)">
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="input-reference-point">Ponto de referência na praia</label>
+          <input type="text" id="input-reference-point" class="input" placeholder="Ex.: Guarda-sol azul, perto do quiosque 4" oninput="updateDraft('referencePoint', this.value)">
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="input-notes">Observações</label>
+          <textarea id="input-notes" class="textarea" rows="2" placeholder="Ex.: Sem cebola, molho à parte, gelo e limão..." oninput="updateDraft('notes', this.value)"></textarea>
+        </div>
+
+        <div class="field">
+          <span class="field-label">Forma de pagamento</span>
+          <div class="payment-grid" id="payment-selector">
+            <button type="button" class="pay-btn active" data-pay="Pix" onclick="selectPayment('Pix')">
+              <span class="pay-emoji">🔑</span>
+              <span>Pix</span>
+            </button>
+            <button type="button" class="pay-btn" data-pay="Dinheiro" onclick="selectPayment('Dinheiro')">
+              <span class="pay-emoji">💵</span>
+              <span>Dinheiro</span>
+            </button>
+            <button type="button" class="pay-btn" data-pay="Cartão" onclick="selectPayment('Cartão')">
+              <span class="pay-emoji">💳</span>
+              <span>Cartão</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Seleção de Itens do Cardápio -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🍽️ Selecionar Itens</div>
+          <span class="badge badge-sand" id="order-cart-count-badge">0 itens</span>
+        </div>
+
+        <input type="search" id="order-menu-search" class="input" placeholder="🔍 Buscar item (ex.: batata, pizza, coco...)" oninput="onOrderSearch(this.value)">
+
+        <div class="cat-strip" id="order-cat-strip"></div>
+
+        <div class="menu-grid" id="order-menu-list"></div>
+      </div>
+
+    </section>
+
+    <!-- ==================== ABA 2: CARDÁPIO ==================== -->
+    <section class="tab-view" id="view-cardapio">
+
+      <!-- Dados do Quiosque & Pix -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🏖️ Quiosque & Chave Pix</div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="input-store-name">Nome do Quiosque / Barraca</label>
+          <input type="text" id="input-store-name" class="input" placeholder="Ex.: Quiosque Praia Sol" oninput="updateStoreField('storeName', this.value)">
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="input-pix-key">Chave Pix (CPF, Celular, E-mail ou Aleatória)</label>
+          <input type="text" id="input-pix-key" class="input" placeholder="Ex.: 11999998888 ou pix@quiosque.com.br" oninput="updateStoreField('pixKey', this.value)">
+        </div>
+
+        <div class="grid-2" style="margin-top: 10px;">
+          <button type="button" class="btn btn-wa" onclick="sendMenuAndPixWhatsApp()">📲 Enviar Cardápio + Pix</button>
+          <button type="button" class="btn btn-outline" onclick="copyMenuAndPix()">📋 Copiar Cardápio + Pix</button>
+        </div>
+      </div>
+
+      <!-- Gestão de Itens do Cardápio -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📋 Itens do Cardápio</div>
+          <button type="button" class="btn btn-primary btn-sm" onclick="openMenuItemModal(null)">+ Novo Item</button>
+        </div>
+
+        <div class="cat-strip" id="manage-cat-strip"></div>
+
+        <div class="menu-grid" id="manage-menu-list"></div>
+      </div>
+
+    </section>
+
+    <!-- ==================== ABA 3: CONTATOS ==================== -->
+    <section class="tab-view" id="view-contatos">
+
+      <div class="card" style="background: var(--ocean-light); border-color: var(--ocean-border);">
+        <div class="card-title" style="margin-bottom: 4px;">📌 Contatos Fixos & Pré-definições</div>
+        <p style="font-size: 13px; color: var(--text-secondary); font-weight: 500;">
+          O destino fixo escolhido <strong>nunca zera</strong> depois de enviar um pedido. Itens de <strong>Pizza 🍕</strong> são direcionados automaticamente para a pré-definição da Pizzaria sem mudar o seu destino padrão.
+        </p>
+        <div style="margin-top: 10px;">
+          <button type="button" class="btn btn-primary btn-block" onclick="openPresetModal(null)">+ Criar Nova Pré-definição</button>
+        </div>
+      </div>
+
+      <div id="presets-list"></div>
+
+    </section>
+
+    <!-- ==================== ABA 4: FINANÇAS ==================== -->
+    <section class="tab-view" id="view-financas">
+
+      <!-- Ação Principal Fechamento -->
+      <div style="display:flex; gap:8px; margin-bottom:12px;">
+        <button type="button" class="btn btn-sand" style="flex:1;" onclick="openClosingModal()">📊 Finalizar Expediente</button>
+        <button type="button" class="btn btn-danger-soft" onclick="confirmNewShift()">🔄 Novo Dia</button>
+      </div>
+
+      <!-- KPIs -->
+      <div class="kpi-grid" id="finance-kpis"></div>
+
+      <!-- Divisão por Forma de Pagamento -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">💳 Formas de Pagamento</div>
+        </div>
+        <div id="finance-payments"></div>
+      </div>
+
+      <!-- Ranking Mais Vendidos -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🏆 Itens Mais Vendidos</div>
+        </div>
+        <div id="finance-ranking"></div>
+      </div>
+
+      <!-- Despesas do Dia -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">💸 Despesas do Dia</div>
+        </div>
+        <div class="input-row" style="margin-bottom: 10px;">
+          <input type="text" id="input-expense-desc" class="input" placeholder="Ex.: Gelo, Insumos, Entregador">
+          <input type="text" inputmode="decimal" id="input-expense-amount" class="input" style="max-width: 112px;" placeholder="R$ 0,00">
+          <button type="button" class="btn btn-primary" style="flex-shrink:0;" onclick="addExpense()">+</button>
+        </div>
+        <div id="finance-expenses-list"></div>
+      </div>
+
+      <!-- Pedidos Realizados no Expediente -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🧾 Pedidos do Expediente</div>
+          <span class="badge" id="finance-orders-count">0 pedidos</span>
+        </div>
+        <div id="finance-orders-list"></div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- ===== FLOATING CART BAR (ABA PEDIDO) ===== -->
+  <div class="cart-bar" id="cart-floating-bar">
+    <div class="cart-bar-inner">
+      <div class="cart-summary-info">
+        <div class="cart-count-line" id="cart-bar-count">0 itens • Pix</div>
+        <div class="cart-total-line" id="cart-bar-total">R$ 0,00</div>
+      </div>
+      <div class="cart-actions">
+        <button type="button" class="btn-clear-cart" onclick="clearCart()" title="Limpar itens">🗑️</button>
+        <button type="button" class="btn-send-order" onclick="submitOrder()">
+          <span>Enviar Pedido</span>
+          <span>➤</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== BOTTOM NAVIGATION ===== -->
+  <nav class="bottom-nav" aria-label="Navegação principal">
+    <button type="button" class="nav-btn active" data-tab="pedido" onclick="switchTab('pedido')">
+      <span class="nav-icon-wrap">
+        <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
+          <rect x="9" y="3" width="6" height="4" rx="1"/>
+          <path d="M9 12h6M9 16h4"/>
+        </svg>
+        <span class="nav-badge" id="nav-cart-badge">0</span>
+      </span>
+      <span>Pedido</span>
+    </button>
+
+    <button type="button" class="nav-btn" data-tab="cardapio" onclick="switchTab('cardapio')">
+      <span class="nav-icon-wrap">
+        <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+          <path d="M8 7h8M8 11h8"/>
+        </svg>
+      </span>
+      <span>Cardápio</span>
+    </button>
+
+    <button type="button" class="nav-btn" data-tab="contatos" onclick="switchTab('contatos')">
+      <span class="nav-icon-wrap">
+        <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+          <circle cx="9" cy="7" r="4"/>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+        </svg>
+      </span>
+      <span>Contatos</span>
+    </button>
+
+    <button type="button" class="nav-btn" data-tab="financas" onclick="switchTab('financas')">
+      <span class="nav-icon-wrap">
+        <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="12" y1="1" x2="12" y2="23"/>
+          <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+        </svg>
+      </span>
+      <span>Finanças</span>
+    </button>
+  </nav>
+
+  <!-- ===== MODAL GENÉRICO ===== -->
+  <div class="modal-backdrop" id="modal-backdrop" onclick="onModalBackdropClick(event)">
+    <div class="modal-sheet" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <div class="modal-title" id="modal-title">Modal</div>
+        <button type="button" class="modal-close" onclick="closeModal()" aria-label="Fechar">✕</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- ===== TOAST ===== -->
+  <div class="toast" id="app-toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. UTILITÁRIOS GERAIS
+      // =========================================================================
+      const STORAGE_KEY = 'praia_pedidos_state_v1';
+      const CATEGORIES = ['Todos', 'Porções', 'Pizzas', 'Bebidas', 'Sobremesas'];
+      const ITEM_CATEGORIES = ['Porções', 'Pizzas', 'Bebidas', 'Sobremesas'];
+
+      function uid(prefix) {
+        return (prefix || 'id') + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+      }
+
+      function normalizeText(str) {
+        return String(str || '')
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase()
+          .trim();
+      }
+
+      function escapeHtml(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function round2(n) {
+        return Math.round((Number(n) || 0) * 100) / 100;
+      }
+
+      function formatMoney(val) {
+        const num = Number(val) || 0;
+        const neg = num < 0;
+        const abs = Math.abs(num).toFixed(2);
+        const parts = abs.split('.');
+        const intPart = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        return (neg ? '-R$ ' : 'R$ ') + intPart + ',' + parts[1];
+      }
+
+      function parseMoney(str) {
+        if (typeof str === 'number') return isFinite(str) ? round2(str) : 0;
+        const cleaned = String(str || '')
+          .replace(/[R$\s]/g, '')
+          .replace(/\./g, (m, offset, full) => {
+            // Se existir vírgula, ponto é separador de milhar; se não existir vírgula, mantém ponto decimal
+            return full.indexOf(',') !== -1 ? '' : '.';
+          })
+          .replace(',', '.');
+        const parsed = parseFloat(cleaned);
+        return isFinite(parsed) && parsed >= 0 ? round2(parsed) : 0;
+      }
+
+      function cleanPhoneForWhatsApp(raw) {
+        const digits = String(raw || '').replace(/\D/g, '');
+        if (!digits) return '';
+        if (digits.length === 10 || digits.length === 11) {
+          return '55' + digits;
+        }
+        return digits;
+      }
+
+      function formatPhoneDisplay(raw) {
+        const d = String(raw || '').replace(/\D/g, '');
+        if (d.length === 13 && d.startsWith('55')) {
+          return '(' + d.slice(2, 4) + ') ' + d.slice(4, 9) + '-' + d.slice(9);
+        }
+        if (d.length === 12 && d.startsWith('55')) {
+          return '(' + d.slice(2, 4) + ') ' + d.slice(4, 8) + '-' + d.slice(8);
+        }
+        if (d.length === 11) {
+          return '(' + d.slice(0, 2) + ') ' + d.slice(2, 7) + '-' + d.slice(7);
+        }
+        if (d.length === 10) {
+          return '(' + d.slice(0, 2) + ') ' + d.slice(2, 6) + '-' + d.slice(6);
+        }
+        return raw || '';
+      }
+
+      function getTimeNow() {
+        const d = new Date();
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mm = String(d.getMinutes()).padStart(2, '0');
+        return hh + ':' + mm;
+      }
+
+      function getDateLabel() {
+        const d = new Date();
+        const dd = String(d.getDate()).padStart(2, '0');
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const yyyy = d.getFullYear();
+        return dd + '/' + mm + '/' + yyyy;
+      }
+
+      function getDateFileStamp() {
+        const d = new Date();
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      }
+
+      // =========================================================================
+      // 2. PONTE NATIVA ANDROID (COM FALLBACK SEGURO PARA NAVEGADOR)
+      // =========================================================================
+      let toastTimer = null;
+
+      function showVisualToast(msg) {
+        const el = document.getElementById('app-toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.remove('show');
+        }, 2800);
+      }
+
+      const Bridge = {
+        hasNative() {
+          return typeof window.AndroidBridge !== 'undefined' && window.AndroidBridge !== null;
+        },
+
+        loadState() {
+          let raw = '';
+          try {
+            if (this.hasNative() && typeof window.AndroidBridge.loadState === 'function') {
+              raw = window.AndroidBridge.loadState() || '';
+            }
+          } catch (e) {
+            console.warn('AndroidBridge.loadState erro:', e);
+          }
+          if (!raw) {
+            try {
+              raw = localStorage.getItem(STORAGE_KEY) || '';
+            } catch (e) {
+              raw = '';
+            }
+          }
+          return raw;
+        },
+
+        saveState(obj) {
+          const json = JSON.stringify(obj);
+          try {
+            if (this.hasNative() && typeof window.AndroidBridge.saveState === 'function') {
+              window.AndroidBridge.saveState(json);
+            }
+          } catch (e) {
+            console.warn('AndroidBridge.saveState erro:', e);
+          }
+          try {
+            localStorage.setItem(STORAGE_KEY, json);
+          } catch (e) {
+            // Ignora indisponibilidade de localStorage
+          }
+        },
+
+        openWhatsApp(phone, message) {
+          const clean = cleanPhoneForWhatsApp(phone);
+          try {
+            if (this.hasNative() && typeof window.AndroidBridge.openWhatsApp === 'function') {
+              window.AndroidBridge.openWhatsApp(clean, message);
+              return;
+            }
+          } catch (e) {
+            console.warn('AndroidBridge.openWhatsApp erro:', e);
+          }
+          const base = clean ? ('https://wa.me/' + clean) : 'https://wa.me/';
+          const url = base + '?text=' + encodeURIComponent(message);
+          window.open(url, '_blank');
+        },
+
+        requestGpsLocation() {
+          try {
+            if (this.hasNative() && typeof window.AndroidBridge.requestGpsLocation === 'function') {
+              window.AndroidBridge.requestGpsLocation();
+              return;
+            }
+          } catch (e) {
+            console.warn('AndroidBridge.requestGpsLocation erro:', e);
+          }
+          if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(
+              (pos) => {
+                window.onNativeGpsResult(
+                  pos.coords.latitude,
+                  pos.coords.longitude,
+                  pos.coords.accuracy || 10,
+                  'WebGPS'
+                );
+              },
+              (err) => {
+                window.onNativeGpsError(err && err.message ? err.message : 'Não foi possível obter a localização.');
+              },
+              { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+            );
+          } else {
+            window.onNativeGpsError('GPS indisponível neste dispositivo.');
+          }
+        },
+
+        pickPhoneContact() {
+          try {
+            if (this.hasNative() && typeof window.AndroidBridge.pickPhoneContact === 'function') {
+              window.AndroidBridge.pickPhoneContact();
+              return;
+            }
+          } catch (e) {
+            console.warn('AndroidBridge.pickPhoneContact erro:', e);
+          }
+          this.showToast('Importação da agenda disponível no app Android. Digite o número manualmente.');
+        },
+
+        generateAndSharePdf(filename, reportObj) {
+          const json = JSON.stringify(reportObj);
+          try {
+            if (this.hasNative() && typeof window.AndroidBridge.generateAndSharePdf === 'function') {
+              window.AndroidBridge.generateAndSharePdf(filename, json);
+              return;
+            }
+          } catch (e) {
+            console.warn('AndroidBridge.generateAndSharePdf erro:', e);
+          }
+          try {
+            window.print();
+            window.onNativePdfResult(true, 'Modo de impressão/PDF aberto no navegador.');
+          } catch (e) {
+            window.onNativePdfResult(false, 'Geração de PDF nativo disponível no app Android.');
+          }
+        },
+
+        copyToClipboard(text, toastMsg) {
+          let copied = false;
+          try {
+            if (this.hasNative() && typeof window.AndroidBridge.copyToClipboard === 'function') {
+              window.AndroidBridge.copyToClipboard(text);
+              copied = true;
+            }
+          } catch (e) {
+            console.warn('AndroidBridge.copyToClipboard erro:', e);
+          }
+          if (!copied) {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+            } else {
+              fallbackCopy(text);
+            }
+          }
+          this.showToast(toastMsg || 'Copiado para a área de transferência!');
+        },
+
+        showToast(msg) {
+          try {
+            if (this.hasNative() && typeof window.AndroidBridge.showToast === 'function') {
+              window.AndroidBridge.showToast(String(msg || ''));
+              return;
+            }
+          } catch (e) {
+            console.warn('AndroidBridge.showToast erro:', e);
+          }
+          showVisualToast(msg);
+        }
+      };
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+
+      // =========================================================================
+      // 3. ILUSTRAÇÕES 2D AUTOMÁTICAS EM SVG INLINE (16 ARTES 100% OFFLINE)
+      // =========================================================================
+      const FOOD_SVGS = {
+        batata: {
+          label: 'Batata Frita',
+          svg: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+            <rect width="64" height="64" rx="14" fill="#FEF3C7"/>
+            <rect x="17" y="13" width="6" height="26" rx="2.5" fill="#F59E0B" transform="rotate(-10 20 26)"/>
+            <rect x="23" y="9" width="6" height="30" rx="2.5" fill="#FBBF24" transform="rotate(-4 26 24)"/>
+            <rect x="29" y="8" width="6" height="31" rx="2.5" fill="#F59E0B"/>
+            <rect x="35" y="10" width="6" height="29" rx="2.5" fill="#FBBF24" transform="rotate(5 38 24)"/>
+            <rect x="41" y="14" width="6" height="25" rx="2.5" fill="#D97706" transform="rotate(12 44 26)"/>
+            <path d="M14 29h36l-4 25a4 4 0 0 1-4 3H22a4 4 0 0 1-4-3l-4-25z" fill="#DC2626"/>
+            <path d="M14 29c5 5 11 7 18 7s13-2 18-7l-1 6c-5 4-11 6-17 6s-12-2-17-6l-1-6z" fill="#B91C1C"/>
+            <circle cx="32" cy="45" r="5" fill="#FDE047"/>
+            <circle cx="26" cy="18" r="1.1" fill="#FFFBEB"/>
+            <circle cx="34" cy="15" r="1.1" fill="#FFFBEB"/>
+            <circle cx="40" cy="21" r="1.1" fill="#FFFBEB"/>
+          </svg>`
+        },
+        peixe: {
+          label: 'Isca de Peixe',
+          svg: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+            <rect width="64" height="64" rx="14" fill="#E0F2FE"/>
+            <ellipse cx="32" cy="44" rx="24" ry="12" fill="#FFFFFF" stroke="#38BDF8" stroke-width="2.5"/>
+            <ellipse cx="32" cy="43" rx="18" ry="8" fill="#F0F9FF"/>
+            <rect x="13" y="30" width="24" height="10" rx="5" fill="#D97706" transform="rotate(-14 25 35)"/>
+            <rect x="15" y="31" width="20" height="6" rx="3" fill="#F59E0B" transform="rotate(-14 25 34)"/>
+            <rect x="24" y="34" width="25" height="10" rx="5" fill="#B45309" transform="rotate(10 36 39)"/>
+            <rect x="26" y="35" width="21" height="6" rx="3" fill="#FBBF24" transform="rotate(10 36 38)"/>
+            <rect x="18" y="39" width="23" height="9" rx="4.5" fill="#D97706" transform="rotate(-3 29 43)"/>
+            <circle cx="47" cy="26" r="8" fill="#22C55E"/>
+            <circle cx="47" cy="26" r="6" fill="#DCFCE7"/>
+            <path d="M47 20v12M41 26h12M43 22l8 8M51 22l-8 8" stroke="#22C55E" stroke-width="1.3"/>
+            <circle cx="20" cy="24" r="3" fill="#16A34A"/>
+            <circle cx="24" cy="22" r="2.5" fill="#22C55E"/>
+          </svg>`
+        },
+        camarao: {
+          label: 'Camarão',
+          svg: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+            <rect width="64" height="64" rx="14" fill="#FFEDD5"/>
+            <ellipse cx="32" cy="46" rx="23" ry="10" fill="#FFFFFF" stroke="#0EA5E9" stroke-width="2"/>
+            <path d="M22 44c-8-4-9-16-2-23 6-6 17-6 23 0 5 5 5 12 0 16-4 3-9 2-11-2-2-3 0-7 4-7" fill="none" stroke="#EA580C" stroke-width="9" stroke-linecap="round"/>
+            <path d="M22 44c-8-4-9-16-2-23 6-6 17-6 23 0 5 5 5 12 0 16-4 3-9 2-11-2" fill="none" stroke="#FB923C" stroke-width="5" stroke-linecap="round"/>
+            <path d="M24 44l-6 6 2-8z" fill="#DC2626"/>
+            <path d="M25 45l-2 7-4-5z" fill="#EA580C"/>
+            <circle cx="38" cy="29" r="1.8" fill="#0F172A"/>
+            <path d="M40 26c5-5 11-5 14-2M41 29c5-2 10-1 13 2" stroke="#C2410C" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+            <circle cx="17" cy="28" r="2.2" fill="#16A34A"/>
+            <circle cx="46" cy="45" r="2.2" fill="#16A34A"/>
+            <circle cx="31" cy="48" r="2" fill="#FEF08A"/>
+          </svg>`
+        },
+        pizza: {
+          label: 'Pizza',
+          svg: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+            <rect width="64" height="64" rx="14" fill="#FFF7ED"/>
+            <circle cx="32" cy="32" r="25" fill="#D97706"/>
+            <circle cx="32" cy="32" r="21" fill="#DC2626"/>
+            <circle cx="32" cy="32" r="19" fill="#FDE047"/>
+            <line x1="32" y1="13" x2="32" y2="51" stroke="#F59E0B" stroke-width="1.4" opacity="0.6"/>
+            <line x1="13" y1="32" x2="51" y2="32" stroke="#F59E0B" stroke-width="1.4" opacity="0.6"/>
+            <line x1="18" y1="18" x2="46" y2="46" stroke="#F59E0B" stroke-width="1.4" opacity="0.6"/>
+            <line x1="46" y1="18" x2="18" y2="46" stroke="#F59E0B" stroke-width="1.4" opacity="0.6"/>
+            <circle cx="24" cy="22" r="4" fill="#DC2626"/>
+            <circle cx="40" cy="23" r="4" fill="#DC2626"/>
+            <circle cx="22" cy="38" r="4" fill="#DC2626"/>
+            <circle cx="41" cy="39" r="4" fill="#DC2626"/>
+            <circle cx="32" cy="32" r="3.8" fill="#DC2626"/>
+            <ellipse cx="32" cy="21" rx="3" ry="1.8" fill="#16A34A" transform="rotate(-20 32 21)"/>
+            <ellipse cx="29" cy="43" rx="3" ry="1.8" fill="#16A34A" transform="rotate(25 29 43)"/>
+            <ellipse cx="44" cy="31" rx="2.6" ry="1.6" fill="#16A34A" transform="rotate(-15 44 31)"/>
+          </svg>`
+        },
+        coco: {
+          label: 'Água de Coco',
+          svg: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+            <rect width="64" height="64" rx="14" fill="#ECFDF5"/>
+            <path d="M36 25l8-17h7" fill="none" stroke="#0EA5E9" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M38 20l2-4M42 12l2-4" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="32" cy="38" r="20" fill="#16A34A"/>
+            <path d="M16 32c3-7 10-12 18-12 10 0 18 8 18 18 0 6-3 12-8 15 4-4 6-9 6-15 0-9-7-16-16-16-7 0-13 4-18 10z" fill="#22C55E"/>
+            <ellipse cx="32" cy="24" rx="11" ry="4.5" fill="#FEF3C7" stroke="#15803D" stroke-width="2"/>
+            <ellipse cx="32" cy="24" rx="6" ry="2.2" fill="#BAE6FD"/>
+            <ellipse cx="23" cy="37" rx="3" ry="6" fill="#86EFAC" opacity="0.5" transform="rotate(-15 23 37)"/>
+          </svg>`
+        },
+        acai: {
+          label: 'Açaí',
+          svg: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+            <rect width="64" height="64" rx="14" fill="#F3E8FF"/>
+            <ellipse cx="32" cy="31" rx="22" ry="11" fill="#581C87"/>
+            <ellipse cx="32" cy="29" rx="19" ry="9" fill="#6B21A8"/>
+            <circle cx="22" cy="27" r="4.2" fill="#FEF08A" stroke="#EAB308" stroke-width="1"/>
+            <circle cx="28" cy="24" r="4.2" fill="#FEF08A" stroke="#EAB308" stroke-width="1"/>
+            <path d="M37 22c3-3 8-1 8 3 0 4-5 7-8 9-3-2-8-5-8-9 0-4 5-6 8-3z" fill="#EF4444"/>
+            <circle cx="35" cy="27" r="0.8" fill="#FEF08A"/>
+            <circle cx="39" cy="26" r="0.8" fill="#FEF08A"/>
+            <circle cx="43" cy="30" r="1.8" fill="#D97706"/>
+            <circle cx="46" cy="28" r="1.5" fill="#B45309"/>
+            <circle cx="21" cy="32" r="1.6" fill="#D97706"/>
+            <path d="M10 32c0 14 9 23 22 23s22-9 22-23H10z" fill="#FFFFFF" stroke="#7E22CE" stroke-width="2.5"/>
+            <path d="M16 40h32" stroke="#C084FC" stroke-width="3" stroke-linecap="round"/>
+          </svg>`
+        },
+        cerveja: {
+          label: 'Cerveja',
+          svg: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+            <rect width="64" height="64" rx="14" fill="#FEF9C3"/>
+            <path d="M44 26h6a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5h-6" fill="none" stroke="#94A3B8" stroke-width="4.5" stroke-linecap="round"/>
+            <rect x="16" y="20" width="28" height="35" rx="5" fill="#F59E0B" stroke="#B45309" stroke-width="2"/>
+            <rect x="20" y="25" width="4" height="24" rx="2" fill="#FDE047" opacity="0.7"/>
+            <rect x="28" y="25" width="4" height="24" rx="2" fill="#FDE047" opacity="0.5"/>
+            <circle cx="21" cy="18" r="7" fill="#FFFFFF"/>
+            <circle cx="30" cy="15" r="8" fill="#FFFFFF"/>
+            <circle cx="39" cy="18" r="7" fill="#FFFFFF"/>
+            <path d="M36 22v9a3 3 0 0 0 6 0v-9z" fill="#FFFFFF"/>
+            <circle cx="25" cy="40" r="1.5" fill="#FEF9C3"/>
+            <circle cx="34" cy="34" r="1.5" fill="#FEF9C3"/>
+            <circle cx="32" cy="46" r="1.3" fill="#FEF9C3"/>
+          </svg>`
+        },
+        refrigerante: {
+          label: 'Refrigerante',
+          svg: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+            <rect width="64" height="64" rx="14" fill="#FEE2E2"/>
+            <rect x="20" y="13" width="24" height="40" rx="5" fill="#DC2626"/>
+            <path d="M22 13h20l2 4H20l2-4z" fill="#CBD5E1"/>
+            <ellipse cx="32" cy="13" rx="10" ry="2.5" fill="#94A3B8"/>
+            <path d="M20 27c6-4 18 4 24 0v9c-6 4-18-4-24 0v-9z" fill="#FFFFFF"/>
+            <path d="M20 30c6-3 18 3 24 0" fill="none" stroke="#EF4444" stroke-width="2"/>
+            <rect x="23" y="18" width="3" height="30" rx="1.5" fill="#FFFFFF" opacity="0.35"/>
+            <circle cx="39" cy="22" r="1.6" fill="#BAE6FD"/>
+            <circle cx="37" cy="44" r="1.8" fill="#BAE6FD"/>
+            <circle cx="26" cy="45" r="1.3" fill="#BAE6FD"/>
+          </svg>`
+        },
+        caipirinha: {
+          label: 'Caipirinha / Drink',
+          svg: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+            <rect width="64" height="64" rx="14" fill="#DCFCE7"/>
+            <line x1="38" y1="10" x2="29" y2="42" stroke="#EC4899" stroke-width="3.5" stroke-linecap="round"/>
+            <circle cx="44" cy="22" r="9" fill="#16A34A"/>
+            <circle cx="44" cy="22" r="7" fill="#BBF7D0"/>
+            <path d="M44 15v14M37 22h14" stroke="#16A34A" stroke-width="1.3"/>
+            <path d="M16 22h32l-4 32a4 4 0 0 1-4 3H24a4 4 0 0 1-4-3l-4-32z" fill="#ECFEFF" stroke="#0891B2" stroke-width="2.5"/>
+            <path d="M18 30h28l-3 22a3 3 0 0 1-3 2H24a3 3 0 0 1-3-2l-3-22z" fill="#A7F3D0" opacity="0.85"/>
+            <rect x="21" y="34" width="9" height="9" rx="2" fill="#FFFFFF" opacity="0.8" transform="rotate(-10 25 38)"/>
+            <rect x="33" y="36" width="9" height="9" rx="2" fill="#FFFFFF" opacity="0.8" transform="rotate(12 37 40)"/>
+            <ellipse cx="28" cy="48" rx="6" ry="3.5" fill="#22C55E"/>
+          </svg>`
+        },
+        pastel: {
+          label: 'Pastel',
+          svg: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+            <rect width="64" height="64" rx="14" fill="#FEF3C7"/>
+            <path d="M18 36h32v18a4 4 0 0 1-4 4H22a4 4 0 0 1-4-4V36z" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+            <rect x="12" y="16" width="38" height="27" rx="4" fill="#F59E0B" stroke="#B45309" stroke-width="2.2" transform="rotate(-9 31 29)"/>
+            <rect x="17" y="21" width="28" height="17" rx="3" fill="#FBBF24" transform="rotate(-9 31 29)"/>
+            <circle cx="25" cy="27" r="3" fill="#FDE68A" opacity="0.75"/>
+            <circle cx="36" cy="24" r="2.2" fill="#FDE68A" opacity="0.75"/>
+            <circle cx="33" cy="33" r="2.5" fill="#FDE68A" opacity="0.7"/>
+            <path d="M14 21l2-1M15 26l2-1M16 31l2-1M17 36l2-1" stroke="#B45309" stroke-width="1.6"/>
+          </svg>`
+        },
+        espetinho: {
+          label: 'Espetinho / Carne',
+          svg: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+            <rect width="64" height="64" rx="14" fill="#FFEDD5"/>
+            <line x1="12" y1="52" x2="52" y2="12" stroke="#D97706" stroke-width="3.5" stroke-linecap="round"/>
+            <rect x="18" y="34" width="12" height="11" rx="3.5" fill="#9A3412" transform="rotate(-45 24 39)"/>
+            <rect x="26" y="26" width="10" height="8" rx="2.5" fill="#16A34A" transform="rotate(-45 31 30)"/>
+            <rect x="31" y="20" width="12" height="11" rx="3.5" fill="#7C2D12" transform="rotate(-45 37 25)"/>
+            <rect x="39" y="13" width="9" height="8" rx="2.5" fill="#EF4444" transform="rotate(-45 43 17)"/>
+            <path d="M17 18c-2-3 1-5 0-8M25 14c-2-3 1-5 0-8" stroke="#94A3B8" stroke-width="2" fill="none" stroke-linecap="round"/>
+          </svg>`
+        },
+        milho: {
+          label: 'Milho Verde',
+          svg: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+            <rect width="64" height="64" rx="14" fill="#FEF9C3"/>
+            <ellipse cx="32" cy="29" rx="11" ry="20" fill="#FACC15" stroke="#CA8A04" stroke-width="2"/>
+            <path d="M25 16h14M23 22h18M22 28h20M23 34h18M25 40h14" stroke="#EAB308" stroke-width="1.6"/>
+            <path d="M28 11v34M32 10v36M36 11v34" stroke="#EAB308" stroke-width="1.6"/>
+            <path d="M19 34c-4 10 2 20 13 22-4-7-5-14-3-22-4 2-7 1-10 0z" fill="#16A34A"/>
+            <path d="M45 34c4 10-2 20-13 22 4-7 5-14 3-22 4 2 7 1 10 0z" fill="#22C55E"/>
+            <rect x="29" y="21" width="7" height="5" rx="1.5" fill="#FFFBEB" opacity="0.9"/>
+          </svg>`
+        },
+        sanduiche: {
+          label: 'Lanche / Sanduíche',
+          svg: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+            <rect width="64" height="64" rx="14" fill="#FEF3C7"/>
+            <path d="M12 29c0-11 9-17 20-17s20 6 20 17H12z" fill="#F59E0B" stroke="#B45309" stroke-width="2"/>
+            <circle cx="24" cy="20" r="1.4" fill="#FEF3C7"/>
+            <circle cx="32" cy="17" r="1.4" fill="#FEF3C7"/>
+            <circle cx="40" cy="21" r="1.4" fill="#FEF3C7"/>
+            <path d="M10 31c4-2 8 2 11 0s7 2 11 0 7 2 11 0 7 2 11 0v4H10v-4z" fill="#22C55E"/>
+            <rect x="12" y="34" width="40" height="4" rx="2" fill="#EF4444"/>
+            <path d="M11 38h42l-6 5-6-5-9 5-9-5-6 4-6-4z" fill="#FDE047"/>
+            <rect x="11" y="39" width="42" height="8" rx="4" fill="#7C2D12"/>
+            <path d="M13 47h38v4a5 5 0 0 1-5 5H18a5 5 0 0 1-5-5v-4z" fill="#F59E0B" stroke="#B45309" stroke-width="2"/>
+          </svg>`
+        },
+        sorvete: {
+          label: 'Sorvete / Sobremesa',
+          svg: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+            <rect width="64" height="64" rx="14" fill="#FCE7F3"/>
+            <path d="M21 34h22l-11 24-11-24z" fill="#D97706" stroke="#B45309" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M25 41l10 5M28 48l7 3M39 41l-10 5" stroke="#B45309" stroke-width="1.3" opacity="0.6"/>
+            <circle cx="25" cy="28" r="10" fill="#F472B6"/>
+            <circle cx="39" cy="28" r="10" fill="#FEF08A"/>
+            <circle cx="32" cy="18" r="10" fill="#FB7185"/>
+            <circle cx="32" cy="9" r="3.5" fill="#DC2626"/>
+            <path d="M32 6c2-3 5-3 6-2" stroke="#16A34A" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+          </svg>`
+        },
+        bebida: {
+          label: 'Bebida Gelada',
+          svg: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+            <rect width="64" height="64" rx="14" fill="#E0F2FE"/>
+            <line x1="38" y1="9" x2="32" y2="30" stroke="#F59E0B" stroke-width="3.5" stroke-linecap="round"/>
+            <circle cx="44" cy="20" r="8" fill="#FB923C"/>
+            <circle cx="44" cy="20" r="6" fill="#FFEDD5"/>
+            <path d="M18 20h28l-4 34a4 4 0 0 1-4 3H26a4 4 0 0 1-4-3l-4-34z" fill="#38BDF8" stroke="#0284C7" stroke-width="2.2"/>
+            <path d="M20 28h24l-3 24a3 3 0 0 1-3 2H26a3 3 0 0 1-3-2l-3-24z" fill="#0EA5E9"/>
+            <rect x="24" y="32" width="7" height="7" rx="2" fill="#E0F2FE" opacity="0.85"/>
+            <rect x="33" y="37" width="7" height="7" rx="2" fill="#E0F2FE" opacity="0.85"/>
+          </svg>`
+        },
+        porcao: {
+          label: 'Porção da Praia',
+          svg: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+            <rect width="64" height="64" rx="14" fill="#ECFEFF"/>
+            <ellipse cx="32" cy="40" rx="24" ry="14" fill="#FFFFFF" stroke="#0E7490" stroke-width="2.5"/>
+            <ellipse cx="32" cy="39" rx="18" ry="9" fill="#F1F5F9"/>
+            <circle cx="24" cy="36" r="6" fill="#F59E0B"/>
+            <circle cx="34" cy="34" r="6.5" fill="#D97706"/>
+            <circle cx="41" cy="38" r="5.5" fill="#FBBF24"/>
+            <circle cx="29" cy="41" r="5.5" fill="#B45309"/>
+            <circle cx="36" cy="42" r="4.5" fill="#DC2626"/>
+            <circle cx="20" cy="32" r="2.5" fill="#22C55E"/>
+            <circle cx="44" cy="32" r="2.5" fill="#16A34A"/>
+          </svg>`
+        }
+      };
+
+      const FOOD_MATCHERS = [
+        { key: 'pizza', words: ['pizza', 'calabresa', 'mussarela', 'portuguesa', 'margherita', 'quatro queijos', 'catupiry', 'pepperoni', 'napolitana', 'broto'] },
+        { key: 'camarao', words: ['camarao', 'lagosta', 'lula', 'polvo', 'marisco', 'caranguejo', 'siri', 'ostra', 'frutos do mar'] },
+        { key: 'peixe', words: ['peixe', 'isca', 'tilapia', 'badejo', 'manjuba', 'sardinha', 'salmao', 'pescada', 'tainha', 'merluza', 'gurjao', 'file de peixe'] },
+        { key: 'batata', words: ['batata', 'frita', 'fritas', 'chips', 'mandioca', 'aipim', 'macaxeira', 'polenta', 'anel de cebola', 'onion'] },
+        { key: 'coco', words: ['coco', 'agua de coco'] },
+        { key: 'acai', words: ['acai', 'cupuacu', 'tigela', 'smoothie'] },
+        { key: 'caipirinha', words: ['caipirinha', 'caipiroska', 'drink', 'drinque', 'coquetel', 'mojito', 'gin', 'pina colada', 'batida', 'aperol', 'margarita', 'negroni', 'limao', 'maracuja'] },
+        { key: 'cerveja', words: ['cerveja', 'chopp', 'chope', 'heineken', 'brahma', 'skol', 'antarctica', 'original', 'stella', 'corona', 'amstel', 'spaten', 'budweiser', 'long neck', 'litrao', 'latao', 'gelada'] },
+        { key: 'refrigerante', words: ['refrigerante', 'refri', 'coca', 'guarana', 'fanta', 'sprite', 'pepsi', 'soda', 'tonica', 'schweppes', 'h2oh', 'lata', 'suco', 'agua mineral'] },
+        { key: 'pastel', words: ['pastel', 'salgado', 'empada', 'coxinha', 'kibe', 'quibe', 'bolinho', 'risole', 'esfiha', 'enroladinho'] },
+        { key: 'espetinho', words: ['espeto', 'espetinho', 'carne', 'picanha', 'contrafile', 'alcatra', 'churrasco', 'frango', 'linguica', 'coracao', 'queijo coalho', 'coalho', 'torresmo'] },
+        { key: 'milho', words: ['milho', 'pamonha', 'curau'] },
+        { key: 'sanduiche', words: ['sanduiche', 'lanche', 'hamburguer', 'burger', 'x-', 'hot dog', 'cachorro', 'misto quente', 'tapioca', 'crepe', 'beirute', 'wrap'] },
+        { key: 'sorvete', words: ['sorvete', 'picole', 'gelato', 'sobremesa', 'pudim', 'bolo', 'torta', 'mousse', 'brownie', 'churros', 'brigadeiro', 'doce', 'salada de fruta', 'milkshake'] },
+        { key: 'bebida', words: ['bebida', 'energetico', 'red bull', 'monster', 'cha', 'mate', 'ice', 'agua'] }
+      ];
+
+      function detectFoodType(name, category) {
+        const normName = normalizeText(name);
+        const normCat = normalizeText(category);
+
+        if (normName.indexOf('pizza') !== -1) return 'pizza';
+
+        for (let i = 0; i < FOOD_MATCHERS.length; i++) {
+          const m = FOOD_MATCHERS[i];
+          for (let j = 0; j < m.words.length; j++) {
+            if (normName.indexOf(m.words[j]) !== -1) {
+              return m.key;
+            }
+          }
+        }
+
+        if (normCat === 'pizzas') return 'pizza';
+        if (normCat === 'bebidas') return 'bebida';
+        if (normCat === 'sobremesas') return 'sorvete';
+        return 'porcao';
+      }
+
+      function getFoodSvg(name, category) {
+        const key = detectFoodType(name, category);
+        return FOOD_SVGS[key].svg;
+      }
+
+      function getFoodArtLabel(name, category) {
+        const key = detectFoodType(name, category);
+        return FOOD_SVGS[key].label;
+      }
+
+      // =========================================================================
+      // 4. ESTADO PADRÃO E PERSISTÊNCIA
+      // =========================================================================
+      function createDefaultState() {
+        return {
+          version: 1,
+          storeName: 'Quiosque Praia Sol',
+          pixKey: '',
+          nextOrderNumber: 1,
+          selectedPresetId: 'preset_cozinha',
+          gps: {
+            enabled: false,
+            lat: null,
+            lng: null,
+            accuracy: null,
+            provider: '',
+            updatedAt: null
+          },
+          presets: [
+            { id: 'preset_cozinha', name: 'Cozinha', icon: '🍳', isPizzaDefault: false, contacts: [] },
+            { id: 'preset_pizzaria', name: 'Pizzas (Pizzaria)', icon: '🍕', isPizzaDefault: true, contacts: [] },
+            { id: 'preset_entregas', name: 'Cozinha + Entregas', icon: '🛵', isPizzaDefault: false, contacts: [] },
+            { id: 'preset_vip', name: 'Clientes VIP', icon: '🏖️', isPizzaDefault: false, contacts: [] }
+          ],
+          menu: [
+            { id: 'm1', name: 'Batata Frita', category: 'Porções', price: 32.00, soldOut: false },
+            { id: 'm2', name: 'Isca de Peixe', category: 'Porções', price: 58.00, soldOut: false },
+            { id: 'm3', name: 'Camarão Alho e Óleo', category: 'Porções', price: 78.00, soldOut: false },
+            { id: 'm4', name: 'Pastel Misto', category: 'Porções', price: 16.00, soldOut: false },
+            { id: 'm5', name: 'Pizza Calabresa', category: 'Pizzas', price: 55.00, soldOut: false },
+            { id: 'm6', name: 'Pizza Mussarela', category: 'Pizzas', price: 52.00, soldOut: false },
+            { id: 'm7', name: 'Pizza Portuguesa', category: 'Pizzas', price: 60.00, soldOut: false },
+            { id: 'm8', name: 'Água de Coco', category: 'Bebidas', price: 12.00, soldOut: false },
+            { id: 'm9', name: 'Cerveja Gelada', category: 'Bebidas', price: 14.00, soldOut: false },
+            { id: 'm10', name: 'Refrigerante Lata', category: 'Bebidas', price: 8.00, soldOut: false },
+            { id: 'm11', name: 'Caipirinha de Limão', category: 'Bebidas', price: 24.00, soldOut: false },
+            { id: 'm12', name: 'Açaí na Tigela', category: 'Sobremesas', price: 26.00, soldOut: false }
+          ],
+          orders: [],
+          expenses: []
+        };
+      }
+
+      let state = loadInitialState();
+
+      function loadInitialState() {
+        const def = createDefaultState();
+        const raw = Bridge.loadState();
+        if (!raw) return def;
+        try {
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== 'object') return def;
+          const merged = {
+            version: 1,
+            storeName: typeof parsed.storeName === 'string' && parsed.storeName.trim() ? parsed.storeName : def.storeName,
+            pixKey: typeof parsed.pixKey === 'string' ? parsed.pixKey : '',
+            nextOrderNumber: Number.isInteger(parsed.nextOrderNumber) && parsed.nextOrderNumber >= 1 ? parsed.nextOrderNumber : 1,
+            selectedPresetId: typeof parsed.selectedPresetId === 'string' ? parsed.selectedPresetId : def.selectedPresetId,
+            gps: Object.assign({}, def.gps, parsed.gps && typeof parsed.gps === 'object' ? parsed.gps : {}),
+            presets: Array.isArray(parsed.presets) && parsed.presets.length ? parsed.presets : def.presets,
+            menu: Array.isArray(parsed.menu) ? parsed.menu : def.menu,
+            orders: Array.isArray(parsed.orders) ? parsed.orders : [],
+            expenses: Array.isArray(parsed.expenses) ? parsed.expenses : []
+          };
+          // Garante que selectedPresetId exista
+          if (!merged.presets.some(p => p.id === merged.selectedPresetId)) {
+            merged.selectedPresetId = merged.presets[0].id;
+          }
+          return merged;
+        } catch (e) {
+          console.warn('Falha ao ler estado salvo, usando padrão:', e);
+          return def;
+        }
+      }
+
+      function persist() {
+        Bridge.saveState(state);
+      }
+
+      // Estado de interface (memória)
+      const ui = {
+        activeTab: 'pedido',
+        orderCatFilter: 'Todos',
+        orderSearch: '',
+        manageCatFilter: 'Todos',
+        cart: {},
+        draft: {
+          customerName: '',
+          customerPhone: '',
+          sendCopyToCustomer: false,
+          referencePoint: '',
+          notes: '',
+          payment: 'Pix'
+        },
+        gpsStatus: state.gps && state.gps.lat != null ? 'locked' : 'idle',
+        gpsError: '',
+        contactPickTarget: null,
+        activeModal: null,
+        queueState: null,
+        closingTab: 'extrato',
+        pdfBusy: false,
+        pdfFeedback: null,
+        pendingConfirm: null
+      };
+
+      // =========================================================================
+      // 5. REGRAS DE NEGÓCIO: CARRINHO, PIZZA AUTO, DESTINO FIXO
+      // =========================================================================
+      function getCartEntries() {
+        const entries = [];
+        Object.keys(ui.cart).forEach((itemId) => {
+          const qty = ui.cart[itemId];
+          if (qty > 0) {
+            const item = state.menu.find(m => m.id === itemId);
+            if (item) {
+              entries.push({
+                id: item.id,
+                name: item.name,
+                category: item.category,
+                price: Number(item.price) || 0,
+                qty: qty,
+                subtotal: round2((Number(item.price) || 0) * qty)
+              });
+            }
+          }
+        });
+        return entries;
+      }
+
+      function getCartTotals() {
+        const entries = getCartEntries();
+        let totalQty = 0;
+        let totalAmount = 0;
+        entries.forEach(e => {
+          totalQty += e.qty;
+          totalAmount += e.subtotal;
+        });
+        return {
+          entries: entries,
+          totalQty: totalQty,
+          totalAmount: round2(totalAmount)
+        };
+      }
+
+      function hasPizzaInCart() {
+        const entries = getCartEntries();
+        return entries.some(e => {
+          return normalizeText(e.category) === 'pizzas' || normalizeText(e.name).indexOf('pizza') !== -1;
+        });
+      }
+
+      function getSelectedPreset() {
+        return state.presets.find(p => p.id === state.selectedPresetId) || state.presets[0] || null;
+      }
+
+      function getPizzaPreset() {
+        return state.presets.find(p => p.isPizzaDefault) ||
+               state.presets.find(p => normalizeText(p.name).indexOf('pizza') !== -1) ||
+               getSelectedPreset();
+      }
+
+      function getEffectivePreset() {
+        if (hasPizzaInCart()) {
+          return getPizzaPreset();
+        }
+        return getSelectedPreset();
+      }
+
+      // =========================================================================
+      // 6. FORMATAÇÃO DE MENSAGENS WHATSAPP
+      // =========================================================================
+      function buildOrderMessage(order, isCustomerCopy) {
+        const store = state.storeName || 'Praia Pedidos';
+        const lines = [];
+
+        if (isCustomerCopy) {
+          lines.push('✅ *Confirmação do Pedido #' + order.number + '*');
+          lines.push('🏖️ *' + store + '*');
+          lines.push('⏰ Horário: ' + order.time);
+        } else {
+          lines.push('🏖️ *' + store + '*');
+          lines.push('📋 *PEDIDO #' + order.number + '* — ' + order.time);
+          if (order.routedToPizza) {
+            lines.push('🍕 *SETOR: PIZZARIA*');
+          }
+        }
+
+        lines.push('━━━━━━━━━━━━━━━━━━');
+
+        if (order.customer) {
+          lines.push('👤 *Cliente:* ' + order.customer);
+        }
+        if (order.customerPhone && !isCustomerCopy) {
+          lines.push('📞 *WhatsApp:* ' + formatPhoneDisplay(order.customerPhone));
+        }
+        if (order.referencePoint) {
+          lines.push('⛱️ *Referência:* ' + order.referencePoint);
+        }
+        lines.push('💳 *Pagamento:* ' + order.payment);
+        lines.push('');
+        lines.push('🍽️ *ITENS:*');
+
+        order.items.forEach(it => {
+          lines.push('• ' + it.qty + 'x ' + it.name + ' — ' + formatMoney(it.subtotal));
+        });
+
+        if (order.notes) {
+          lines.push('');
+          lines.push('📝 *Obs:* ' + order.notes);
+        }
+
+        lines.push('━━━━━━━━━━━━━━━━━━');
+        lines.push('💰 *TOTAL: ' + formatMoney(order.total) + '*');
+
+        if (isCustomerCopy && order.payment === 'Pix' && state.pixKey && state.pixKey.trim()) {
+          lines.push('🔑 *Chave Pix:* ' + state.pixKey.trim());
+        }
+
+        if (order.gps && order.gps.lat != null && order.gps.lng != null) {
+          const latStr = Number(order.gps.lat).toFixed(6);
+          const lngStr = Number(order.gps.lng).toFixed(6);
+          const accStr = order.gps.accuracy ? (' (±' + Math.round(order.gps.accuracy) + 'm)') : '';
+          lines.push('📍 *Localização' + accStr + ':* https://maps.google.com/?q=' + latStr + ',' + lngStr);
+        }
+
+        if (isCustomerCopy) {
+          lines.push('');
+          lines.push('Obrigado pela preferência! 🌊☀️');
+        }
+
+        return lines.join('\n');
+      }
+
+      function buildMenuAndPixMessage() {
+        const store = state.storeName || 'Nosso Quiosque';
+        const lines = [
+          '🏖️ *CARDÁPIO — ' + store.toUpperCase() + '*',
+          '━━━━━━━━━━━━━━━━━━'
+        ];
+
+        const catIcons = {
+          'Porções': '🍤',
+          'Pizzas': '🍕',
+          'Bebidas': '🥥',
+          'Sobremesas': '🍨'
+        };
+
+        let anyItem = false;
+        ITEM_CATEGORIES.forEach(cat => {
+          const items = state.menu.filter(m => m.category === cat && !m.soldOut);
+          if (items.length > 0) {
+            anyItem = true;
+            lines.push('');
+            lines.push((catIcons[cat] || '🍽️') + ' *' + cat.toUpperCase() + '*');
+            items.forEach(it => {
+              lines.push('• ' + it.name + ' — *' + formatMoney(it.price) + '*');
+            });
+          }
+        });
+
+        if (!anyItem) {
+          lines.push('Nenhum item disponível no momento.');
+        }
+
+        lines.push('');
+        lines.push('━━━━━━━━━━━━━━━━━━');
+        if (state.pixKey && state.pixKey.trim()) {
+          lines.push('🔑 *CHAVE PIX:* ' + state.pixKey.trim());
+        } else {
+          lines.push('💳 Aceitamos Pix, Dinheiro e Cartão!');
+        }
+        lines.push('📲 Faça seu pedido aqui pelo WhatsApp!');
+
+        return lines.join('\n');
+      }
+
+      // =========================================================================
+      // 7. CÁLCULOS FINANCEIROS & RELATÓRIO DE FECHAMENTO
+      // =========================================================================
+      function computeFinanceReport() {
+        const orders = state.orders || [];
+        const expenses = state.expenses || [];
+
+        let grossRevenue = 0;
+        const payMap = {
+          'Pix': { label: 'Pix', amount: 0, count: 0 },
+          'Dinheiro': { label: 'Dinheiro', amount: 0, count: 0 },
+          'Cartão': { label: 'Cartão', amount: 0, count: 0 }
+        };
+        const itemMap = {};
+
+        orders.forEach(ord => {
+          const ordTotal = round2(ord.total);
+          grossRevenue = round2(grossRevenue + ordTotal);
+
+          const pKey = payMap[ord.payment] ? ord.payment : 'Pix';
+          payMap[pKey].amount = round2(payMap[pKey].amount + ordTotal);
+          payMap[pKey].count += 1;
+
+          (ord.items || []).forEach(it => {
+            const key = it.name;
+            if (!itemMap[key]) {
+              itemMap[key] = {
+                name: it.name,
+                category: it.category || 'Porções',
+                qty: 0,
+                total: 0
+              };
+            }
+            itemMap[key].qty += Number(it.qty) || 0;
+            itemMap[key].total = round2(itemMap[key].total + (Number(it.subtotal) || 0));
+          });
+        });
+
+        let totalExpenses = 0;
+        const cleanExpenses = expenses.map(ex => {
+          const amt = round2(ex.amount);
+          totalExpenses = round2(totalExpenses + amt);
+          return { desc: String(ex.desc || 'Despesa'), amount: amt };
+        });
+
+        const orderCount = orders.length;
+        const avgTicket = orderCount > 0 ? round2(grossRevenue / orderCount) : 0;
+        const netProfit = round2(grossRevenue - totalExpenses);
+
+        const topItemsFull = Object.keys(itemMap)
+          .map(k => itemMap[k])
+          .sort((a, b) => b.qty - a.qty || b.total - a.total);
+
+        const payments = [payMap['Pix'], payMap['Dinheiro'], payMap['Cartão']];
+
+        const cleanOrders = orders.map(ord => ({
+          number: parseInt(ord.number, 10) || 0,
+          customer: String(ord.customer || 'Cliente'),
+          payment: String(ord.payment || 'Pix'),
+          total: round2(ord.total),
+          time: String(ord.time || '')
+        }));
+
+        return {
+          storeName: String(state.storeName || 'Praia Pedidos'),
+          dateLabel: getDateLabel(),
+          grossRevenue: grossRevenue,
+          orderCount: orderCount,
+          avgTicket: avgTicket,
+          totalExpenses: totalExpenses,
+          netProfit: netProfit,
+          payments: payments,
+          topItemsFull: topItemsFull,
+          topItems: topItemsFull.map(t => ({
+            name: String(t.name),
+            qty: parseInt(t.qty, 10) || 0,
+            total: round2(t.total)
+          })),
+          expenses: cleanExpenses,
+          orders: cleanOrders
+        };
+      }
+
+      function buildPdfPayload(report) {
+        return {
+          storeName: report.storeName,
+          dateLabel: report.dateLabel,
+          grossRevenue: report.grossRevenue,
+          orderCount: report.orderCount,
+          avgTicket: report.avgTicket,
+          totalExpenses: report.totalExpenses,
+          netProfit: report.netProfit,
+          payments: report.payments,
+          topItems: report.topItems,
+          expenses: report.expenses,
+          orders: report.orders
+        };
+      }
+
+      function buildClosingText(report) {
+        const lines = [
+          '📊 *FECHAMENTO DE EXPEDIENTE*',
+          '🏖️ *' + report.storeName + '*',
+          '📅 Data: ' + report.dateLabel,
+          '━━━━━━━━━━━━━━━━━━',
+          '💰 *Faturamento Bruto:* ' + formatMoney(report.grossRevenue),
+          '🧾 *Pedidos Realizados:* ' + report.orderCount,
+          '🎯 *Ticket Médio:* ' + formatMoney(report.avgTicket),
+          '💸 *Despesas:* ' + formatMoney(report.totalExpenses),
+          '✅ *LUCRO LÍQUIDO:* ' + formatMoney(report.netProfit),
+          '━━━━━━━━━━━━━━━━━━',
+          '💳 *FORMAS DE PAGAMENTO:*'
+        ];
+
+        report.payments.forEach(p => {
+          lines.push('• ' + p.label + ': ' + formatMoney(p.amount) + ' (' + p.count + ' ped.)');
+        });
+
+        if (report.topItems.length > 0) {
+          lines.push('');
+          lines.push('🏆 *MAIS VENDIDOS:*');
+          report.topItems.slice(0, 8).forEach((it, idx) => {
+            lines.push((idx + 1) + '. ' + it.name + ' — ' + it.qty + 'x (' + formatMoney(it.total) + ')');
+          });
+        }
+
+        if (report.expenses.length > 0) {
+          lines.push('');
+          lines.push('📉 *DESPESAS DO DIA:*');
+          report.expenses.forEach(ex => {
+            lines.push('• ' + ex.desc + ': -' + formatMoney(ex.amount));
+          });
+        }
+
+        if (report.orders.length > 0) {
+          lines.push('');
+          lines.push('📋 *RESUMO DE PEDIDOS:*');
+          report.orders.forEach(o => {
+            lines.push('• #' + o.number + ' (' + o.time + ') ' + o.customer + ' — ' + o.payment + ' — ' + formatMoney(o.total));
+          });
+        }
+
+        lines.push('━━━━━━━━━━━━━━━━━━');
+        lines.push('Gerado por Praia Pedidos ☀️');
+        return lines.join('\n');
+      }
+
+      // =========================================================================
+      // 8. RENDERIZAÇÃO DA INTERFACE
+      // =========================================================================
+      function renderHeader() {
+        document.getElementById('header-store-name').textContent = state.storeName || 'Praia Pedidos';
+        const pill = document.getElementById('header-pill');
+        if (ui.activeTab === 'pedido') {
+          pill.textContent = 'Pedido #' + state.nextOrderNumber;
+        } else if (ui.activeTab === 'cardapio') {
+          pill.textContent = state.menu.length + ' itens';
+        } else if (ui.activeTab === 'contatos') {
+          pill.textContent = state.presets.length + ' grupos';
+        } else {
+          const rep = computeFinanceReport();
+          pill.textContent = formatMoney(rep.netProfit);
+        }
+        const formTitle = document.getElementById('order-form-title');
+        if (formTitle) formTitle.textContent = 'Pedido #' + state.nextOrderNumber;
+      }
+
+      function renderOrderPresetsAndPizza() {
+        const strip = document.getElementById('order-preset-strip');
+        const hint = document.getElementById('order-preset-hint');
+        const pizzaBanner = document.getElementById('pizza-alert-banner');
+        const pizzaBannerText = document.getElementById('pizza-banner-text');
+
+        const selected = getSelectedPreset();
+        const pizzaDetected = hasPizzaInCart();
+        const pizzaPreset = getPizzaPreset();
+
+        strip.innerHTML = state.presets.map(p => {
+          const active = selected && p.id === selected.id;
+          const cnt = (p.contacts || []).length;
+          return '<button type="button" class="preset-chip' + (active ? ' active' : '') + '" onclick="selectFixedPreset(\'' + escapeHtml(p.id) + '\')">' +
+            '<span>' + escapeHtml(p.icon || '📌') + ' ' + escapeHtml(p.name) + '</span>' +
+            '<span class="preset-chip-count">' + cnt + '</span>' +
+            '</button>';
+        }).join('');
+
+        if (selected) {
+          const cnt = (selected.contacts || []).length;
+          if (cnt === 0) {
+            hint.innerHTML = 'Destino fixo salvo: <strong>' + escapeHtml(selected.icon + ' ' + selected.name) + '</strong> — <span style="color:var(--danger);font-weight:700;">sem números cadastrados ainda</span> (toque em Gerenciar).';
+          } else {
+            const names = selected.contacts.map(c => escapeHtml(c.name || formatPhoneDisplay(c.phone))).join(', ');
+            hint.innerHTML = 'Destino fixo salvo (nunca zera): <strong>' + escapeHtml(selected.icon + ' ' + selected.name) + '</strong> (' + names + ').';
+          }
+        } else {
+          hint.textContent = 'Crie uma pré-definição na aba Contatos.';
+        }
+
+        if (pizzaDetected && pizzaPreset) {
+          pizzaBanner.classList.add('visible');
+          pizzaBannerText.textContent = 'Pizza no pedido — enviando para ' + pizzaPreset.name;
+        } else {
+          pizzaBanner.classList.remove('visible');
+        }
+      }
+
+      function renderGpsCard() {
+        const toggle = document.getElementById('gps-enabled-toggle');
+        const pill = document.getElementById('gps-status-pill');
+        const text = document.getElementById('gps-status-text');
+        const coordsEl = document.getElementById('gps-coords-text');
+        const btn = document.getElementById('btn-lock-gps');
+
+        toggle.checked = !!(state.gps && state.gps.enabled);
+        pill.className = 'gps-pill';
+
+        if (ui.gpsStatus === 'loading') {
+          pill.classList.add('loading');
+          text.textContent = 'Buscando satélites...';
+          btn.disabled = true;
+          btn.textContent = '📡 Buscando...';
+        } else if (ui.gpsStatus === 'error') {
+          pill.classList.add('error');
+          text.textContent = ui.gpsError || 'Falha no GPS';
+          btn.disabled = false;
+          btn.textContent = '🛰️ Tentar Novamente';
+        } else if (state.gps && state.gps.lat != null && state.gps.lng != null) {
+          pill.classList.add('locked');
+          const acc = state.gps.accuracy != null ? (' ±' + Math.round(state.gps.accuracy) + 'm') : '';
+          text.textContent = 'Localização travada' + acc;
+          btn.disabled = false;
+          btn.textContent = '🛰️ Atualizar GPS';
+        } else {
+          text.textContent = 'Nenhuma localização travada';
+          btn.disabled = false;
+          btn.textContent = '🛰️ Travar / Atualizar GPS';
+        }
+
+        if (state.gps && state.gps.lat != null && state.gps.lng != null) {
+          const latF = Number(state.gps.lat).toFixed(6);
+          const lngF = Number(state.gps.lng).toFixed(6);
+          const prov = state.gps.provider ? (' • ' + state.gps.provider) : '';
+          const upd = state.gps.updatedAt ? (' • ' + state.gps.updatedAt) : '';
+          coordsEl.style.display = 'block';
+          coordsEl.textContent = 'Lat: ' + latF + ' | Lng: ' + lngF + prov + upd;
+        } else {
+          coordsEl.style.display = 'none';
+        }
+      }
+
+      function renderOrderCategories() {
+        const el = document.getElementById('order-cat-strip');
+        el.innerHTML = CATEGORIES.map(cat => {
+          const active = ui.orderCatFilter === cat;
+          return '<button type="button" class="cat-chip' + (active ? ' active' : '') + '" onclick="setOrderCatFilter(\'' + escapeHtml(cat) + '\')">' + escapeHtml(cat) + '</button>';
+        }).join('');
+      }
+
+      function renderOrderMenuList() {
+        const listEl = document.getElementById('order-menu-list');
+        const q = normalizeText(ui.orderSearch);
+
+        const filtered = state.menu.filter(item => {
+          if (ui.orderCatFilter !== 'Todos' && item.category !== ui.orderCatFilter) return false;
+          if (q && normalizeText(item.name).indexOf(q) === -1 && normalizeText(item.category).indexOf(q) === -1) return false;
+          return true;
+        });
+
+        if (filtered.length === 0) {
+          listEl.innerHTML = '<div class="empty-state">Nenhum item encontrado com esse filtro.</div>';
+          return;
+        }
+
+        listEl.innerHTML = filtered.map(item => {
+          const qty = ui.cart[item.id] || 0;
+          const isPizza = normalizeText(item.category) === 'pizzas' || normalizeText(item.name).indexOf('pizza') !== -1;
+          const cardCls = 'food-card' + (qty > 0 ? ' in-cart' : '') + (item.soldOut ? ' sold-out' : '');
+
+          let rightCtrl = '';
+          if (item.soldOut) {
+            rightCtrl = '<span class="badge badge-soldout">Esgotado</span>';
+          } else {
+            rightCtrl = '<div class="qty-control">' +
+              (qty > 0
+                ? '<button type="button" class="qty-btn minus" onclick="changeCartQty(\'' + escapeHtml(item.id) + '\', -1)" aria-label="Remover">−</button>' +
+                  '<span class="qty-val">' + qty + '</span>'
+                : '') +
+              '<button type="button" class="qty-btn plus" onclick="changeCartQty(\'' + escapeHtml(item.id) + '\', 1)" aria-label="Adicionar">+</button>' +
+              '</div>';
+          }
+
+          return '<div class="' + cardCls + '">' +
+            '<div class="food-svg-wrap">' + getFoodSvg(item.name, item.category) + '</div>' +
+            '<div class="food-info">' +
+              '<div class="food-name">' + escapeHtml(item.name) + '</div>' +
+              '<div class="food-meta">' +
+                '<span class="food-price">' + formatMoney(item.price) + '</span>' +
+                '<span class="badge' + (isPizza ? ' badge-pizza' : '') + '">' + (isPizza ? '🍕 ' : '') + escapeHtml(item.category) + '</span>' +
+              '</div>' +
+            '</div>' +
+            rightCtrl +
+          '</div>';
+        }).join('');
+      }
+
+      function renderCartBar() {
+        const { totalQty, totalAmount } = getCartTotals();
+        const bar = document.getElementById('cart-floating-bar');
+        const main = document.getElementById('app-main');
+        const navBadge = document.getElementById('nav-cart-badge');
+        const countBadge = document.getElementById('order-cart-count-badge');
+
+        countBadge.textContent = totalQty + (totalQty === 1 ? ' item' : ' itens');
+
+        if (totalQty > 0) {
+          navBadge.textContent = totalQty;
+          navBadge.classList.add('visible');
+        } else {
+          navBadge.classList.remove('visible');
+        }
+
+        if (totalQty > 0 && ui.activeTab === 'pedido') {
+          bar.classList.add('visible');
+          main.classList.add('has-cart-bar');
+          const eff = getEffectivePreset();
+          const destLabel = hasPizzaInCart() && eff ? (' • 🍕 ' + eff.name) : (' • ' + ui.draft.payment);
+          document.getElementById('cart-bar-count').textContent = totalQty + (totalQty === 1 ? ' item' : ' itens') + destLabel;
+          document.getElementById('cart-bar-total').textContent = formatMoney(totalAmount);
+        } else {
+          bar.classList.remove('visible');
+          main.classList.remove('has-cart-bar');
+        }
+      }
+
+      function syncDraftInputs() {
+        document.getElementById('input-customer-name').value = ui.draft.customerName;
+        document.getElementById('input-customer-phone').value = ui.draft.customerPhone;
+        document.getElementById('input-copy-customer').checked = !!ui.draft.sendCopyToCustomer;
+        document.getElementById('input-reference-point').value = ui.draft.referencePoint;
+        document.getElementById('input-notes').value = ui.draft.notes;
+
+        document.querySelectorAll('#payment-selector .pay-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.getAttribute('data-pay') === ui.draft.payment);
+        });
+      }
+
+      // ----- ABA CARDÁPIO -----
+      function renderCardapioTab() {
+        const storeInput = document.getElementById('input-store-name');
+        const pixInput = document.getElementById('input-pix-key');
+        if (document.activeElement !== storeInput) storeInput.value = state.storeName || '';
+        if (document.activeElement !== pixInput) pixInput.value = state.pixKey || '';
+
+        const catStrip = document.getElementById('manage-cat-strip');
+        catStrip.innerHTML = CATEGORIES.map(cat => {
+          const active = ui.manageCatFilter === cat;
+          return '<button type="button" class="cat-chip' + (active ? ' active' : '') + '" onclick="setManageCatFilter(\'' + escapeHtml(cat) + '\')">' + escapeHtml(cat) + '</button>';
+        }).join('');
+
+        const listEl = document.getElementById('manage-menu-list');
+        const items = state.menu.filter(m => ui.manageCatFilter === 'Todos' || m.category === ui.manageCatFilter);
+
+        if (items.length === 0) {
+          listEl.innerHTML = '<div class="empty-state">Nenhum item nesta categoria. Toque em "+ Novo Item".</div>';
+          return;
+        }
+
+        listEl.innerHTML = items.map(item => {
+          return '<div class="food-card' + (item.soldOut ? ' sold-out' : '') + '" style="flex-direction:column; align-items:stretch; gap:8px;">' +
+            '<div style="display:flex; align-items:center; gap:10px;">' +
+              '<div class="food-svg-wrap">' + getFoodSvg(item.name, item.category) + '</div>' +
+              '<div class="food-info">' +
+                '<div class="food-name">' + escapeHtml(item.name) + '</div>' +
+                '<div class="food-meta">' +
+                  '<span class="food-price">' + formatMoney(item.price) + '</span>' +
+                  '<span class="badge">' + escapeHtml(item.category) + '</span>' +
+                  (item.soldOut ? '<span class="badge badge-soldout">Esgotado</span>' : '<span class="badge badge-success">Disponível</span>') +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
+              '<button type="button" class="btn btn-soft btn-sm" style="flex:1;" onclick="openMenuItemModal(\'' + escapeHtml(item.id) + '\')">✏️ Editar</button>' +
+              '<button type="button" class="btn ' + (item.soldOut ? 'btn-sand' : 'btn-ghost') + ' btn-sm" style="flex:1;" onclick="toggleSoldOut(\'' + escapeHtml(item.id) + '\')">' + (item.soldOut ? '✅ Reativar' : '⏸️ Esgotado') + '</button>' +
+              '<button type="button" class="btn btn-danger-soft btn-sm" onclick="confirmDeleteMenuItem(\'' + escapeHtml(item.id) + '\')">🗑️</button>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+      }
+
+      // ----- ABA CONTATOS -----
+      function renderContatosTab() {
+        const container = document.getElementById('presets-list');
+        if (!state.presets.length) {
+          container.innerHTML = '<div class="empty-state">Nenhuma pré-definição cadastrada.</div>';
+          return;
+        }
+
+        container.innerHTML = state.presets.map(p => {
+          const isFixed = p.id === state.selectedPresetId;
+          const contacts = p.contacts || [];
+          const cardCls = 'preset-card' + (isFixed ? ' is-fixed' : '') + (p.isPizzaDefault ? ' is-pizza' : '');
+
+          const contactsHtml = contacts.length === 0
+            ? '<div style="font-size:12.5px; color:var(--text-muted); padding:8px; background:var(--surface-alt); border-radius:8px; margin:8px 0;">Nenhum número adicionado ainda. Use os botões abaixo para adicionar ou importar da agenda.</div>'
+            : '<div class="contact-list">' + contacts.map(c => {
+                return '<div class="contact-item">' +
+                  '<div>' +
+                    '<div class="contact-name">' + escapeHtml(c.name || 'Sem nome') + '</div>' +
+                    '<div class="contact-phone">' + escapeHtml(formatPhoneDisplay(c.phone)) + '</div>' +
+                  '</div>' +
+                  '<button type="button" class="btn btn-danger-soft btn-sm" onclick="removeContactFromPreset(\'' + escapeHtml(p.id) + '\', \'' + escapeHtml(c.id) + '\')">✕</button>' +
+                '</div>';
+              }).join('') + '</div>';
+
+          return '<div class="' + cardCls + '">' +
+            '<div class="preset-head">' +
+              '<div>' +
+                '<div class="preset-title-row">' +
+                  '<span class="preset-name">' + escapeHtml(p.icon || '📌') + ' ' + escapeHtml(p.name) + '</span>' +
+                  (isFixed ? '<span class="badge badge-success">★ Destino Fixo</span>' : '') +
+                  (p.isPizzaDefault ? '<span class="badge badge-pizza">🍕 Auto Pizzas</span>' : '') +
+                '</div>' +
+              '</div>' +
+              '<div style="display:flex; gap:4px; flex-shrink:0;">' +
+                '<button type="button" class="btn btn-ghost btn-sm" onclick="openPresetModal(\'' + escapeHtml(p.id) + '\')" title="Editar grupo">✏️</button>' +
+                (state.presets.length > 1
+                  ? '<button type="button" class="btn btn-danger-soft btn-sm" onclick="confirmDeletePreset(\'' + escapeHtml(p.id) + '\')" title="Excluir grupo">🗑️</button>'
+                  : '') +
+              '</div>' +
+            '</div>' +
+            contactsHtml +
+            '<div class="preset-footer-actions">' +
+              (!isFixed
+                ? '<button type="button" class="btn btn-primary btn-sm" onclick="selectFixedPreset(\'' + escapeHtml(p.id) + '\')">📌 Fixar Padrão</button>'
+                : '') +
+              '<button type="button" class="btn btn-soft btn-sm" onclick="openAddContactModal(\'' + escapeHtml(p.id) + '\')">+ Número</button>' +
+              '<button type="button" class="btn btn-outline btn-sm" onclick="pickContactForPreset(\'' + escapeHtml(p.id) + '\')">📒 Agenda</button>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+      }
+
+      // ----- ABA FINANÇAS -----
+      function renderFinancasTab() {
+        const rep = computeFinanceReport();
+
+        // KPIs
+        const profitClass = rep.netProfit >= 0 ? 'positive' : 'negative';
+        document.getElementById('finance-kpis').innerHTML =
+          '<div class="kpi-card kpi-wide">' +
+            '<div class="kpi-label">Lucro Líquido do Expediente (' + escapeHtml(rep.dateLabel) + ')</div>' +
+            '<div class="kpi-val ' + profitClass + '">' + formatMoney(rep.netProfit) + '</div>' +
+          '</div>' +
+          '<div class="kpi-card">' +
+            '<div class="kpi-label">Faturamento Bruto</div>' +
+            '<div class="kpi-val">' + formatMoney(rep.grossRevenue) + '</div>' +
+          '</div>' +
+          '<div class="kpi-card">' +
+            '<div class="kpi-label">Pedidos</div>' +
+            '<div class="kpi-val">' + rep.orderCount + '</div>' +
+          '</div>' +
+          '<div class="kpi-card">' +
+            '<div class="kpi-label">Ticket Médio</div>' +
+            '<div class="kpi-val">' + formatMoney(rep.avgTicket) + '</div>' +
+          '</div>' +
+          '<div class="kpi-card">' +
+            '<div class="kpi-label">Despesas</div>' +
+            '<div class="kpi-val negative">' + formatMoney(rep.totalExpenses) + '</div>' +
+          '</div>';
+
+        // Pagamentos com barras proporcionais
+        const payColors = { 'Pix': '#0E7490', 'Dinheiro': '#059669', 'Cartão': '#F59E0B' };
+        const payIcons = { 'Pix': '🔑', 'Dinheiro': '💵', 'Cartão': '💳' };
+        const baseRev = rep.grossRevenue > 0 ? rep.grossRevenue : 1;
+
+        document.getElementById('finance-payments').innerHTML = rep.payments.map(p => {
+          const pct = rep.grossRevenue > 0 ? Math.round((p.amount / baseRev) * 100) : 0;
+          return '<div class="pay-bar-item">' +
+            '<div class="pay-bar-head">' +
+              '<span>' + (payIcons[p.label] || '') + ' ' + escapeHtml(p.label) + ' <span style="color:var(--text-muted); font-weight:600;">(' + p.count + ')</span></span>' +
+              '<span>' + formatMoney(p.amount) + ' <span style="color:var(--text-muted); font-weight:600;">(' + pct + '%)</span></span>' +
+            '</div>' +
+            '<div class="pay-bar-track">' +
+              '<div class="pay-bar-fill" style="width:' + pct + '%; background:' + (payColors[p.label] || '#0E7490') + ';"></div>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+
+        // Ranking
+        const rankEl = document.getElementById('finance-ranking');
+        if (rep.topItemsFull.length === 0) {
+          rankEl.innerHTML = '<div class="empty-state">Nenhuma venda registrada neste expediente ainda.</div>';
+        } else {
+          rankEl.innerHTML = rep.topItemsFull.slice(0, 10).map((it, idx) => {
+            return '<div class="rank-item">' +
+              '<div class="rank-pos' + (idx === 0 ? ' top1' : '') + '">#' + (idx + 1) + '</div>' +
+              '<div class="rank-svg">' + getFoodSvg(it.name, it.category) + '</div>' +
+              '<div style="flex:1; min-width:0;">' +
+                '<div style="font-weight:800; font-size:14px;">' + escapeHtml(it.name) + '</div>' +
+                '<div style="font-size:12.5px; color:var(--text-muted); font-weight:600;">' + it.qty + ' vendido' + (it.qty > 1 ? 's' : '') + '</div>' +
+              '</div>' +
+              '<div style="font-weight:900; color:var(--ocean-dark); font-size:14px;">' + formatMoney(it.total) + '</div>' +
+            '</div>';
+          }).join('');
+        }
+
+        // Despesas
+        const expEl = document.getElementById('finance-expenses-list');
+        if (!state.expenses.length) {
+          expEl.innerHTML = '<div class="empty-state" style="padding:10px;">Nenhuma despesa lançada hoje.</div>';
+        } else {
+          expEl.innerHTML = state.expenses.map(ex => {
+            return '<div class="contact-item" style="margin-bottom:6px;">' +
+              '<div>' +
+                '<div class="contact-name">' + escapeHtml(ex.desc) + '</div>' +
+                '<div class="contact-phone" style="color:var(--danger); font-weight:800;">− ' + formatMoney(ex.amount) + (ex.time ? (' • ' + escapeHtml(ex.time)) : '') + '</div>' +
+              '</div>' +
+              '<button type="button" class="btn btn-danger-soft btn-sm" onclick="deleteExpense(\'' + escapeHtml(ex.id) + '\')">🗑️</button>' +
+            '</div>';
+          }).join('');
+        }
+
+        // Lista de Pedidos do Expediente
+        document.getElementById('finance-orders-count').textContent = state.orders.length + (state.orders.length === 1 ? ' pedido' : ' pedidos');
+        const ordEl = document.getElementById('finance-orders-list');
+        if (!state.orders.length) {
+          ordEl.innerHTML = '<div class="empty-state">Os pedidos registrados na aba Pedido aparecerão aqui.</div>';
+        } else {
+          const reversed = state.orders.slice().reverse();
+          ordEl.innerHTML = reversed.map(ord => {
+            const itemsSummary = (ord.items || []).map(i => i.qty + 'x ' + i.name).join(', ');
+            return '<div class="order-history-card">' +
+              '<div class="order-history-head">' +
+                '<div style="font-weight:900; color:var(--ocean-dark);">Pedido #' + ord.number + ' • ' + escapeHtml(ord.customer || 'Cliente') + '</div>' +
+                '<div style="font-weight:900; color:var(--text);">' + formatMoney(ord.total) + '</div>' +
+              '</div>' +
+              '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:4px;">' +
+                '<span class="badge">' + escapeHtml(ord.time || '') + '</span>' +
+                '<span class="badge badge-sand">' + escapeHtml(ord.payment || 'Pix') + '</span>' +
+                (ord.routedToPizza ? '<span class="badge badge-pizza">🍕 Pizzaria</span>' : '') +
+              '</div>' +
+              '<div class="order-history-items">' + escapeHtml(itemsSummary) + '</div>' +
+              '<div style="display:flex; gap:6px;">' +
+                '<button type="button" class="btn btn-wa btn-sm" style="flex:1;" onclick="resendOrder(\'' + escapeHtml(ord.id) + '\')">📲 Reenviar WhatsApp</button>' +
+                '<button type="button" class="btn btn-danger-soft btn-sm" onclick="confirmDeleteOrder(\'' + escapeHtml(ord.id) + '\')">🗑️</button>' +
+              '</div>' +
+            '</div>';
+          }).join('');
+        }
+      }
+
+      function renderAll() {
+        renderHeader();
+        if (ui.activeTab === 'pedido') {
+          renderOrderPresetsAndPizza();
+          renderGpsCard();
+          renderOrderCategories();
+          renderOrderMenuList();
+        } else if (ui.activeTab === 'cardapio') {
+          renderCardapioTab();
+        } else if (ui.activeTab === 'contatos') {
+          renderContatosTab();
+        } else if (ui.activeTab === 'financas') {
+          renderFinancasTab();
+        }
+        renderCartBar();
+      }
+
+      // =========================================================================
+      // 9. AÇÕES DA ABA PEDIDO
+      // =========================================================================
+      window.switchTab = function (tab) {
+        ui.activeTab = tab;
+        document.querySelectorAll('.tab-view').forEach(sec => {
+          sec.classList.toggle('active', sec.id === 'view-' + tab);
+        });
+        document.querySelectorAll('.bottom-nav .nav-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.getAttribute('data-tab') === tab);
+        });
+        renderAll();
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      };
+
+      window.selectFixedPreset = function (presetId) {
+        if (!state.presets.some(p => p.id === presetId)) return;
+        state.selectedPresetId = presetId;
+        persist();
+        const preset = getSelectedPreset();
+        renderOrderPresetsAndPizza();
+        if (ui.activeTab === 'contatos') renderContatosTab();
+        renderCartBar();
+        Bridge.showToast('Destino fixo salvo: ' + (preset ? (preset.icon + ' ' + preset.name) : ''));
+      };
+
+      window.toggleGpsEnabled = function (enabled) {
+        state.gps.enabled = !!enabled;
+        persist();
+        if (enabled && state.gps.lat == null) {
+          requestGps();
+        } else {
+          renderGpsCard();
+        }
+      };
+
+      window.requestGps = function () {
+        ui.gpsStatus = 'loading';
+        ui.gpsError = '';
+        renderGpsCard();
+        Bridge.requestGpsLocation();
+      };
+
+      window.updateDraft = function (key, value) {
+        ui.draft[key] = value;
+      };
+
+      window.selectPayment = function (pay) {
+        ui.draft.payment = pay;
+        document.querySelectorAll('#payment-selector .pay-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.getAttribute('data-pay') === pay);
+        });
+        renderCartBar();
+      };
+
+      window.onOrderSearch = function (val) {
+        ui.orderSearch = val;
+        renderOrderMenuList();
+      };
+
+      window.setOrderCatFilter = function (cat) {
+        ui.orderCatFilter = cat;
+        renderOrderCategories();
+        renderOrderMenuList();
+      };
+
+      window.changeCartQty = function (itemId, delta) {
+        const cur = ui.cart[itemId] || 0;
+        const next = Math.max(0, cur + delta);
+        if (next === 0) {
+          delete ui.cart[itemId];
+        } else {
+          ui.cart[itemId] = next;
+        }
+        renderOrderMenuList();
+        renderOrderPresetsAndPizza();
+        renderCartBar();
+      };
+
+      window.clearCart = function () {
+        ui.cart = {};
+        renderOrderMenuList();
+        renderOrderPresetsAndPizza();
+        renderCartBar();
+        Bridge.showToast('Itens do carrinho limpos.');
+      };
+
+      window.pickContactForCustomer = function () {
+        ui.contactPickTarget = { type: 'customer' };
+        Bridge.pickPhoneContact();
+      };
+
+      window.submitOrder = function () {
+        const { entries, totalAmount } = getCartTotals();
+        if (entries.length === 0) {
+          Bridge.showToast('Adicione pelo menos 1 item ao pedido.');
+          return;
+        }
+
+        const isPizza = hasPizzaInCart();
+        const targetPreset = getEffectivePreset();
+        const gpsActive = !!(state.gps && state.gps.enabled && state.gps.lat != null && state.gps.lng != null);
+
+        const order = {
+          id: uid('ord'),
+          number: state.nextOrderNumber,
+          customer: (ui.draft.customerName || '').trim() || ('Cliente #' + state.nextOrderNumber),
+          customerPhone: (ui.draft.customerPhone || '').trim(),
+          sendCopyToCustomer: !!ui.draft.sendCopyToCustomer,
+          referencePoint: (ui.draft.referencePoint || '').trim(),
+          notes: (ui.draft.notes || '').trim(),
+          payment: ui.draft.payment || 'Pix',
+          items: entries,
+          total: totalAmount,
+          time: getTimeNow(),
+          dateLabel: getDateLabel(),
+          presetId: targetPreset ? targetPreset.id : '',
+          presetName: targetPreset ? (targetPreset.icon + ' ' + targetPreset.name) : '',
+          routedToPizza: isPizza,
+          gps: gpsActive ? {
+            lat: state.gps.lat,
+            lng: state.gps.lng,
+            accuracy: state.gps.accuracy
+          } : null
+        };
+
+        // Persiste pedido e avança numeração sequencial (NUNCA altera selectedPresetId!)
+        state.orders.push(order);
+        state.nextOrderNumber += 1;
+        persist();
+
+        // Monta destinatários para envio
+        const targets = buildSendTargetsForOrder(order, targetPreset);
+
+        // Limpa carrinho e campos do cliente (mantém destino fixo e GPS!)
+        ui.cart = {};
+        ui.draft = {
+          customerName: '',
+          customerPhone: '',
+          sendCopyToCustomer: false,
+          referencePoint: '',
+          notes: '',
+          payment: 'Pix'
+        };
+        syncDraftInputs();
+        renderAll();
+
+        dispatchOrderTargets(order, targets);
+      };
+
+      function buildSendTargetsForOrder(order, preset) {
+        const targets = [];
+        const mainMsg = buildOrderMessage(order, false);
+        const contacts = preset && Array.isArray(preset.contacts) ? preset.contacts : [];
+
+        if (contacts.length > 0) {
+          contacts.forEach(c => {
+            targets.push({
+              id: uid('tgt'),
+              name: c.name || 'Destinatário',
+              phone: c.phone || '',
+              role: (preset.icon || '📌') + ' ' + preset.name,
+              message: mainMsg,
+              sent: false
+            });
+          });
+        } else {
+          // Nenhum número cadastrado na pré-definição -> permite escolher no WhatsApp
+          targets.push({
+            id: uid('tgt'),
+            name: 'Escolher contato no WhatsApp',
+            phone: '',
+            role: preset ? ((preset.icon || '📌') + ' ' + preset.name + ' (sem número salvo)') : 'Destino',
+            message: mainMsg,
+            sent: false
+          });
+        }
+
+        if (order.sendCopyToCustomer && cleanPhoneForWhatsApp(order.customerPhone)) {
+          targets.push({
+            id: uid('tgt'),
+            name: order.customer || 'Cliente',
+            phone: order.customerPhone,
+            role: '👤 Cópia para o Cliente',
+            message: buildOrderMessage(order, true),
+            sent: false
+          });
+        }
+
+        return targets;
+      }
+
+      function dispatchOrderTargets(order, targets) {
+        // 1 único destinatário (sem cópia cliente) -> abre WhatsApp direto!
+        if (targets.length === 1 && !order.sendCopyToCustomer) {
+          Bridge.showToast('Pedido #' + order.number + ' registrado! Abrindo WhatsApp...');
+          Bridge.openWhatsApp(targets[0].phone, targets[0].message);
+          return;
+        }
+        // Múltiplos destinatários (ou com cópia pro cliente) -> abre Fila de Envio 1-toque
+        openSendQueueModal(order, targets);
+      }
+
+      // =========================================================================
+      // 10. MODAL: FILA DE ENVIO WHATSAPP EM 1 TOQUE
+      // =========================================================================
+      function openSendQueueModal(order, targets) {
+        ui.queueState = { order: order, targets: targets };
+        openModal('queue', '📲 Fila de Envio — Pedido #' + order.number, renderQueueModalHtml());
+      }
+
+      function renderQueueModalHtml() {
+        const q = ui.queueState;
+        if (!q) return '';
+        const sentCount = q.targets.filter(t => t.sent).length;
+        const total = q.targets.length;
+
+        let html = '<div style="margin-bottom:12px; padding:10px 12px; background:var(--ocean-light); border:1.5px solid var(--ocean-border); border-radius:10px;">' +
+          '<div style="font-weight:800; color:var(--ocean-dark);">Pedido #' + q.order.number + ' registrado com sucesso! (' + formatMoney(q.order.total) + ')</div>' +
+          '<div style="font-size:12.5px; color:var(--text-secondary); margin-top:2px;">Toque em cada botão abaixo para enviar no WhatsApp: <strong>' + sentCount + ' de ' + total + ' enviados</strong>.</div>' +
+        '</div>';
+
+        html += q.targets.map((t, idx) => {
+          return '<div class="queue-item' + (t.sent ? ' sent' : '') + '">' +
+            '<div style="min-width:0; flex:1;">' +
+              '<div style="font-size:11.5px; font-weight:800; color:var(--ocean-dark);">' + escapeHtml(t.role) + '</div>' +
+              '<div style="font-size:15px; font-weight:800; color:var(--text);">' + escapeHtml(t.name) + '</div>' +
+              (t.phone ? '<div style="font-size:12.5px; color:var(--text-muted); font-weight:600;">' + escapeHtml(formatPhoneDisplay(t.phone)) + '</div>' : '') +
+            '</div>' +
+            '<button type="button" class="btn ' + (t.sent ? 'btn-soft' : 'btn-wa') + ' btn-sm" style="flex-shrink:0;" onclick="sendQueueItem(' + idx + ')">' +
+              (t.sent ? 'Enviado ✓' : 'Enviar no WhatsApp') +
+            '</button>' +
+          '</div>';
+        }).join('');
+
+        html += '<div style="display:flex; gap:8px; margin-top:12px;">' +
+          '<button type="button" class="btn btn-outline" style="flex:1;" onclick="copyQueueOrderMessage()">📋 Copiar Texto</button>' +
+          '<button type="button" class="btn btn-primary" style="flex:1;" onclick="closeModal()">Concluir</button>' +
+        '</div>';
+
+        return html;
+      }
+
+      window.sendQueueItem = function (idx) {
+        if (!ui.queueState || !ui.queueState.targets[idx]) return;
+        const t = ui.queueState.targets[idx];
+        t.sent = true;
+        document.getElementById('modal-body').innerHTML = renderQueueModalHtml();
+        Bridge.openWhatsApp(t.phone, t.message);
+      };
+
+      window.copyQueueOrderMessage = function () {
+        if (!ui.queueState) return;
+        Bridge.copyToClipboard(buildOrderMessage(ui.queueState.order, false), 'Texto do pedido copiado!');
+      };
+
+      // =========================================================================
+      // 11. AÇÕES DA ABA CARDÁPIO + PIX
+      // =========================================================================
+      window.updateStoreField = function (field, val) {
+        state[field] = val;
+        persist();
+        if (field === 'storeName') renderHeader();
+      };
+
+      window.setManageCatFilter = function (cat) {
+        ui.manageCatFilter = cat;
+        renderCardapioTab();
+      };
+
+      window.sendMenuAndPixWhatsApp = function () {
+        const msg = buildMenuAndPixMessage();
+        Bridge.openWhatsApp('', msg);
+      };
+
+      window.copyMenuAndPix = function () {
+        const msg = buildMenuAndPixMessage();
+        Bridge.copyToClipboard(msg, 'Cardápio + Pix copiados!');
+      };
+
+      window.openMenuItemModal = function (itemId) {
+        const existing = itemId ? state.menu.find(m => m.id === itemId) : null;
+        const nameVal = existing ? existing.name : '';
+        const catVal = existing ? existing.category : 'Porções';
+        const priceVal = existing ? Number(existing.price).toFixed(2).replace('.', ',') : '';
+
+        const catOptions = ITEM_CATEGORIES.map(c =>
+          '<option value="' + escapeHtml(c) + '"' + (c === catVal ? ' selected' : '') + '>' + escapeHtml(c) + '</option>'
+        ).join('');
+
+        const bodyHtml =
+          '<div class="svg-preview-box">' +
+            '<div class="svg-preview-art" id="item-svg-preview">' + getFoodSvg(nameVal, catVal) + '</div>' +
+            '<div>' +
+              '<div style="font-size:12px; font-weight:800; color:var(--ocean-dark); text-transform:uppercase;">Ilustração 2D Automática</div>' +
+              '<div style="font-size:15px; font-weight:900; color:var(--text);" id="item-svg-label">' + escapeHtml(getFoodArtLabel(nameVal, catVal)) + '</div>' +
+              '<div style="font-size:12px; color:var(--text-muted);">Muda automaticamente conforme o nome digitado</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="field">' +
+            '<label class="field-label" for="modal-item-name">Nome do alimento / bebida</label>' +
+            '<input type="text" id="modal-item-name" class="input" value="' + escapeHtml(nameVal) + '" placeholder="Ex.: Camarão Empanado, Pizza Frango..." oninput="updateItemArtPreview()">' +
+          '</div>' +
+          '<div class="grid-2">' +
+            '<div class="field">' +
+              '<label class="field-label" for="modal-item-cat">Categoria</label>' +
+              '<select id="modal-item-cat" class="select" onchange="updateItemArtPreview()">' + catOptions + '</select>' +
+            '</div>' +
+            '<div class="field">' +
+              '<label class="field-label" for="modal-item-price">Preço (R$)</label>' +
+              '<input type="text" inputmode="decimal" id="modal-item-price" class="input" value="' + escapeHtml(priceVal) + '" placeholder="Ex.: 35,00">' +
+            '</div>' +
+          '</div>' +
+          '<div style="display:flex; gap:8px; margin-top:14px;">' +
+            '<button type="button" class="btn btn-ghost" style="flex:1;" onclick="closeModal()">Cancelar</button>' +
+            '<button type="button" class="btn btn-primary" style="flex:1;" onclick="saveMenuItem(\'' + escapeHtml(itemId || '') + '\')">Salvar Item</button>' +
+          '</div>';
+
+        openModal('menuItem', existing ? '✏️ Editar Item do Cardápio' : '🍽️ Novo Item no Cardápio', bodyHtml);
+        setTimeout(() => {
+          const inp = document.getElementById('modal-item-name');
+          if (inp) inp.focus();
+        }, 80);
+      };
+
+      window.updateItemArtPreview = function () {
+        const nameEl = document.getElementById('modal-item-name');
+        const catEl = document.getElementById('modal-item-cat');
+        const artEl = document.getElementById('item-svg-preview');
+        const lblEl = document.getElementById('item-svg-label');
+        if (!nameEl || !catEl || !artEl || !lblEl) return;
+        artEl.innerHTML = getFoodSvg(nameEl.value, catEl.value);
+        lblEl.textContent = getFoodArtLabel(nameEl.value, catEl.value);
+      };
+
+      window.saveMenuItem = function (itemId) {
+        const name = (document.getElementById('modal-item-name').value || '').trim();
+        const category = document.getElementById('modal-item-cat').value || 'Porções';
+        const price = parseMoney(document.getElementById('modal-item-price').value);
+
+        if (!name) {
+          Bridge.showToast('Informe o nome do item.');
+          return;
+        }
+        if (price <= 0) {
+          Bridge.showToast('Informe um preço válido maior que zero.');
+          return;
+        }
+
+        if (itemId) {
+          const idx = state.menu.findIndex(m => m.id === itemId);
+          if (idx !== -1) {
+            state.menu[idx].name = name;
+            state.menu[idx].category = category;
+            state.menu[idx].price = price;
+          }
+          Bridge.showToast('Item atualizado!');
+        } else {
+          state.menu.push({
+            id: uid('m'),
+            name: name,
+            category: category,
+            price: price,
+            soldOut: false
+          });
+          Bridge.showToast('Novo item adicionado ao cardápio!');
+        }
+
+        persist();
+        closeModal();
+        renderAll();
+      };
+
+      window.toggleSoldOut = function (itemId) {
+        const item = state.menu.find(m => m.id === itemId);
+        if (!item) return;
+        item.soldOut = !item.soldOut;
+        if (item.soldOut && ui.cart[itemId]) {
+          delete ui.cart[itemId];
+        }
+        persist();
+        renderAll();
+        Bridge.showToast(item.soldOut ? (item.name + ' marcado como Esgotado.') : (item.name + ' disponível novamente!'));
+      };
+
+      window.confirmDeleteMenuItem = function (itemId) {
+        const item = state.menu.find(m => m.id === itemId);
+        if (!item) return;
+        openConfirmModal(
+          'Excluir Item',
+          'Deseja excluir <strong>' + escapeHtml(item.name) + '</strong> do cardápio?',
+          'Excluir',
+          () => {
+            state.menu = state.menu.filter(m => m.id !== itemId);
+            delete ui.cart[itemId];
+            persist();
+            renderAll();
+            Bridge.showToast('Item removido do cardápio.');
+          }
+        );
+      };
+
+      // =========================================================================
+      // 12. AÇÕES DA ABA CONTATOS & PRÉ-DEFINIÇÕES
+      // =========================================================================
+      window.openPresetModal = function (presetId) {
+        const existing = presetId ? state.presets.find(p => p.id === presetId) : null;
+        const icons = ['🍳', '🍕', '🛵', '🏖️', '🍹', '🔥', '📢', '⭐'];
+        const curIcon = existing ? (existing.icon || '📌') : '📌';
+        const curName = existing ? existing.name : '';
+        const curPizza = existing ? !!existing.isPizzaDefault : false;
+
+        const iconButtons = icons.map(ic =>
+          '<button type="button" class="btn btn-ghost btn-sm" style="font-size:18px; min-width:42px;" onclick="document.getElementById(\'modal-preset-icon\').value=\'' + ic + '\'">' + ic + '</button>'
+        ).join('');
+
+        const bodyHtml =
+          '<div class="field">' +
+            '<label class="field-label" for="modal-preset-name">Nome da pré-definição</label>' +
+            '<input type="text" id="modal-preset-name" class="input" value="' + escapeHtml(curName) + '" placeholder="Ex.: Bar da Praia, Cozinha 2...">' +
+          '</div>' +
+          '<div class="field">' +
+            '<label class="field-label" for="modal-preset-icon">Ícone (emoji)</label>' +
+            '<input type="text" id="modal-preset-icon" class="input" value="' + escapeHtml(curIcon) + '" maxlength="4" style="max-width:90px; text-align:center; font-size:20px;">' +
+            '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">' + iconButtons + '</div>' +
+          '</div>' +
+          '<div class="switch-row" style="margin-top:6px;">' +
+            '<div>' +
+              '<span class="switch-label">🍕 Pré-definição automática de Pizzas</span>' +
+              '<span class="switch-sub">Pedidos com pizza vão automaticamente para este grupo</span>' +
+            '</div>' +
+            '<label class="switch">' +
+              '<input type="checkbox" id="modal-preset-pizza"' + (curPizza ? ' checked' : '') + '>' +
+              '<span class="slider"></span>' +
+            '</label>' +
+          '</div>' +
+          '<div style="display:flex; gap:8px; margin-top:14px;">' +
+            '<button type="button" class="btn btn-ghost" style="flex:1;" onclick="closeModal()">Cancelar</button>' +
+            '<button type="button" class="btn btn-primary" style="flex:1;" onclick="savePreset(\'' + escapeHtml(presetId || '') + '\')">Salvar</button>' +
+          '</div>';
+
+        openModal('preset', existing ? '✏️ Editar Pré-definição' : '➕ Nova Pré-definição', bodyHtml);
+      };
+
+      window.savePreset = function (presetId) {
+        const name = (document.getElementById('modal-preset-name').value || '').trim();
+        const icon = (document.getElementById('modal-preset-icon').value || '📌').trim();
+        const isPizza = !!document.getElementById('modal-preset-pizza').checked;
+
+        if (!name) {
+          Bridge.showToast('Informe o nome da pré-definição.');
+          return;
+        }
+
+        if (isPizza) {
+          state.presets.forEach(p => { p.isPizzaDefault = false; });
+        }
+
+        if (presetId) {
+          const idx = state.presets.findIndex(p => p.id === presetId);
+          if (idx !== -1) {
+            state.presets[idx].name = name;
+            state.presets[idx].icon = icon;
+            state.presets[idx].isPizzaDefault = isPizza;
+          }
+          Bridge.showToast('Pré-definição atualizada!');
+        } else {
+          state.presets.push({
+            id: uid('preset'),
+            name: name,
+            icon: icon,
+            isPizzaDefault: isPizza,
+            contacts: []
+          });
+          Bridge.showToast('Pré-definição criada!');
+        }
+
+        persist();
+        closeModal();
+        renderAll();
+      };
+
+      window.confirmDeletePreset = function (presetId) {
+        if (state.presets.length <= 1) {
+          Bridge.showToast('Mantenha pelo menos uma pré-definição.');
+          return;
+        }
+        const preset = state.presets.find(p => p.id === presetId);
+        if (!preset) return;
+        openConfirmModal(
+          'Excluir Pré-definição',
+          'Deseja excluir <strong>' + escapeHtml(preset.icon + ' ' + preset.name) + '</strong> e seus números vinculados?',
+          'Excluir',
+          () => {
+            state.presets = state.presets.filter(p => p.id !== presetId);
+            if (state.selectedPresetId === presetId && state.presets.length) {
+              state.selectedPresetId = state.presets[0].id;
+            }
+            persist();
+            renderAll();
+            Bridge.showToast('Pré-definição excluída.');
+          }
+        );
+      };
+
+      window.openAddContactModal = function (presetId) {
+        const preset = state.presets.find(p => p.id === presetId);
+        if (!preset) return;
+
+        const bodyHtml =
+          '<div style="font-size:13px; color:var(--text-secondary); margin-bottom:10px;">Adicionando número em <strong>' + escapeHtml(preset.icon + ' ' + preset.name) + '</strong></div>' +
+          '<div class="field">' +
+            '<label class="field-label" for="modal-contact-name">Nome do contato</label>' +
+            '<input type="text" id="modal-contact-name" class="input" placeholder="Ex.: Cozinha Principal, João Entregador">' +
+          '</div>' +
+          '<div class="field">' +
+            '<label class="field-label" for="modal-contact-phone">WhatsApp (com DDD)</label>' +
+            '<input type="tel" id="modal-contact-phone" class="input" placeholder="(00) 99999-9999">' +
+          '</div>' +
+          '<button type="button" class="btn btn-outline btn-block" style="margin-bottom:10px;" onclick="pickContactForPreset(\'' + escapeHtml(presetId) + '\')">📒 Importar direto da Agenda do Celular</button>' +
+          '<div style="display:flex; gap:8px;">' +
+            '<button type="button" class="btn btn-ghost" style="flex:1;" onclick="closeModal()">Cancelar</button>' +
+            '<button type="button" class="btn btn-primary" style="flex:1;" onclick="saveContactToPreset(\'' + escapeHtml(presetId) + '\')">Adicionar</button>' +
+          '</div>';
+
+        openModal('addContact', '📞 Adicionar Contato', bodyHtml);
+      };
+
+      window.saveContactToPreset = function (presetId) {
+        const preset = state.presets.find(p => p.id === presetId);
+        if (!preset) return;
+        const name = (document.getElementById('modal-contact-name').value || '').trim();
+        const phone = (document.getElementById('modal-contact-phone').value || '').trim();
+
+        if (!cleanPhoneForWhatsApp(phone)) {
+          Bridge.showToast('Digite um número de WhatsApp válido com DDD.');
+          return;
+        }
+
+        preset.contacts = preset.contacts || [];
+        preset.contacts.push({
+          id: uid('ct'),
+          name: name || formatPhoneDisplay(phone),
+          phone: phone
+        });
+        persist();
+        closeModal();
+        renderAll();
+        Bridge.showToast('Contato salvo em ' + preset.name + '!');
+      };
+
+      window.pickContactForPreset = function (presetId) {
+        ui.contactPickTarget = { type: 'preset', presetId: presetId };
+        Bridge.pickPhoneContact();
+      };
+
+      window.removeContactFromPreset = function (presetId, contactId) {
+        const preset = state.presets.find(p => p.id === presetId);
+        if (!preset) return;
+        preset.contacts = (preset.contacts || []).filter(c => c.id !== contactId);
+        persist();
+        renderAll();
+        Bridge.showToast('Contato removido.');
+      };
+
+      // =========================================================================
+      // 13. AÇÕES DA ABA FINANÇAS & FECHAMENTO DE EXPEDIENTE
+      // =========================================================================
+      window.addExpense = function () {
+        const descEl = document.getElementById('input-expense-desc');
+        const amtEl = document.getElementById('input-expense-amount');
+        const desc = (descEl.value || '').trim();
+        const amount = parseMoney(amtEl.value);
+
+        if (!desc) {
+          Bridge.showToast('Informe a descrição da despesa.');
+          return;
+        }
+        if (amount <= 0) {
+          Bridge.showToast('Informe um valor válido.');
+          return;
+        }
+
+        state.expenses.push({
+          id: uid('exp'),
+          desc: desc,
+          amount: amount,
+          time: getTimeNow()
+        });
+        persist();
+        descEl.value = '';
+        amtEl.value = '';
+        renderAll();
+        Bridge.showToast('Despesa registrada!');
+      };
+
+      window.deleteExpense = function (expId) {
+        state.expenses = state.expenses.filter(e => e.id !== expId);
+        persist();
+        renderAll();
+        Bridge.showToast('Despesa removida.');
+      };
+
+      window.resendOrder = function (orderId) {
+        const order = state.orders.find(o => o.id === orderId);
+        if (!order) return;
+        const preset = state.presets.find(p => p.id === order.presetId) || (order.routedToPizza ? getPizzaPreset() : getSelectedPreset());
+        const targets = buildSendTargetsForOrder(order, preset);
+        openSendQueueModal(order, targets);
+      };
+
+      window.confirmDeleteOrder = function (orderId) {
+        const order = state.orders.find(o => o.id === orderId);
+        if (!order) return;
+        openConfirmModal(
+          'Remover Pedido',
+          'Deseja remover o <strong>Pedido #' + order.number + '</strong> (' + formatMoney(order.total) + ') do caixa do expediente?',
+          'Remover',
+          () => {
+            state.orders = state.orders.filter(o => o.id !== orderId);
+            persist();
+            renderAll();
+            Bridge.showToast('Pedido removido do expediente.');
+          }
+        );
+      };
+
+      window.openClosingModal = function () {
+        ui.closingTab = 'extrato';
+        ui.pdfBusy = false;
+        ui.pdfFeedback = null;
+        openModal('closing', '📊 Fechamento de Expediente', renderClosingModalHtml());
+      };
+
+      window.setClosingTab = function (tab) {
+        ui.closingTab = tab;
+        document.getElementById('modal-body').innerHTML = renderClosingModalHtml();
+      };
+
+      function renderClosingModalHtml() {
+        const rep = computeFinanceReport();
+        const closingText = buildClosingText(rep);
+
+        let html = '<div class="seg-tabs no-print">' +
+          '<button type="button" class="seg-btn' + (ui.closingTab === 'extrato' ? ' active' : '') + '" onclick="setClosingTab(\'extrato\')">🧾 Extrato</button>' +
+          '<button type="button" class="seg-btn' + (ui.closingTab === 'texto' ? ' active' : '') + '" onclick="setClosingTab(\'texto\')">📝 Texto</button>' +
+          '<button type="button" class="seg-btn' + (ui.closingTab === 'pdf' ? ' active' : '') + '" onclick="setClosingTab(\'pdf\')">📄 PDF A4</button>' +
+        '</div>';
+
+        if (ui.closingTab === 'extrato') {
+          html += '<div class="receipt-paper">' +
+            '<div style="text-align:center; margin-bottom:8px;">' +
+              '<div style="font-size:16px; font-weight:900; color:var(--ocean-dark);">' + escapeHtml(rep.storeName) + '</div>' +
+              '<div style="font-size:12px; color:var(--text-muted); font-weight:700;">FECHAMENTO DE EXPEDIENTE • ' + escapeHtml(rep.dateLabel) + '</div>' +
+            '</div>' +
+            '<div class="receipt-divider"></div>' +
+            '<div class="receipt-line"><span>Faturamento Bruto</span><strong>' + formatMoney(rep.grossRevenue) + '</strong></div>' +
+            '<div class="receipt-line"><span>Total de Pedidos</span><strong>' + rep.orderCount + '</strong></div>' +
+            '<div class="receipt-line"><span>Ticket Médio</span><strong>' + formatMoney(rep.avgTicket) + '</strong></div>' +
+            '<div class="receipt-line"><span>Total de Despesas</span><strong style="color:var(--danger);">− ' + formatMoney(rep.totalExpenses) + '</strong></div>' +
+            '<div class="receipt-divider"></div>' +
+            '<div class="receipt-line" style="font-size:16px;"><strong>LUCRO LÍQUIDO</strong><strong style="color:' + (rep.netProfit >= 0 ? 'var(--success-dark)' : 'var(--danger)') + ';">' + formatMoney(rep.netProfit) + '</strong></div>' +
+            '<div class="receipt-divider"></div>' +
+            '<div style="font-weight:800; font-size:12px; color:var(--ocean-dark); margin-bottom:4px;">PAGAMENTOS</div>' +
+            rep.payments.map(p =>
+              '<div class="receipt-line"><span>' + escapeHtml(p.label) + ' (' + p.count + ')</span><strong>' + formatMoney(p.amount) + '</strong></div>'
+            ).join('') +
+            (rep.topItems.length
+              ? '<div class="receipt-divider"></div><div style="font-weight:800; font-size:12px; color:var(--ocean-dark); margin-bottom:4px;">ITENS MAIS VENDIDOS</div>' +
+                rep.topItems.slice(0, 10).map((it, i) =>
+                  '<div class="receipt-line"><span>' + (i + 1) + '. ' + escapeHtml(it.name) + ' (' + it.qty + 'x)</span><strong>' + formatMoney(it.total) + '</strong></div>'
+                ).join('')
+              : '') +
+            (rep.expenses.length
+              ? '<div class="receipt-divider"></div><div style="font-weight:800; font-size:12px; color:var(--danger); margin-bottom:4px;">DESPESAS</div>' +
+                rep.expenses.map(ex =>
+                  '<div class="receipt-line"><span>' + escapeHtml(ex.desc) + '</span><strong style="color:var(--danger);">− ' + formatMoney(ex.amount) + '</strong></div>'
+                ).join('')
+              : '') +
+            (rep.orders.length
+              ? '<div class="receipt-divider"></div><div style="font-weight:800; font-size:12px; color:var(--ocean-dark); margin-bottom:4px;">PEDIDOS (' + rep.orders.length + ')</div>' +
+                rep.orders.map(o =>
+                  '<div class="receipt-line"><span>#' + o.number + ' ' + escapeHtml(o.customer) + ' (' + escapeHtml(o.time) + ' • ' + escapeHtml(o.payment) + ')</span><strong>' + formatMoney(o.total) + '</strong></div>'
+                ).join('')
+              : '') +
+          '</div>';
+        } else if (ui.closingTab === 'texto') {
+          html += '<textarea class="text-preview" readonly>' + escapeHtml(closingText) + '</textarea>' +
+            '<div class="grid-2" style="margin-top:10px;">' +
+              '<button type="button" class="btn btn-outline" onclick="copyClosingText()">📋 Copiar Resumo</button>' +
+              '<button type="button" class="btn btn-wa" onclick="sendClosingWhatsApp()">📲 Enviar WhatsApp</button>' +
+            '</div>';
+        } else {
+          html += '<div style="text-align:center; padding:14px 8px;">' +
+            '<div style="font-size:44px; margin-bottom:6px;">📄</div>' +
+            '<div style="font-size:16px; font-weight:900; color:var(--ocean-dark);">Relatório Completo em PDF A4</div>' +
+            '<p style="font-size:13px; color:var(--text-secondary); margin:6px 0 14px;">Gera um documento PDF real com faturamento, formas de pagamento, ranking de itens, despesas e todos os pedidos do expediente para salvar ou enviar no WhatsApp.</p>' +
+            '<button type="button" class="btn btn-primary btn-block" ' + (ui.pdfBusy ? 'disabled' : '') + ' onclick="generateClosingPdf()">' +
+              (ui.pdfBusy ? '⏳ Gerando PDF A4...' : '📄 Gerar e Compartilhar PDF Real') +
+            '</button>' +
+            (ui.pdfFeedback
+              ? '<div style="margin-top:10px; padding:10px; border-radius:8px; font-size:13px; font-weight:700; ' +
+                (ui.pdfFeedback.ok ? 'background:var(--success-bg); color:var(--success-dark); border:1px solid var(--success-border);' : 'background:var(--danger-bg); color:var(--danger); border:1px solid var(--danger-border);') + '">' +
+                escapeHtml(ui.pdfFeedback.msg) + '</div>'
+              : '') +
+          '</div>';
+        }
+
+        html += '<div class="divider no-print" style="margin:14px 0;"></div>' +
+          '<button type="button" class="btn btn-danger-soft btn-block no-print" onclick="confirmNewShift()">🔄 Iniciar Novo Expediente (Zerar Caixa do Dia)</button>';
+
+        return html;
+      }
+
+      window.copyClosingText = function () {
+        const text = buildClosingText(computeFinanceReport());
+        Bridge.copyToClipboard(text, 'Resumo do fechamento copiado!');
+      };
+
+      window.sendClosingWhatsApp = function () {
+        const text = buildClosingText(computeFinanceReport());
+        Bridge.openWhatsApp('', text);
+      };
+
+      window.generateClosingPdf = function () {
+        const rep = computeFinanceReport();
+        const payload = buildPdfPayload(rep);
+        const filename = 'Fechamento_Praia_Pedidos_' + getDateFileStamp() + '.pdf';
+        ui.pdfBusy = true;
+        ui.pdfFeedback = null;
+        if (ui.activeModal === 'closing') {
+          document.getElementById('modal-body').innerHTML = renderClosingModalHtml();
+        }
+        Bridge.generateAndSharePdf(filename, payload);
+      };
+
+      window.confirmNewShift = function () {
+        openConfirmModal(
+          'Iniciar Novo Expediente',
+          'Isso vai <strong>zerar os pedidos e despesas de hoje</strong> e reiniciar a numeração em <strong>Pedido #1</strong>.<br><br>✅ Seu cardápio, chave Pix, GPS fixo e contatos fixos serão mantidos intactos!',
+          'Confirmar Novo Expediente',
+          () => {
+            state.orders = [];
+            state.expenses = [];
+            state.nextOrderNumber = 1;
+            persist();
+            renderAll();
+            Bridge.showToast('Novo expediente iniciado! Caixa zerado.');
+          }
+        );
+      };
+
+      // =========================================================================
+      // 14. SISTEMA DE MODAIS & CONFIRMAÇÃO
+      // =========================================================================
+      function openModal(type, title, bodyHtml) {
+        ui.activeModal = type;
+        document.getElementById('modal-title').textContent = title;
+        document.getElementById('modal-body').innerHTML = bodyHtml;
+        document.getElementById('modal-backdrop').classList.add('open');
+      }
+
+      window.closeModal = function () {
+        ui.activeModal = null;
+        ui.pendingConfirm = null;
+        document.getElementById('modal-backdrop').classList.remove('open');
+      };
+
+      window.onModalBackdropClick = function (e) {
+        if (e.target && e.target.id === 'modal-backdrop') {
+          closeModal();
+        }
+      };
+
+      function openConfirmModal(title, messageHtml, confirmLabel, onConfirm) {
+        ui.pendingConfirm = onConfirm;
+        const bodyHtml =
+          '<p style="font-size:14.5px; color:var(--text-secondary); line-height:1.5; margin-bottom:16px;">' + messageHtml + '</p>' +
+          '<div style="display:flex; gap:8px;">' +
+            '<button type="button" class="btn btn-ghost" style="flex:1;" onclick="closeModal()">Cancelar</button>' +
+            '<button type="button" class="btn btn-danger" style="flex:1;" onclick="executePendingConfirm()">' + escapeHtml(confirmLabel || 'Confirmar') + '</button>' +
+          '</div>';
+        openModal('confirm', title, bodyHtml);
+      }
+
+      window.executePendingConfirm = function () {
+        const fn = ui.pendingConfirm;
+        closeModal();
+        if (typeof fn === 'function') fn();
+      };
+
+      // =========================================================================
+      // 15. CALLBACKS GLOBAIS CHAMADOS PELO ANDROID NATIVO
+      // =========================================================================
+      window.onNativeGpsResult = function (lat, lng, accuracy, provider) {
+        const numLat = Number(lat);
+        const numLng = Number(lng);
+        if (!isFinite(numLat) || !isFinite(numLng)) {
+          window.onNativeGpsError('Coordenadas inválidas recebidas.');
+          return;
+        }
+        state.gps.lat = numLat;
+        state.gps.lng = numLng;
+        state.gps.accuracy = isFinite(Number(accuracy)) ? Number(accuracy) : null;
+        state.gps.provider = String(provider || 'GPS');
+        state.gps.updatedAt = getTimeNow();
+        state.gps.enabled = true;
+        persist();
+
+        ui.gpsStatus = 'locked';
+        ui.gpsError = '';
+        renderGpsCard();
+        Bridge.showToast('Localização travada (±' + Math.round(state.gps.accuracy || 0) + 'm)!');
+      };
+
+      window.onNativeGpsError = function (msg) {
+        ui.gpsStatus = 'error';
+        ui.gpsError = String(msg || 'Não foi possível obter o GPS.');
+        renderGpsCard();
+        Bridge.showToast(ui.gpsError);
+      };
+
+      window.onNativeContactPicked = function (name, phone) {
+        const cleanName = String(name || '').trim();
+        const cleanPhone = String(phone || '').trim();
+        const target = ui.contactPickTarget;
+        ui.contactPickTarget = null;
+
+        if (!cleanPhone) {
+          Bridge.showToast('Nenhum número encontrado no contato selecionado.');
+          return;
+        }
+
+        if (target && target.type === 'customer') {
+          ui.draft.customerPhone = cleanPhone;
+          if (!ui.draft.customerName && cleanName) {
+            ui.draft.customerName = cleanName;
+          }
+          syncDraftInputs();
+          Bridge.showToast('Contato preenchido: ' + (cleanName || formatPhoneDisplay(cleanPhone)));
+          return;
+        }
+
+        if (target && target.type === 'preset') {
+          const preset = state.presets.find(p => p.id === target.presetId);
+          if (preset) {
+            preset.contacts = preset.contacts || [];
+            preset.contacts.push({
+              id: uid('ct'),
+              name: cleanName || formatPhoneDisplay(cleanPhone),
+              phone: cleanPhone
+            });
+            persist();
+            if (ui.activeModal === 'addContact') closeModal();
+            renderAll();
+            Bridge.showToast((cleanName || 'Contato') + ' importado para ' + preset.name + '!');
+            return;
+          }
+        }
+
+        Bridge.showToast('Contato selecionado: ' + (cleanName || cleanPhone));
+      };
+
+      window.onNativePdfResult = function (ok, msg) {
+        ui.pdfBusy = false;
+        ui.pdfFeedback = {
+          ok: !!ok,
+          msg: String(msg || (ok ? 'PDF gerado com sucesso!' : 'Erro ao gerar PDF.'))
+        };
+        if (ui.activeModal === 'closing') {
+          document.getElementById('modal-body').innerHTML = renderClosingModalHtml();
+        }
+        Bridge.showToast(ui.pdfFeedback.msg);
+      };
+
+      window.onAndroidBack = function () {
+        if (ui.activeModal) {
+          closeModal();
+          return true;
+        }
+        return false;
+      };
+
+      // =========================================================================
+      // 16. INICIALIZAÇÃO
+      // =========================================================================
+      syncDraftInputs();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
