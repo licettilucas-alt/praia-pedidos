@@ -1,6 +1,6 @@
 {
-  "versionCode": 3,
-  "versionName": "1.2.0",
+  "versionCode": 4,
+  "versionName": "1.2.1",
   "apkUrl": "https://raw.githubusercontent.com/licettilucas-alt/praia-pedidos/main/dist/praia-pedidos-latest.apk",
-  "notes": "Parceiro IA por Voz (ouve e fala em pt-BR, comandos offline + modo Gemini IA), GPS 2m-5m, Cardapio Oficial 28 itens, 10% Garcom e Finalizar Dia"
+  "notes": "Pagamento separado em Debito e Credito + Copia automatica do pedido para Lucas + Parceiro IA por voz"
 }
