@@ -1738,8 +1738,416 @@
       margin: 10px 0;
     }
 
+    /* ===== PARCEIRO IA POR VOZ (v1.2.0) ===== */
+    .ai-fab {
+      position: fixed;
+      right: 14px;
+      bottom: calc(var(--nav-height) + 14px);
+      z-index: 120;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 52px;
+      padding: 0 16px 0 13px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #0E7490 0%, #2563EB 55%, #7C3AED 100%);
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 0.01em;
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 8px 22px rgba(37, 99, 235, 0.38), 0 2px 6px rgba(15, 23, 42, 0.22);
+      transition: bottom 0.2s ease, transform 0.12s ease, box-shadow 0.2s ease;
+    }
+
+    .ai-fab:active {
+      transform: scale(0.95);
+    }
+
+    .ai-fab.above-cart {
+      bottom: calc(var(--nav-height) + 88px);
+    }
+
+    .ai-fab.is-listening {
+      background: linear-gradient(135deg, #DC2626 0%, #EA580C 100%);
+      animation: aiPulseRing 1.2s infinite;
+    }
+
+    .ai-fab-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #4ADE80;
+      box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.35);
+      flex-shrink: 0;
+    }
+
+    .ai-fab.is-listening .ai-fab-dot {
+      background: #FEF08A;
+      animation: pulse 0.8s infinite;
+    }
+
+    @keyframes aiPulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.55), 0 8px 22px rgba(220, 38, 38, 0.35); }
+      70% { box-shadow: 0 0 0 14px rgba(220, 38, 38, 0), 0 8px 22px rgba(220, 38, 38, 0.35); }
+      100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0), 0 8px 22px rgba(220, 38, 38, 0.35); }
+    }
+
+    .ai-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      z-index: 260;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .ai-modal-backdrop.open {
+      display: flex;
+    }
+
+    .ai-sheet {
+      background: #F8FAFC;
+      width: 100%;
+      max-width: 680px;
+      height: 88vh;
+      max-height: 92vh;
+      border-radius: 22px 22px 0 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+      animation: slideUp 0.18s ease-out;
+    }
+
+    .ai-header {
+      background: linear-gradient(135deg, #0C4A6E 0%, #1D4ED8 60%, #6D28D9 100%);
+      color: #FFFFFF;
+      padding: 13px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .ai-header-left {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .ai-header-title {
+      font-size: 16px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      line-height: 1.2;
+    }
+
+    .ai-header-sub {
+      font-size: 11.5px;
+      color: #DBEAFE;
+      font-weight: 600;
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .ai-mode-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: rgba(255, 255, 255, 0.18);
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+    }
+
+    .ai-mode-badge.gemini {
+      background: rgba(250, 204, 21, 0.24);
+      border-color: #FDE047;
+      color: #FEF9C3;
+    }
+
+    .ai-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .ai-icon-btn {
+      height: 36px;
+      min-width: 36px;
+      padding: 0 9px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.16);
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+    }
+
+    .ai-icon-btn.active {
+      background: rgba(16, 185, 129, 0.35);
+      border-color: #6EE7B7;
+    }
+
+    .ai-icon-btn.muted {
+      background: rgba(15, 23, 42, 0.32);
+      color: #CBD5E1;
+    }
+
+    .ai-key-panel {
+      display: none;
+      background: #EFF6FF;
+      border-bottom: 1.5px solid #BFDBFE;
+      padding: 11px 14px;
+      flex-shrink: 0;
+    }
+
+    .ai-key-panel.open {
+      display: block;
+    }
+
+    .ai-key-hint {
+      font-size: 12px;
+      color: #1E3A8A;
+      font-weight: 600;
+      margin-bottom: 8px;
+      line-height: 1.35;
+    }
+
+    .ai-chat-body {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .ai-msg-row {
+      display: flex;
+      flex-direction: column;
+      max-width: 88%;
+    }
+
+    .ai-msg-row.user {
+      align-self: flex-end;
+      align-items: flex-end;
+    }
+
+    .ai-msg-row.bot {
+      align-self: flex-start;
+      align-items: flex-start;
+    }
+
+    .ai-bubble {
+      padding: 10px 13px;
+      border-radius: 16px;
+      font-size: 14px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-break: break-word;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .ai-msg-row.user .ai-bubble {
+      background: linear-gradient(135deg, #0E7490 0%, #1D4ED8 100%);
+      color: #FFFFFF;
+      border-bottom-right-radius: 4px;
+      font-weight: 600;
+    }
+
+    .ai-msg-row.bot .ai-bubble {
+      background: #FFFFFF;
+      color: var(--text);
+      border: 1.5px solid var(--border-soft);
+      border-bottom-left-radius: 4px;
+    }
+
+    .ai-msg-meta {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      font-weight: 700;
+      margin-top: 3px;
+      padding: 0 4px;
+    }
+
+    .ai-action-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 7px;
+    }
+
+    .ai-action-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 800;
+      background: var(--success-bg);
+      color: var(--success-dark);
+      border: 1px solid var(--success-border);
+    }
+
+    .ai-action-chip.warn {
+      background: var(--sand-light);
+      color: var(--sand-dark);
+      border-color: var(--sand-border);
+    }
+
+    .ai-action-chip.danger {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border-color: var(--danger-border);
+    }
+
+    .ai-action-chip.info {
+      background: var(--ocean-light);
+      color: var(--ocean-dark);
+      border-color: var(--ocean-border);
+    }
+
+    .ai-live-bar {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      background: #FEF2F2;
+      border-top: 1.5px solid #FECACA;
+      color: #991B1B;
+      font-size: 13px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .ai-live-bar.visible {
+      display: flex;
+    }
+
+    .ai-live-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #DC2626;
+      animation: pulse 0.9s infinite;
+      flex-shrink: 0;
+    }
+
+    .ai-footer {
+      background: #FFFFFF;
+      border-top: 1.5px solid var(--border-soft);
+      padding: 10px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .ai-quick-strip {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 2px;
+    }
+
+    .ai-quick-strip::-webkit-scrollbar {
+      display: none;
+    }
+
+    .ai-quick-chip {
+      flex-shrink: 0;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: var(--ocean-light);
+      color: var(--ocean-dark);
+      border: 1px solid var(--ocean-border);
+      font-size: 12px;
+      font-weight: 800;
+      min-height: 32px;
+    }
+
+    .ai-quick-chip:active {
+      background: var(--ocean);
+      color: #FFFFFF;
+    }
+
+    .ai-mic-big-btn {
+      width: 100%;
+      min-height: 50px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #0E7490 0%, #2563EB 100%);
+      color: #FFFFFF;
+      font-size: 15px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.30);
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .ai-mic-big-btn:active {
+      transform: scale(0.98);
+    }
+
+    .ai-mic-big-btn.listening {
+      background: linear-gradient(135deg, #DC2626 0%, #EA580C 100%);
+      animation: aiPulseRing 1.2s infinite;
+    }
+
+    .ai-input-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .ai-input-row .input {
+      flex: 1;
+      min-width: 0;
+      min-height: 44px;
+      border-radius: 12px;
+    }
+
+    .ai-send-btn {
+      width: 46px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--ocean-dark);
+      color: #FFFFFF;
+      font-size: 18px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .ai-send-btn:disabled {
+      opacity: 0.5;
+    }
+
     @media print {
-      .app-header, .bottom-nav, .cart-bar, .no-print { display: none !important; }
+      .app-header, .bottom-nav, .cart-bar, .ai-fab, .ai-modal-backdrop, .no-print { display: none !important; }
       .modal-backdrop { position: static; background: none; }
       .modal-sheet { max-height: none; box-shadow: none; }
     }
@@ -1759,7 +2167,7 @@
       </div>
       <div class="brand-text">
         <div class="brand-title" id="header-store-name">Porções Caiobá &amp; Na Onda Mansa</div>
-        <div class="brand-sub" id="header-subtitle">Praia Pedidos v1.1.0 • 100% Offline</div>
+        <div class="brand-sub" id="header-subtitle">Praia Pedidos v1.2.0 • 100% Offline</div>
       </div>
     </div>
     <div class="header-pill" id="header-pill">Pedido #1</div>
@@ -2013,7 +2421,7 @@
         <div class="update-header">
           <div class="update-title-wrap">
             <span class="card-title" style="font-size:14.5px;">⚡ Atualizações do Aplicativo</span>
-            <span class="update-version-pill" id="app-update-version-badge">v1.1.0</span>
+            <span class="update-version-pill" id="app-update-version-badge">v1.2.0</span>
           </div>
           <button type="button" class="btn btn-primary btn-sm" id="btn-check-update" onclick="checkForAppUpdate()">
             🔄 Verificar Atualização
@@ -2139,6 +2547,76 @@
     </button>
   </nav>
 
+  <!-- ===== BOTÃO FLUTUANTE PARCEIRO IA POR VOZ (v1.2.0) ===== -->
+  <button type="button" class="ai-fab no-print" id="ai-fab-btn" onclick="openAiPartnerModal()" aria-label="Abrir Parceiro IA por Voz" title="Parceiro IA por Voz">
+    <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/>
+      <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+      <line x1="12" y1="19" x2="12" y2="22"/>
+      <line x1="8" y1="22" x2="16" y2="22"/>
+    </svg>
+    <span>IA</span>
+    <span class="ai-fab-dot" aria-hidden="true"></span>
+  </button>
+
+  <!-- ===== MODAL / DRAWER PARCEIRO IA (v1.2.0) ===== -->
+  <div class="ai-modal-backdrop no-print" id="ai-modal-backdrop" onclick="onAiBackdropClick(event)">
+    <div class="ai-sheet" role="dialog" aria-modal="true" aria-label="Parceiro IA por Voz">
+      <div class="ai-header">
+        <div class="ai-header-left">
+          <div class="ai-header-title">🤖 Parceiro IA</div>
+          <div class="ai-header-sub">
+            <span>Seu Parceiro de Praia</span>
+            <span class="ai-mode-badge" id="ai-mode-badge">⚡ Modo Offline Inteligente</span>
+          </div>
+        </div>
+        <div class="ai-header-actions">
+          <button type="button" class="ai-icon-btn active" id="ai-tts-toggle-btn" onclick="toggleAiVoiceOutput()" title="Ligar/Desligar voz falada">🔊 Voz</button>
+          <button type="button" class="ai-icon-btn" id="ai-settings-toggle-btn" onclick="toggleAiKeyPanel()" title="Configurar Chave Gemini">⚙️</button>
+          <button type="button" class="ai-icon-btn" onclick="closeAiPartnerModal()" aria-label="Fechar Parceiro IA">✕</button>
+        </div>
+      </div>
+
+      <div class="ai-key-panel" id="ai-key-panel">
+        <div class="ai-key-hint">
+          Cole sua chave gratuita do Google AI Studio para conversas avançadas com Gemini; sem chave, funciona 100% offline!
+        </div>
+        <div class="input-row">
+          <input type="password" id="ai-api-key-input" class="input" placeholder="AIza... (chave gratuita do Google AI Studio)" autocomplete="off">
+          <button type="button" class="btn btn-primary btn-sm" style="flex-shrink:0;" onclick="saveAiApiKeyFromUi()">💾 Salvar</button>
+          <button type="button" class="btn btn-danger-soft btn-sm" id="ai-clear-key-btn" style="flex-shrink:0; display:none;" onclick="clearAiApiKeyFromUi()" title="Remover chave">🗑️</button>
+        </div>
+      </div>
+
+      <div class="ai-chat-body" id="ai-chat-messages"></div>
+
+      <div class="ai-live-bar" id="ai-live-transcript">
+        <span class="ai-live-dot" aria-hidden="true"></span>
+        <span id="ai-live-transcript-text">🔴 Ouvindo... fale seu comando</span>
+      </div>
+
+      <div class="ai-footer">
+        <div class="ai-quick-strip" id="ai-quick-chips">
+          <button type="button" class="ai-quick-chip" onclick="sendAiQuickChip('Montar pedido')">🍽️ Montar pedido</button>
+          <button type="button" class="ai-quick-chip" onclick="sendAiQuickChip('Quanto vendi hoje?')">💰 Quanto vendi hoje?</button>
+          <button type="button" class="ai-quick-chip" onclick="sendAiQuickChip('Cancelar último pedido')">↩️ Cancelar último pedido</button>
+          <button type="button" class="ai-quick-chip" onclick="sendAiQuickChip('Finalizar dia')">🏁 Finalizar dia</button>
+          <button type="button" class="ai-quick-chip" onclick="sendAiQuickChip('Travar GPS')">📍 Travar GPS</button>
+        </div>
+
+        <button type="button" class="ai-mic-big-btn" id="ai-mic-btn" onclick="toggleAiVoiceListening()">
+          <span>🎙️</span>
+          <span id="ai-mic-btn-label">Falar agora</span>
+        </button>
+
+        <div class="ai-input-row">
+          <input type="text" id="ai-text-input" class="input" placeholder="Ou digite seu comando aqui..." onkeydown="onAiInputKeydown(event)">
+          <button type="button" class="ai-send-btn" id="ai-send-btn" onclick="sendAiTextFromInput()" aria-label="Enviar mensagem">➤</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ===== MODAL GENÉRICO ===== -->
   <div class="modal-backdrop" id="modal-backdrop" onclick="onModalBackdropClick(event)">
     <div class="modal-sheet" role="dialog" aria-modal="true">
@@ -2164,7 +2642,8 @@
       const DEFAULT_STORE_NAME = 'Porções Caiobá & Na Onda Mansa';
       const LEGACY_DEMO_STORE_NAME = 'Quiosque Praia Sol';
       const MENU_SEED_VERSION = 3;
-      const APP_FALLBACK_VERSION = '1.1.0';
+      const APP_FALLBACK_VERSION = '1.2.0';
+      const AI_KEY_STORAGE_KEY = 'praia_pedidos_ai_key_v1';
       const UPDATE_REPO_OWNER = 'licettilucas-alt';
       const UPDATE_REPO_NAME = 'praia-pedidos';
       const CATEGORIES = ['Todos', 'Porções', 'Combos', 'Pastéis', 'Pizzas', 'Açaí', 'Bebidas', 'Sobremesas'];
@@ -2530,6 +3009,169 @@
             console.warn('AndroidBridge.showToast erro:', e);
           }
           showVisualToast(msg);
+        },
+
+        startVoiceInput() {
+          try {
+            if (this.hasNative() && typeof window.AndroidBridge.startVoiceInput === 'function') {
+              window.AndroidBridge.startVoiceInput();
+              return true;
+            }
+          } catch (e) {
+            console.warn('AndroidBridge.startVoiceInput erro:', e);
+          }
+          const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+          if (SpeechRec) {
+            try {
+              if (window.__webSpeechRec) {
+                try { window.__webSpeechRec.stop(); } catch (err) {}
+              }
+              const rec = new SpeechRec();
+              rec.lang = 'pt-BR';
+              rec.interimResults = true;
+              rec.maxAlternatives = 1;
+              rec.onstart = function () {
+                window.onNativeVoiceState('listening', 'Ouvindo...');
+              };
+              rec.onresult = function (ev) {
+                let interim = '';
+                let finalText = '';
+                for (let i = ev.resultIndex; i < ev.results.length; i++) {
+                  const t = ev.results[i][0] ? ev.results[i][0].transcript : '';
+                  if (ev.results[i].isFinal) finalText += t;
+                  else interim += t;
+                }
+                if (interim) window.onNativeVoicePartial(interim.trim());
+                if (finalText) window.onNativeVoiceResult(finalText.trim());
+              };
+              rec.onerror = function (ev) {
+                window.onNativeVoiceState('error', 'Erro no microfone: ' + (ev && ev.error ? ev.error : 'indisponível'));
+              };
+              rec.onend = function () {
+                if (ui && ui.ai && ui.ai.voiceState === 'listening') {
+                  window.onNativeVoiceState('idle', '');
+                }
+              };
+              window.__webSpeechRec = rec;
+              rec.start();
+              return true;
+            } catch (e) {
+              console.warn('WebSpeech fallback erro:', e);
+            }
+          }
+          window.onNativeVoiceState('error', 'Microfone por voz disponível no aplicativo Android. Digite seu comando abaixo!');
+          return false;
+        },
+
+        stopVoiceInput() {
+          try {
+            if (this.hasNative() && typeof window.AndroidBridge.stopVoiceInput === 'function') {
+              window.AndroidBridge.stopVoiceInput();
+              return true;
+            }
+          } catch (e) {
+            console.warn('AndroidBridge.stopVoiceInput erro:', e);
+          }
+          if (window.__webSpeechRec) {
+            try { window.__webSpeechRec.stop(); } catch (e) {}
+            window.__webSpeechRec = null;
+          }
+          window.onNativeVoiceState('idle', '');
+          return true;
+        },
+
+        speakText(text) {
+          const clean = String(text || '')
+            .replace(/[*_`~#━]+/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+          if (!clean) return;
+          try {
+            if (this.hasNative() && typeof window.AndroidBridge.speakText === 'function') {
+              window.AndroidBridge.speakText(clean);
+              return;
+            }
+          } catch (e) {
+            console.warn('AndroidBridge.speakText erro:', e);
+          }
+          try {
+            if (typeof window.speechSynthesis !== 'undefined' && typeof window.SpeechSynthesisUtterance !== 'undefined') {
+              window.speechSynthesis.cancel();
+              const utt = new SpeechSynthesisUtterance(clean);
+              utt.lang = 'pt-BR';
+              utt.rate = 1.05;
+              window.speechSynthesis.speak(utt);
+            }
+          } catch (e) {
+            // Ignora ausência de TTS no navegador
+          }
+        },
+
+        stopSpeaking() {
+          try {
+            if (this.hasNative() && typeof window.AndroidBridge.stopSpeaking === 'function') {
+              window.AndroidBridge.stopSpeaking();
+              return;
+            }
+          } catch (e) {
+            console.warn('AndroidBridge.stopSpeaking erro:', e);
+          }
+          try {
+            if (typeof window.speechSynthesis !== 'undefined') {
+              window.speechSynthesis.cancel();
+            }
+          } catch (e) {}
+        },
+
+        getAiApiKey() {
+          let key = '';
+          try {
+            if (this.hasNative() && typeof window.AndroidBridge.getAiApiKey === 'function') {
+              key = String(window.AndroidBridge.getAiApiKey() || '').trim();
+            }
+          } catch (e) {
+            console.warn('AndroidBridge.getAiApiKey erro:', e);
+          }
+          if (!key) {
+            try {
+              key = String(localStorage.getItem(AI_KEY_STORAGE_KEY) || '').trim();
+            } catch (e) {
+              key = '';
+            }
+          }
+          return key;
+        },
+
+        saveAiApiKey(key) {
+          const clean = String(key || '').trim();
+          try {
+            if (this.hasNative() && typeof window.AndroidBridge.saveAiApiKey === 'function') {
+              window.AndroidBridge.saveAiApiKey(clean);
+            }
+          } catch (e) {
+            console.warn('AndroidBridge.saveAiApiKey erro:', e);
+          }
+          try {
+            if (clean) localStorage.setItem(AI_KEY_STORAGE_KEY, clean);
+            else localStorage.removeItem(AI_KEY_STORAGE_KEY);
+          } catch (e) {}
+          return clean;
+        },
+
+        callGeminiAssistant(systemPrompt, historyJson, userText) {
+          try {
+            if (this.hasNative() && typeof window.AndroidBridge.callGeminiAssistant === 'function') {
+              window.AndroidBridge.callGeminiAssistant(
+                String(systemPrompt || ''),
+                String(historyJson || '[]'),
+                String(userText || '')
+              );
+              return true;
+            }
+          } catch (e) {
+            console.warn('AndroidBridge.callGeminiAssistant erro:', e);
+          }
+          return false;
         }
       };
 
@@ -3040,6 +3682,26 @@
           progressStatus: '',
           result: null,
           errorMsg: ''
+        },
+        ai: {
+          open: false,
+          voiceEnabled: true,
+          keyPanelOpen: false,
+          voiceState: 'idle',
+          voiceStatusMsg: '',
+          livePartialText: '',
+          busy: false,
+          pendingUserText: '',
+          pendingTimer: null,
+          messages: [
+            {
+              role: 'bot',
+              text: 'E aí, irmão! 🏖️ Sou seu Parceiro IA na praia. Fala no microfone ou manda mensagem que eu monto o pedido, calculo os 10%, lanço despesa, confiro o caixa e travo o GPS!',
+              chips: [],
+              time: getTimeNow(),
+              mode: 'system'
+            }
+          ]
         }
       };
 
@@ -3871,9 +4533,11 @@
           navBadge.classList.remove('visible');
         }
 
+        const aiFab = document.getElementById('ai-fab-btn');
         if (totalQty > 0 && ui.activeTab === 'pedido') {
           bar.classList.add('visible');
           main.classList.add('has-cart-bar');
+          if (aiFab) aiFab.classList.add('above-cart');
           const routing = analyzeItemsRouting(getCartEntries());
           let destLabel = ' • ' + ui.draft.payment;
           if (routing.mode === 'mixed') destLabel = ' • 🔀 Envio Separado';
@@ -3893,6 +4557,7 @@
         } else {
           bar.classList.remove('visible');
           main.classList.remove('has-cart-bar');
+          if (aiFab) aiFab.classList.remove('above-cart');
         }
       }
 
@@ -5484,7 +6149,1360 @@
         Bridge.showToast(ui.pdfFeedback.msg);
       };
 
+      // =========================================================================
+      // 16. PARCEIRO IA POR VOZ (FUZZY + AÇÕES REAIS + NLP OFFLINE + GEMINI)
+      // =========================================================================
+      function normalizeAiStr(str) {
+        return normalizeText(str)
+          .replace(/[.,;:!?()\[\]{}"'“”‘’/\\—–-]+/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
+      function singularizeToken(tok) {
+        if (!tok || tok.length <= 3) return tok;
+        if (tok.endsWith('eis') && tok.length > 4) return tok.slice(0, -3) + 'el';
+        if (tok.endsWith('oes') && tok.length > 4) return tok.slice(0, -3) + 'ao';
+        if (tok.endsWith('aes') && tok.length > 4) return tok.slice(0, -3) + 'ao';
+        if (tok.endsWith('ns') && tok.length > 4) return tok.slice(0, -2) + 'm';
+        if (tok.endsWith('s') && !tok.endsWith('ss')) return tok.slice(0, -1);
+        return tok;
+      }
+
+      function tokenizeForFuzzy(str) {
+        const stop = {
+          de: 1, da: 1, do: 1, dos: 1, das: 1, com: 1, sem: 1, e: 1, o: 1, a: 1, os: 1, as: 1,
+          um: 1, uma: 1, uns: 1, umas: 1, porcao: 1, porcoes: 1, copo: 1, tigela: 1, broto: 1,
+          fatia: 1, fatias: 1, fruta: 1, frutas: 1, comp: 1, adicional: 1
+        };
+        return normalizeAiStr(str)
+          .split(' ')
+          .map(singularizeToken)
+          .filter(t => t && !stop[t]);
+      }
+
+      function findMenuItemFuzzy(query, opts) {
+        const options = opts || {};
+        const allowSoldOut = !!options.allowSoldOut;
+        const preferAvailable = options.preferAvailable !== false && !allowSoldOut;
+        const onlyInCart = !!options.onlyInCart;
+        const qNorm = normalizeAiStr(query);
+        if (!qNorm || !state.menu || !state.menu.length) return null;
+
+        let pool = state.menu.slice();
+        if (onlyInCart) {
+          const inCartPool = pool.filter(m => (ui.cart[m.id] || 0) > 0);
+          if (inCartPool.length) pool = inCartPool;
+        }
+
+        const findByNormIncludes = (mustList, forbidList) => {
+          const matches = pool.filter(m => {
+            const mn = normalizeAiStr(m.name);
+            const okMust = mustList.every(w => mn.indexOf(w) !== -1);
+            const okForbid = (forbidList || []).every(w => mn.indexOf(w) === -1);
+            return okMust && okForbid;
+          });
+          if (!matches.length) return null;
+          if (preferAvailable) {
+            const avail = matches.find(m => !m.soldOut);
+            if (avail) return avail;
+          }
+          return matches[0];
+        };
+
+        // 1) Desambiguações exatas para os 28 itens oficiais
+        const hasPastel = /\bpaste(l|is)\b/.test(qNorm);
+        const hasPizza = /\bpizzas?\b/.test(qNorm);
+
+        if (hasPastel) {
+          if (/\bcarne\b/.test(qNorm) && /\bqueijo\b/.test(qNorm) || /\bmisto\b/.test(qNorm)) {
+            const hit = findByNormIncludes(['pastel', 'carne', 'queijo']);
+            if (hit) return hit;
+          }
+          if (/\bpizza\b/.test(qNorm)) {
+            const hit = findByNormIncludes(['pastel', 'pizza']);
+            if (hit) return hit;
+          }
+          if (/\bcamarao\b/.test(qNorm)) {
+            const hit = findByNormIncludes(['pastel', 'camarao']);
+            if (hit) return hit;
+          }
+          if (/\bqueijo\b/.test(qNorm)) {
+            const hit = findByNormIncludes(['pastel', 'queijo'], ['carne']);
+            if (hit) return hit;
+          }
+          if (/\bcarne\b/.test(qNorm)) {
+            const hit = findByNormIncludes(['pastel', 'carne'], ['queijo']);
+            if (hit) return hit;
+          }
+        }
+
+        if (hasPizza && !hasPastel) {
+          if (/\bcalabresa\b/.test(qNorm)) {
+            const hit = findByNormIncludes(['pizza', 'calabresa'], ['pastel']);
+            if (hit) return hit;
+          }
+          if (/\bfrango\b|\bcatupiry\b/.test(qNorm)) {
+            const hit = findByNormIncludes(['pizza', 'frango'], ['pastel']);
+            if (hit) return hit;
+          }
+          if (/\b(4|quatro)\b|\bqueijo/.test(qNorm)) {
+            const hit = findByNormIncludes(['pizza', '4', 'queijo'], ['pastel']);
+            if (hit) return hit;
+          }
+        }
+
+        // Combos 1..4
+        const comboMatch = qNorm.match(/\bcombo\s*(1|2|3|4|um|dois|tres|quatro)\b/);
+        if (comboMatch) {
+          const mapC = { um: '1', dois: '2', tres: '3', quatro: '4' };
+          const numC = mapC[comboMatch[1]] || comboMatch[1];
+          const hit = findByNormIncludes(['combo ' + numC]);
+          if (hit) return hit;
+        }
+
+        // Açaí 300 / 500 / 700
+        if (/\bacai\b/.test(qNorm)) {
+          if (/\b300\b|\bpequeno\b|\bp\b/.test(qNorm)) {
+            const hit = findByNormIncludes(['acai', '300']);
+            if (hit) return hit;
+          }
+          if (/\b700\b|\bgrande\b|\bg\b/.test(qNorm)) {
+            const hit = findByNormIncludes(['acai', '700']);
+            if (hit) return hit;
+          }
+          if (/\b500\b|\bmedio\b|\bm\b/.test(qNorm) || qNorm === 'acai' || qNorm === 'acais') {
+            const hit = findByNormIncludes(['acai', '500']);
+            if (hit) return hit;
+          }
+        }
+
+        // Adicionais de creme do Açaí
+        if (/\bcreme\b|\bchocolate\b|\bleitinho\b|\bninho\b|\bcookies?\b|\boreo\b|\bavela\b|\bnutella\b/.test(qNorm)) {
+          if (/\bchocolate\b/.test(qNorm)) {
+            const hit = findByNormIncludes(['creme', 'chocolate']);
+            if (hit) return hit;
+          }
+          if (/\bleitinho\b|\bninho\b/.test(qNorm)) {
+            const hit = findByNormIncludes(['creme', 'leitinho']);
+            if (hit) return hit;
+          }
+          if (/\bcookies?\b|\boreo\b/.test(qNorm)) {
+            const hit = findByNormIncludes(['creme', 'cookies']);
+            if (hit) return hit;
+          }
+          if (/\bavela\b|\bnutella\b/.test(qNorm)) {
+            const hit = findByNormIncludes(['creme', 'avela']);
+            if (hit) return hit;
+          }
+        }
+
+        // Porções específicas e sinônimos
+        if (!hasPizza && !hasPastel) {
+          if (/\bcalabresa\b/.test(qNorm)) {
+            const hit = findByNormIncludes(['calabresa'], ['pizza']);
+            if (hit) return hit;
+          }
+          if (/\bbatata\b|\bfritas?\b|\bbatatinha\b/.test(qNorm) && !/\bcombo\b/.test(qNorm)) {
+            const hit = findByNormIncludes(['batata', 'frita'], ['combo']);
+            if (hit) return hit;
+          }
+          if (/\baipim\b|\bmandioca\b|\bmacaxeira\b/.test(qNorm)) {
+            const hit = findByNormIncludes(['aipim']);
+            if (hit) return hit;
+          }
+          if (/\bpolenta\b|\bpolentinha\b/.test(qNorm)) {
+            const hit = findByNormIncludes(['polenta']);
+            if (hit) return hit;
+          }
+          if (/\btilapia\b|\bpeixe\b|\biscas?\b/.test(qNorm) && !/\bcombo\b/.test(qNorm)) {
+            const hit = findByNormIncludes(['tilapia'], ['combo']) || findByNormIncludes(['peixe'], ['combo']);
+            if (hit) return hit;
+          }
+          if (/\btulipa\b|\basinha\b|\bfrango\b/.test(qNorm) && !/\bcombo\b/.test(qNorm)) {
+            const hit = findByNormIncludes(['tulipa'], ['combo']);
+            if (hit) return hit;
+          }
+          if (/\bcamarao\b|\bcamaroes\b/.test(qNorm) && !/\bcombo\b/.test(qNorm)) {
+            if (/\bmilanesa\b/.test(qNorm) || /\bcamarao\s*[mg]\b/.test(qNorm)) {
+              if (/\bg\b|\bgrande\b/.test(qNorm)) {
+                const hit = findByNormIncludes(['camarao', 'milanesa', 'g']);
+                if (hit) return hit;
+              }
+              const hit = findByNormIncludes(['camarao', 'milanesa', 'm']) || findByNormIncludes(['camarao', 'milanesa']);
+              if (hit) return hit;
+            }
+            if (/\bcrocante\b|\bcasca\b/.test(qNorm)) {
+              const hit = findByNormIncludes(['camarao', 'crocante']);
+              if (hit) return hit;
+            }
+            // Genérico "camarão": prioriza disponível (Camarão Crocante) se preferAvailable
+            const hit = findByNormIncludes(['camarao', 'crocante']) || findByNormIncludes(['camarao'], ['pastel', 'combo']);
+            if (hit) return hit;
+          }
+        }
+
+        // 2) Scoring fuzzy genérico (funciona para todos os itens, inclusive novos cadastrados pelo usuário)
+        const qTokens = tokenizeForFuzzy(qNorm);
+        let bestItem = null;
+        let bestScore = 0;
+
+        pool.forEach(item => {
+          const nameNorm = normalizeAiStr(item.name);
+          const catNorm = normalizeAiStr(item.category);
+          const itemTokens = tokenizeForFuzzy(nameNorm);
+          let score = 0;
+
+          if (nameNorm === qNorm) score += 120;
+          else if (nameNorm.indexOf(qNorm) !== -1) score += 75;
+          else if (qNorm.indexOf(nameNorm) !== -1 && nameNorm.length >= 4) score += 65;
+
+          // Evita que "calabresa" sem "pizza" pontue Pizza Calabresa acima da porção Calabresa
+          if (!hasPizza && catNorm === 'pizzas') score -= 35;
+          if (hasPizza && !hasPastel && catNorm === 'pizzas') score += 25;
+          if (hasPastel && catNorm === 'pasteis') score += 25;
+          if (!hasPastel && catNorm === 'pasteis') score -= 20;
+
+          let matchedTokens = 0;
+          qTokens.forEach(qt => {
+            if (itemTokens.indexOf(qt) !== -1) {
+              matchedTokens++;
+              score += 24;
+            } else if (qt.length >= 4 && itemTokens.some(it => it.indexOf(qt) === 0 || qt.indexOf(it) === 0)) {
+              matchedTokens++;
+              score += 14;
+            }
+          });
+
+          if (qTokens.length > 0 && matchedTokens === qTokens.length) {
+            score += 20;
+          }
+
+          if (preferAvailable && !item.soldOut) {
+            score += 5;
+          }
+
+          if (score > bestScore && (matchedTokens > 0 || nameNorm.indexOf(qNorm) !== -1)) {
+            bestScore = score;
+            bestItem = item;
+          }
+        });
+
+        return bestScore >= 20 ? bestItem : null;
+      }
+
+      function normalizePaymentValue(val) {
+        const n = normalizeAiStr(val);
+        if (!n) return null;
+        if (n.indexOf('pix') !== -1) return 'Pix';
+        if (n.indexOf('dinheiro') !== -1 || n.indexOf('especie') !== -1) return 'Dinheiro';
+        if (n.indexOf('cartao') !== -1 || n.indexOf('credito') !== -1 || n.indexOf('debito') !== -1 || n.indexOf('maquininha') !== -1) return 'Cartão';
+        return null;
+      }
+
+      function executeAiActions(actions) {
+        const list = Array.isArray(actions) ? actions : [];
+        const chips = [];
+        const notes = [];
+        let reportData = null;
+        let shouldCloseDrawer = false;
+        let deferredSendOrder = false;
+        let deferredOpenClosing = false;
+
+        list.forEach(act => {
+          if (!act || typeof act !== 'object') return;
+          const type = String(act.type || '').trim().toLowerCase();
+
+          if (type === 'add_items') {
+            const items = Array.isArray(act.items) ? act.items : [];
+            items.forEach(entry => {
+              if (!entry) return;
+              const q = String(entry.query || entry.name || '').trim();
+              const qty = Math.max(1, parseInt(entry.qty, 10) || 1);
+              if (!q) return;
+              const found = findMenuItemFuzzy(q, { preferAvailable: true });
+              if (!found) {
+                chips.push({ label: '❓ Não achei "' + q + '"', tone: 'warn' });
+                notes.push('Não encontrei "' + q + '" no cardápio.');
+              } else if (found.soldOut) {
+                chips.push({ label: '⚠️ ' + found.name + ' (esgotado)', tone: 'warn' });
+                notes.push(found.name + ' está esgotado no momento.');
+              } else {
+                ui.cart[found.id] = (ui.cart[found.id] || 0) + qty;
+                chips.push({ label: '✅ +' + qty + ' ' + found.name, tone: 'ok' });
+                notes.push('+' + qty + ' ' + found.name);
+              }
+            });
+          } else if (type === 'remove_items') {
+            const items = Array.isArray(act.items) ? act.items : [];
+            items.forEach(entry => {
+              if (!entry) return;
+              const q = String(entry.query || entry.name || '').trim();
+              const qty = parseInt(entry.qty, 10) || 1;
+              if (!q) return;
+              const found = findMenuItemFuzzy(q, { onlyInCart: true, allowSoldOut: true });
+              if (!found || !ui.cart[found.id]) {
+                chips.push({ label: '⚠️ "' + q + '" não está no carrinho', tone: 'warn' });
+                notes.push('Não havia ' + q + ' no carrinho.');
+              } else {
+                const cur = ui.cart[found.id];
+                const rem = Math.min(cur, Math.max(1, qty));
+                const next = cur - rem;
+                if (next <= 0) delete ui.cart[found.id];
+                else ui.cart[found.id] = next;
+                chips.push({ label: '🗑️ -' + rem + ' ' + found.name, tone: 'info' });
+                notes.push('Removido ' + rem + 'x ' + found.name);
+              }
+            });
+          } else if (type === 'clear_cart') {
+            ui.cart = {};
+            chips.push({ label: '🧹 Carrinho limpo', tone: 'info' });
+            notes.push('Carrinho limpo.');
+          } else if (type === 'set_order') {
+            if (typeof act.customerName === 'string' && act.customerName.trim()) {
+              ui.draft.customerName = act.customerName.trim();
+              chips.push({ label: '✅ Cliente: ' + ui.draft.customerName, tone: 'ok' });
+            }
+            if (typeof act.customerPhone === 'string' && act.customerPhone.trim()) {
+              ui.draft.customerPhone = act.customerPhone.trim();
+              chips.push({ label: '✅ Tel: ' + formatPhoneDisplay(ui.draft.customerPhone), tone: 'ok' });
+            }
+            const refVal = typeof act.reference === 'string' ? act.reference : (typeof act.referencePoint === 'string' ? act.referencePoint : '');
+            if (refVal && refVal.trim()) {
+              ui.draft.referencePoint = refVal.trim();
+              chips.push({ label: '✅ Ref: ' + ui.draft.referencePoint, tone: 'ok' });
+            }
+            if (typeof act.notes === 'string' && act.notes.trim()) {
+              const cleanNote = act.notes.trim();
+              if (ui.draft.notes && normalizeAiStr(ui.draft.notes).indexOf(normalizeAiStr(cleanNote)) === -1) {
+                ui.draft.notes = ui.draft.notes + '; ' + cleanNote;
+              } else {
+                ui.draft.notes = cleanNote;
+              }
+              chips.push({ label: '✅ Obs: ' + cleanNote, tone: 'ok' });
+            }
+            if (act.payment != null) {
+              const normPay = normalizePaymentValue(act.payment);
+              if (normPay) {
+                ui.draft.payment = normPay;
+                chips.push({ label: '✅ Pagamento: ' + normPay, tone: 'ok' });
+              }
+            }
+            const feeFlag = (act.serviceFee !== undefined) ? act.serviceFee : act.hasServiceFee;
+            if (typeof feeFlag === 'boolean') {
+              ui.draft.hasServiceFee = feeFlag;
+              chips.push({ label: feeFlag ? '✅ +10% Garçom' : '✅ Sem 10% Garçom', tone: 'ok' });
+            }
+            const copyFlag = (act.sendToCustomer !== undefined) ? act.sendToCustomer : act.sendCopyToCustomer;
+            if (typeof copyFlag === 'boolean') {
+              ui.draft.sendCopyToCustomer = copyFlag;
+              chips.push({ label: copyFlag ? '✅ Cópia p/ cliente' : '✅ Sem cópia cliente', tone: 'info' });
+            }
+            if (typeof act.useGps === 'boolean') {
+              state.gps.enabled = act.useGps;
+              persist();
+              if (act.useGps && state.gps.lat == null) {
+                requestGps();
+              }
+              chips.push({ label: act.useGps ? '✅ GPS ativado' : '✅ GPS desativado', tone: 'info' });
+            }
+          } else if (type === 'send_order') {
+            deferredSendOrder = true;
+          } else if (type === 'cancel_order') {
+            if (!state.orders || state.orders.length === 0) {
+              chips.push({ label: '⚠️ Nenhum pedido hoje', tone: 'warn' });
+              notes.push('Não tem nenhum pedido registrado hoje para cancelar.');
+            } else {
+              const rawTarget = act.target;
+              let idx = -1;
+              if (rawTarget == null || String(rawTarget).toLowerCase() === 'last' || String(rawTarget).toLowerCase() === 'ultimo') {
+                idx = state.orders.length - 1;
+              } else {
+                const targetNum = parseInt(String(rawTarget).replace(/\D/g, ''), 10);
+                if (isFinite(targetNum) && targetNum > 0) {
+                  idx = state.orders.findIndex(o => Number(o.number) === targetNum);
+                }
+              }
+              if (idx === -1) {
+                chips.push({ label: '❓ Pedido #' + String(rawTarget) + ' não achado', tone: 'warn' });
+                notes.push('Não achei o pedido #' + String(rawTarget) + ' no expediente de hoje.');
+              } else {
+                const removed = state.orders.splice(idx, 1)[0];
+                persist();
+                chips.push({ label: '❌ Pedido #' + removed.number + ' cancelado (' + formatMoney(removed.total) + ')', tone: 'danger' });
+                notes.push('Pedido #' + removed.number + ' de ' + (removed.customer || 'Cliente') + ' (' + formatMoney(removed.total) + ') foi cancelado e estornado do caixa.');
+              }
+            }
+          } else if (type === 'add_expense') {
+            const amt = parseMoney(act.amount);
+            const desc = String(act.desc || '').trim() || 'Despesa';
+            if (amt > 0) {
+              state.expenses.push({
+                id: uid('exp'),
+                desc: desc,
+                amount: amt,
+                time: getTimeNow()
+              });
+              persist();
+              chips.push({ label: '💸 Despesa: ' + desc + ' (' + formatMoney(amt) + ')', tone: 'danger' });
+              notes.push('Despesa de ' + formatMoney(amt) + ' (' + desc + ') lançada no caixa.');
+            } else {
+              chips.push({ label: '⚠️ Valor da despesa inválido', tone: 'warn' });
+              notes.push('Preciso de um valor válido maior que zero para lançar a despesa.');
+            }
+          } else if (type === 'toggle_sold_out') {
+            const q = String(act.query || '').trim();
+            const found = findMenuItemFuzzy(q, { allowSoldOut: true });
+            if (!found) {
+              chips.push({ label: '❓ Item "' + q + '" não achado', tone: 'warn' });
+              notes.push('Não encontrei "' + q + '" no cardápio.');
+            } else {
+              const nextSoldOut = (typeof act.soldOut === 'boolean') ? act.soldOut : !found.soldOut;
+              found.soldOut = nextSoldOut;
+              if (nextSoldOut && ui.cart[found.id]) {
+                delete ui.cart[found.id];
+              }
+              persist();
+              chips.push({
+                label: nextSoldOut ? ('⏸️ ' + found.name + ' pausado') : ('✅ ' + found.name + ' reativado'),
+                tone: nextSoldOut ? 'warn' : 'ok'
+              });
+              notes.push(found.name + (nextSoldOut ? ' foi pausado (esgotado).' : ' foi reativado no cardápio.'));
+            }
+          } else if (type === 'update_price') {
+            const q = String(act.query || '').trim();
+            const price = parseMoney(act.price);
+            const found = findMenuItemFuzzy(q, { allowSoldOut: true });
+            if (!found) {
+              chips.push({ label: '❓ Item "' + q + '" não achado', tone: 'warn' });
+              notes.push('Não encontrei "' + q + '" no cardápio.');
+            } else if (price <= 0) {
+              chips.push({ label: '⚠️ Preço inválido', tone: 'warn' });
+              notes.push('Informe um preço maior que zero.');
+            } else {
+              found.price = price;
+              persist();
+              chips.push({ label: '🏷️ ' + found.name + ': ' + formatMoney(price), tone: 'ok' });
+              notes.push('Preço de ' + found.name + ' atualizado para ' + formatMoney(price) + '.');
+            }
+          } else if (type === 'trigger_gps') {
+            state.gps.enabled = true;
+            persist();
+            requestGps();
+            chips.push({ label: '🛰️ GPS refinando (2m–5m)', tone: 'info' });
+            notes.push('Localização fixa ativada e refinamento GNSS iniciado!');
+          } else if (type === 'open_closing') {
+            deferredOpenClosing = true;
+            chips.push({ label: '🏁 Finalizar Dia / Turno', tone: 'info' });
+          } else if (type === 'report_summary') {
+            reportData = computeFinanceReport();
+            chips.push({
+              label: '📊 Caixa: ' + formatMoney(reportData.grossRevenue) + ' • ' + reportData.orderCount + ' ped.',
+              tone: 'info'
+            });
+          }
+        });
+
+        // Sincroniza toda a UI do app imediatamente
+        syncDraftInputs();
+        renderAll();
+
+        // Ações que abrem fluxos/modais próprios (executadas ao final)
+        if (deferredSendOrder) {
+          const totals = getCartTotals();
+          if (totals.entries.length === 0) {
+            chips.push({ label: '⚠️ Carrinho vazio', tone: 'warn' });
+            notes.push('Seu carrinho tá vazio ainda! Me diz os itens primeiro.');
+          } else {
+            chips.push({ label: '🚀 Pedido #' + state.nextOrderNumber + ' enviado!', tone: 'ok' });
+            notes.push('Pedido #' + state.nextOrderNumber + ' enviado!');
+            shouldCloseDrawer = true;
+            setTimeout(() => {
+              closeAiPartnerModal();
+              submitOrder();
+            }, 350);
+          }
+        } else if (deferredOpenClosing) {
+          shouldCloseDrawer = true;
+          setTimeout(() => {
+            closeAiPartnerModal();
+            openClosingModal();
+          }, 350);
+        }
+
+        return {
+          chips: chips,
+          notes: notes,
+          report: reportData,
+          shouldCloseDrawer: shouldCloseDrawer
+        };
+      }
+
+      // ----- MOTOR OFFLINE INTELIGENTE (NLP PT-BR DA PRAIA) -----
+      function convertPortugueseNumberWords(normStr) {
+        let s = ' ' + normStr + ' ';
+        // Preserva "quatro queijos" como "4 queijos" antes de qualquer substituição
+        s = s.replace(/\bquatro\s+queijos?\b/g, '4 queijos');
+        // Preserva "combo um/dois/tres/quatro"
+        s = s.replace(/\bcombo\s+um\b/g, 'combo 1');
+        s = s.replace(/\bcombo\s+dois\b/g, 'combo 2');
+        s = s.replace(/\bcombo\s+tres\b/g, 'combo 3');
+        s = s.replace(/\bcombo\s+quatro\b/g, 'combo 4');
+
+        const map = [
+          ['meia duzia', '6'],
+          ['uma duzia', '12'],
+          ['doze', '12'],
+          ['onze', '11'],
+          ['dez', '10'],
+          ['nove', '9'],
+          ['oito', '8'],
+          ['sete', '7'],
+          ['seis', '6'],
+          ['cinco', '5'],
+          ['quatro', '4'],
+          ['tres', '3'],
+          ['duas', '2'],
+          ['dois', '2'],
+          ['uma', '1'],
+          ['um', '1']
+        ];
+        map.forEach(pair => {
+          const rx = new RegExp('\\b' + pair[0] + '\\b', 'g');
+          s = s.replace(rx, pair[1]);
+        });
+        return s.replace(/\s+/g, ' ').trim();
+      }
+
+      function capitalizeWords(str) {
+        const lowerWords = { de: 1, da: 1, do: 1, dos: 1, das: 1, e: 1, com: 1, na: 1, no: 1, ao: 1, a: 1, o: 1 };
+        return String(str || '')
+          .trim()
+          .split(/\s+/)
+          .map((w, idx) => {
+            const lw = w.toLowerCase();
+            if (idx > 0 && lowerWords[lw]) return lw;
+            return lw.charAt(0).toUpperCase() + lw.slice(1);
+          })
+          .join(' ');
+      }
+
+      function cleanTrailingCommandWords(str) {
+        return String(str || '')
+          .replace(/\b(no\s+pix|via\s+pix|pix|no\s+dinheiro|dinheiro|no\s+cart[aã]o|cart[aã]o|cr[eé]dito|d[eé]bito|com\s+10\s*%|sem\s+10\s*%|com\s+10\s+por\s+cento|sem\s+10\s+por\s+cento|com\s+dez\s+por\s+cento|sem\s+dez\s+por\s+cento|\+?10\s*%|taxa\s+do\s+gar[çc]om|sem\s+taxa|e\s+j[aá]\s+mand\w*|e\s+mand\w*|e\s+envi\w*|por\s+favor|beleza|valeu|irm[aã]o)\b.*$/i, '')
+          .replace(/[,.;:\-]+$/g, '')
+          .trim();
+      }
+
+      function extractItemsFromSpeech(rawText) {
+        // Remove metadados óbvios para evitar falsos positivos
+        let work = String(rawText || '');
+        work = work
+          .replace(/\b(?:obs(?:erva[çc][aã]o|erva[çc][oõ]es)?)\s*[:\-]?\s*[^.;]+/gi, ' ')
+          .replace(/\b(?:guarda[\s-]?sol|barraca|cadeira|quiosque|posto\s*\d+|mesa\s*\d+|refer[eê]ncia)\b[^,.;]*/gi, ' ')
+          .replace(/\b(?:no|via|em|pagamento(?:\s+no|\s+em)?)\s+(?:pix|dinheiro|cart[aã]o|cr[eé]dito|d[eé]bito)\b/gi, ' ')
+          .replace(/\b(?:com|sem|mais|\+)?\s*(?:10|dez)\s*(?:%|por\s*cento)\b/gi, ' ')
+          .replace(/\b(?:pro|pra|para\s+o|para\s+a|para|cliente|nome)\s+[A-ZÀ-Úa-zà-ú]+(?:\s+[A-ZÀ-Úa-zà-ú]+)?(?=\s*(?:,|$|\bno\b|\bcom\b|\bsem\b|\bguarda|\bbarraca|\bmesa|\bquiosque|\bpix\b|\bdinheiro\b|\bcart[aã]o\b|\be\s+(?:manda|envia)))/gi, ' ');
+
+        const norm = convertPortugueseNumberWords(normalizeAiStr(work));
+        const foundItems = [];
+        const usedRanges = [];
+
+        const isRangeUsed = (start, end) => usedRanges.some(r => start < r[1] && end > r[0]);
+        const markRange = (start, end) => usedRanges.push([start, end]);
+
+        // Padrões ordenados do mais específico para o mais genérico
+        const qtyPrefix = '(?:(\\d{1,2})\\s*(?:x\\s*|porc(?:ao|oes)\\s*(?:de\\s*)?|unidades?\\s*(?:de\\s*)?|copos?\\s*(?:de\\s*)?)?)?';
+        const patterns = [
+          // Pastéis
+          { query: 'pastel de carne com queijo', rx: new RegExp(qtyPrefix + '\\bpaste(?:l|is)\\s+(?:de\\s+)?(?:carne\\s+(?:com|e)\\s+queijo|misto)\\b', 'g') },
+          { query: 'pastel de pizza', rx: new RegExp(qtyPrefix + '\\bpaste(?:l|is)\\s+(?:de\\s+)?pizza\\b', 'g') },
+          { query: 'pastel de camarao', rx: new RegExp(qtyPrefix + '\\bpaste(?:l|is)\\s+(?:de\\s+)?camar(?:ao|oes)\\b', 'g') },
+          { query: 'pastel de queijo', rx: new RegExp(qtyPrefix + '\\bpaste(?:l|is)\\s+(?:de\\s+)?queijo\\b', 'g') },
+          { query: 'pastel de carne', rx: new RegExp(qtyPrefix + '\\bpaste(?:l|is)\\s+(?:de\\s+)?carne\\b', 'g') },
+          // Pizzas (nunca casa com pastel pois pastel já marcou range)
+          { query: 'pizza calabresa', rx: new RegExp(qtyPrefix + '\\bpizzas?\\s+(?:de\\s+)?calabresa\\b', 'g') },
+          { query: 'pizza frango catupiry', rx: new RegExp(qtyPrefix + '\\bpizzas?\\s+(?:de\\s+)?(?:frango(?:\\s+(?:com\\s+)?catupiry)?|catupiry)\\b', 'g') },
+          { query: 'pizza 4 queijos', rx: new RegExp(qtyPrefix + '\\bpizzas?\\s+(?:de\\s+)?4\\s*queijos?\\b', 'g') },
+          // Combos
+          { query: 'combo 1', rx: new RegExp(qtyPrefix + '\\bcombos?\\s*1\\b', 'g') },
+          { query: 'combo 2', rx: new RegExp(qtyPrefix + '\\bcombos?\\s*2\\b', 'g') },
+          { query: 'combo 3', rx: new RegExp(qtyPrefix + '\\bcombos?\\s*3\\b', 'g') },
+          { query: 'combo 4', rx: new RegExp(qtyPrefix + '\\bcombos?\\s*4\\b', 'g') },
+          // Açaí (tamanhos específicos primeiro)
+          { query: 'acai 300', rx: new RegExp(qtyPrefix + '\\bacais?\\s*(?:de\\s*)?(?:300\\s*(?:ml)?|pequeno)\\b', 'g') },
+          { query: 'acai 500', rx: new RegExp(qtyPrefix + '\\bacais?\\s*(?:de\\s*)?(?:500\\s*(?:ml)?|medio)\\b', 'g') },
+          { query: 'acai 700', rx: new RegExp(qtyPrefix + '\\bacais?\\s*(?:de\\s*)?(?:700\\s*(?:ml)?|grande)\\b', 'g') },
+          { query: 'acai 500', rx: new RegExp(qtyPrefix + '\\bacais?\\b', 'g') },
+          // Cremes adicionais
+          { query: 'creme chocolate', rx: new RegExp(qtyPrefix + '\\b(?:adicional\\s+)?(?:creme\\s+(?:de\\s+)?)?chocolate(?:\\s+ao\\s+leite)?\\b', 'g') },
+          { query: 'creme leitinho', rx: new RegExp(qtyPrefix + '\\b(?:adicional\\s+)?(?:creme\\s+(?:de\\s+)?)?(?:leitinho|ninho)\\b', 'g') },
+          { query: 'creme cookies', rx: new RegExp(qtyPrefix + '\\b(?:adicional\\s+)?(?:creme\\s+(?:de\\s+)?)?(?:cookies(?:\\s+cream)?|cookie|oreo)\\b', 'g') },
+          { query: 'creme de avela', rx: new RegExp(qtyPrefix + '\\b(?:adicional\\s+)?(?:creme\\s+(?:de\\s+)?)?(?:avela|nutella)\\b', 'g') },
+          // Camarões
+          { query: 'camarao a milanesa g', rx: new RegExp(qtyPrefix + '\\bcamar(?:ao|oes)\\s+(?:a\\s+)?milanesa\\s*(?:g|grande)\\b', 'g') },
+          { query: 'camarao a milanesa m', rx: new RegExp(qtyPrefix + '\\bcamar(?:ao|oes)\\s+(?:a\\s+)?milanesa(?:\\s*(?:m|medio))?\\b', 'g') },
+          { query: 'camarao crocante', rx: new RegExp(qtyPrefix + '\\bcamar(?:ao|oes)(?:\\s+crocante(?:\\s+com\\s+casca)?|\\s+com\\s+casca)?\\b', 'g') },
+          // Outras Porções
+          { query: 'batata frita', rx: new RegExp(qtyPrefix + '\\b(?:batatas?\\s+fritas?|batatas?(?:\\s+500\\s*g?)?|batatinhas?|fritas)\\b', 'g') },
+          { query: 'aipim', rx: new RegExp(qtyPrefix + '\\b(?:aipim|mandioca|macaxeira)(?:\\s+500\\s*g?)?\\b', 'g') },
+          { query: 'polenta', rx: new RegExp(qtyPrefix + '\\b(?:polenta|polentinha)(?:\\s+500\\s*g?)?\\b', 'g') },
+          { query: 'calabresa', rx: new RegExp(qtyPrefix + '\\bcalabresas?\\b', 'g') },
+          { query: 'tilapia', rx: new RegExp(qtyPrefix + '\\b(?:iscas?\\s+(?:de\\s+)?(?:peixe\\s+)?(?:tilapia)?|peixe\\s+tilapia|tilapia|peixe)(?:\\s+400\\s*g?)?\\b', 'g') },
+          { query: 'tulipa de frango', rx: new RegExp(qtyPrefix + '\\b(?:tulipas?(?:\\s+de\\s+frango)?|asinhas?(?:\\s+de\\s+frango)?)\\b', 'g') }
+        ];
+
+        patterns.forEach(p => {
+          p.rx.lastIndex = 0;
+          let m;
+          while ((m = p.rx.exec(norm)) !== null) {
+            const start = m.index;
+            const end = m.index + m[0].length;
+            if (isRangeUsed(start, end)) continue;
+            markRange(start, end);
+            const qty = m[1] ? Math.max(1, parseInt(m[1], 10)) : 1;
+            foundItems.push({ query: p.query, qty: qty, pos: start });
+          }
+        });
+
+        // Fallback dinâmico para itens customizados cadastrados pelo usuário que não estão nos padrões fixos
+        if (state.menu && state.menu.length > 28) {
+          const customItems = state.menu.slice(28);
+          customItems.forEach(item => {
+            const itemNorm = normalizeAiStr(item.name);
+            if (!itemNorm || itemNorm.length < 3) return;
+            const esc = itemNorm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const rx = new RegExp(qtyPrefix + '\\b' + esc + '\\b', 'g');
+            let m;
+            while ((m = rx.exec(norm)) !== null) {
+              const start = m.index;
+              const end = m.index + m[0].length;
+              if (isRangeUsed(start, end)) continue;
+              markRange(start, end);
+              const qty = m[1] ? Math.max(1, parseInt(m[1], 10)) : 1;
+              foundItems.push({ query: item.name, qty: qty, pos: start });
+            }
+          });
+        }
+
+        foundItems.sort((a, b) => a.pos - b.pos);
+        return foundItems.map(f => ({ query: f.query, qty: f.qty }));
+      }
+
+      function buildSpokenFinanceSummary(rep) {
+        const parts = [
+          'Hoje você vendeu ' + formatMoney(rep.grossRevenue) + ' em ' + rep.orderCount + (rep.orderCount === 1 ? ' pedido' : ' pedidos') +
+          ' (' + rep.totalItemsSold + (rep.totalItemsSold === 1 ? ' item vendido' : ' itens vendidos') + ').'
+        ];
+        if (rep.totalServiceFee > 0) {
+          parts.push('De 10% do garçom deu ' + formatMoney(rep.totalServiceFee) + '.');
+        } else {
+          parts.push('10% do garçom: ' + formatMoney(0) + '.');
+        }
+        if (rep.totalExpenses > 0) {
+          parts.push('Despesas: ' + formatMoney(rep.totalExpenses) + '.');
+        }
+        parts.push('Lucro líquido no caixa: ' + formatMoney(rep.netProfit) + '!');
+        return parts.join(' ');
+      }
+
+      function runOfflinePartnerNlp(rawText) {
+        const text = String(rawText || '').trim();
+        const norm = normalizeAiStr(text);
+        const normNum = convertPortugueseNumberWords(norm);
+        const actions = [];
+
+        if (!text) {
+          return {
+            reply: 'Fala comigo, irmão! Não chegou nenhum comando aqui. Tenta de novo!',
+            actions: []
+          };
+        }
+
+        // 0) Chip ou pedido de ajuda / "montar pedido"
+        if (/^(montar pedido|novo pedido|como funciona|ajuda|socorro|oi|ola|e ai|fala|bom dia|boa tarde|boa noite)$/.test(norm)) {
+          if (norm === 'montar pedido' || norm === 'novo pedido') {
+            return {
+              reply: 'Bora montar! Toca no microfone e fala direto, tipo: "Bota duas batatas fritas e um açaí 500 pro João, guarda-sol azul, no pix com 10%". Depois é só falar "manda o pedido"!',
+              actions: []
+            };
+          }
+          return {
+            reply: 'Fala, irmão! 🏖️ Pode mandar no microfone: montar pedido com 10% e pagamento, "quanto vendi hoje", "lança 40 reais de gelo de despesa", "pausa camarão crocante", "cancela o último pedido", "trava o GPS" ou "finalizar dia"!',
+            actions: []
+          };
+        }
+
+        // 1) Finalizar dia / turno / expediente
+        if (/(finaliz\w*|fech\w*|encerr\w*).*(dia|turno|expediente|caixa)|^fechamento$/.test(norm)) {
+          const rep = computeFinanceReport();
+          return {
+            reply: 'Fechou, irmão! Abrindo o Finalizar Dia / Turno agora. Hoje deu ' + formatMoney(rep.grossRevenue) + ' bruto e ' + formatMoney(rep.netProfit) + ' de lucro líquido!',
+            actions: [{ type: 'open_closing' }]
+          };
+        }
+
+        // 2) Relatório financeiro / Quanto vendi hoje
+        if (/(quanto.*(vend|fatur|lucr|deu|ta|entrou|fiz)|resumo.*(dia|caixa|venda|financeiro|turno)|como.*(ta|esta).*caixa|faturamento|saldo.*dia|total.*hoje|lucro.*hoje|quanto.*garcom)/.test(norm)) {
+          const rep = computeFinanceReport();
+          return {
+            reply: 'Bora conferir o caixa, irmão! ' + buildSpokenFinanceSummary(rep),
+            actions: [{ type: 'report_summary' }]
+          };
+        }
+
+        // 3) Cancelar / Excluir pedido específico ou último
+        const cancelOrderMatch = normNum.match(/(?:cancel\w*|apag\w*|remov\w*|exclu\w*|estorn\w*|desfaz\w*|tir\w*).*(?:pedido\s*(?:numero\s*|n\s*)?(\d+|ultimo|ultima)|(?:ultimo|ultima)\s*pedido)/);
+        if (cancelOrderMatch) {
+          const rawTarget = cancelOrderMatch[1];
+          const target = (rawTarget && /^\d+$/.test(rawTarget)) ? parseInt(rawTarget, 10) : 'last';
+          return {
+            reply: target === 'last'
+              ? 'Beleza, irmão! Cancelando o último pedido registrado e atualizando o caixa agora.'
+              : 'Beleza, irmão! Cancelando o pedido #' + target + ' e atualizando o caixa agora.',
+            actions: [{ type: 'cancel_order', target: target }]
+          };
+        }
+
+        // 4) Lançar despesa / sangria
+        const hasExpenseKeyword = /\b(despesas?|sangrias?|gastei|gasto|paguei|comprei|custo)\b/.test(norm);
+        const expenseAmountMatch = text.match(/(?:r\$\s*)?(\d+(?:[.,]\d{1,2})?)\s*(?:reais|real|conto|pila|r\$)?/i) ||
+                                   normNum.match(/\b(\d+(?:[.,]\d{1,2})?)\s*(?:reais|real)\b/);
+        if (hasExpenseKeyword && expenseAmountMatch) {
+          const amount = parseMoney(expenseAmountMatch[1]);
+          // Tenta extrair a descrição removendo verbos, valor e palavra despesa
+          let desc = text
+            .replace(/(?:r\$\s*)?\d+(?:[.,]\d{1,2})?\s*(?:reais|real|conto|pila|r\$)?/gi, ' ')
+            .replace(/\b(ó|o|irm[aã]o|lan[çc]a\w*|anot\w*|registr\w*|adicion\w*|coloc\w*|bot\w*|gastei|gasto|paguei|comprei|despesas?|sangrias?|valor|hoje|no\s+caixa|do\s+dia|por\s+favor|de|da|do|com|para|pra|em|um|uma)\b/gi, ' ')
+            .replace(/[,.;:!?]+/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+          desc = desc ? capitalizeWords(desc) : 'Despesa';
+          if (amount > 0) {
+            return {
+              reply: 'Anotado, irmão! Lancei ' + formatMoney(amount) + ' de despesa (' + desc + ') no caixa de hoje.',
+              actions: [{ type: 'add_expense', desc: desc, amount: amount }]
+            };
+          }
+        }
+
+        // 5) Alterar preço no cardápio
+        const priceMatch = normNum.match(/(?:mud\w*|alter\w*|troc\w*|atualiz\w*|coloc\w*|bot\w*|defin\w*).*(?:preco|valor).*?(?:da|do|de)?\s*(.+?)\s*(?:para|pra|por|em|a)\s*(?:r\$\s*)?(\d+(?:[.,]\d{1,2})?)/) ||
+                           normNum.match(/(?:preco|valor)\s+(?:da|do|de)\s+(.+?)\s+(?:para|pra|eh|e|agora)\s*(?:r\$\s*)?(\d+(?:[.,]\d{1,2})?)/);
+        if (priceMatch) {
+          const query = priceMatch[1].replace(/\b(no cardapio|reais|real)\b/g, '').trim();
+          const price = parseMoney(priceMatch[2]);
+          if (query && price > 0) {
+            return {
+              reply: 'Fechou, irmão! Atualizando o preço no cardápio para ' + formatMoney(price) + '.',
+              actions: [{ type: 'update_price', query: query, price: price }]
+            };
+          }
+        }
+
+        // 6) Pausar / Esgotar ou Reativar item no cardápio
+        const pauseMatch = norm.match(/^(?:(?:o|ei|fala)\s+irmao\s+)?(?:paus\w*|esgot\w*|acabou|acaba\w*|desativ\w*|tir\w*\s+do\s+cardapio)\s+(?:o|a|os|as)?\s*(.+)$/);
+        if (pauseMatch && !/\bpedido\b/.test(norm)) {
+          const q = pauseMatch[1].replace(/\b(do cardapio|no cardapio|por favor|irmao)\b/g, '').trim();
+          if (q) {
+            return {
+              reply: 'Tranquilo, irmão! Pausando "' + q + '" no cardápio pra ninguém pedir.',
+              actions: [{ type: 'toggle_sold_out', query: q, soldOut: true }]
+            };
+          }
+        }
+
+        const reactivateMatch = norm.match(/^(?:(?:o|ei|fala)\s+irmao\s+)?(?:reativ\w*|ativ\w*|disponibiliz\w*|volt\w*)\s+(?:o|a|os|as)?\s*(.+)$/);
+        if (reactivateMatch && !/\bgps\b|\blocalizacao\b/.test(norm)) {
+          const q = reactivateMatch[1].replace(/\b(no cardapio|pro cardapio|por favor|irmao)\b/g, '').trim();
+          if (q) {
+            return {
+              reply: 'Show, irmão! Reativando "' + q + '" no cardápio agora!',
+              actions: [{ type: 'toggle_sold_out', query: q, soldOut: false }]
+            };
+          }
+        }
+
+        // 7) Travar / Refinar GPS
+        if (/(trav\w*|refin\w*|ativ\w*|lig\w*|peg\w*|atualiz\w*|busc\w*).*(gps|localizacao|satelite|posicao)|^gps$/.test(norm)) {
+          return {
+            reply: 'Bora travar o GPS, irmão! Iniciando refinamento de alta precisão (alvo 2m a 5m).',
+            actions: [{ type: 'trigger_gps' }]
+          };
+        }
+
+        // 8) Limpar carrinho
+        if (/(limp\w*|zer\w*|esvazi\w*|apag\w*).*(carrinho|rascunho|itens|pedido atual|esse pedido)/.test(norm)) {
+          return {
+            reply: 'Fechou! Limpei o carrinho pra começar do zero.',
+            actions: [{ type: 'clear_cart' }]
+          };
+        }
+
+        // 9) Remover item específico do carrinho
+        if (/^(?:(?:o|ei|fala)\s+irmao\s+)?(?:tir\w*|remov\w*|retir\w*)\s+/.test(norm) && !/\bpedido\b|\b10\b|\btaxa\b|\bgarcom\b/.test(norm)) {
+          const remItems = extractItemsFromSpeech(text);
+          if (remItems.length > 0) {
+            return {
+              reply: 'Beleza, irmão! Tirei do carrinho pra você.',
+              actions: [{ type: 'remove_items', items: remItems }]
+            };
+          }
+        }
+
+        // 10) Fluxo de montagem/alteração de pedido (+ envio opcional na mesma frase!)
+        const wantsSend = /(mand\w*|envi\w*|dispar\w*|solt\w*|confirm\w*).*(pedido|whatsapp|zap|cozinha|silvia|erick|onda)|^(manda|envia|enviar|mandar)(\s+agora|\s+ai|\s+la|\s+ja)?$/.test(norm);
+
+        const itemsToAdd = extractItemsFromSpeech(text);
+        if (itemsToAdd.length > 0) {
+          actions.push({ type: 'add_items', items: itemsToAdd });
+        }
+
+        const setOrder = { type: 'set_order' };
+        let hasSetOrder = false;
+
+        // Pagamento
+        if (/\bpix\b/.test(norm)) {
+          setOrder.payment = 'Pix';
+          hasSetOrder = true;
+        } else if (/\bdinheiro\b|\bespecie\b/.test(norm)) {
+          setOrder.payment = 'Dinheiro';
+          hasSetOrder = true;
+        } else if (/\bcartao\b|\bcredito\b|\bdebito\b|\bmaquininha\b/.test(norm)) {
+          setOrder.payment = 'Cartão';
+          hasSetOrder = true;
+        }
+
+        // Taxa 10% do garçom
+        if (/\b(sem|tira\w*|remov\w*|nao\s+coloc\w*)\s+(?:os?\s+)?(?:10\s*%|10\s+por\s+cento|dez\s+por\s+cento|taxa(?:\s+do\s+garcom)?|garcom)\b/.test(norm)) {
+          setOrder.serviceFee = false;
+          hasSetOrder = true;
+        } else if (/(?:com|mais|coloc\w*|bot\w*|adicion\w*|\+)?\s*(?:10\s*%|10\s+por\s+cento|dez\s+por\s+cento)|taxa\s+(?:do\s+garcom|de\s+servico)|10\s*%\s*(?:do\s+)?garcom/.test(norm)) {
+          setOrder.serviceFee = true;
+          hasSetOrder = true;
+        }
+
+        // Cópia cliente
+        if (/copia\s+pr[oa]\s+cliente|envi\w*\s+(?:copia\s+)?pr[oa]\s+cliente|mand\w*\s+(?:copia\s+)?pr[oa]\s+cliente/.test(norm)) {
+          setOrder.sendToCustomer = true;
+          hasSetOrder = true;
+        }
+
+        // Telefone (10-11 dígitos)
+        const phoneMatch = text.match(/(?:\(?\d{2}\)?\s*)?9?\d{4}[\s-]?\d{4}\b/);
+        if (phoneMatch) {
+          const digits = phoneMatch[0].replace(/\D/g, '');
+          if (digits.length >= 10 && digits.length <= 13) {
+            setOrder.customerPhone = digits;
+            hasSetOrder = true;
+          }
+        }
+
+        // Ponto de referência na praia
+        const refMatch = text.match(/\b((?:guarda[\s-]?sol|barraca|cadeira|quiosque|posto\s*\d+|mesa\s*\d+|perto\s+d[oa])[^,.;]*)/i) ||
+                         text.match(/\brefer[eê]ncia\s*[:\-]?\s*([^,.;]+)/i);
+        if (refMatch) {
+          const cleanRef = cleanTrailingCommandWords(refMatch[1]);
+          if (cleanRef && cleanRef.length >= 3) {
+            setOrder.reference = capitalizeWords(cleanRef);
+            hasSetOrder = true;
+          }
+        }
+
+        // Nome do cliente
+        const nameMatch = text.match(/\b(?:pro|pra|para\s+o|para\s+a|para|cliente|nome(?:\s+do\s+cliente)?(?:\s+[eé])?)\s+([A-ZÀ-Úa-zà-ú]{2,}(?:\s+[A-ZÀ-Úa-zà-ú]{2,})?)/i);
+        if (nameMatch) {
+          let candName = cleanTrailingCommandWords(nameMatch[1]);
+          // Remove segunda palavra se for um conector/referência
+          const parts = candName.split(/\s+/);
+          const badSecond = /^(guarda|barraca|cadeira|quiosque|mesa|posto|no|na|com|sem|pix|dinheiro|cartao|cartão|obs|perto|e|manda|envia|hoje)$/i;
+          if (parts.length > 1 && badSecond.test(parts[1])) {
+            candName = parts[0];
+          }
+          const badFirst = /^(o|a|os|as|um|uma|cliente|pix|dinheiro|cartao|cartão|guarda|barraca|quiosque|mesa|gps|dia|turno|caixa|cozinha|whatsapp|zap|mim|voce|você)$/i;
+          if (candName && !badFirst.test(parts[0])) {
+            setOrder.customerName = capitalizeWords(candName);
+            hasSetOrder = true;
+          }
+        }
+
+        // Observações
+        const obsMatch = text.match(/\bobs(?:erva[çc][aã]o|erva[çc][oõ]es)?\s*[:\-]?\s*([^.;]+)/i) ||
+                         text.match(/\b(sem\s+(?:cebola|sal|lim[aã]o|pimenta|tomate|maionese|ketchup|molho|gelo)[^,.;]*|molho\s+[aà]\s+parte[^,.;]*|bem\s+(?:passad[oa]|frit[oa]|gelad[oa]|crocante)[^,.;]*)/i);
+        if (obsMatch) {
+          const cleanObs = cleanTrailingCommandWords(obsMatch[1]);
+          if (cleanObs) {
+            setOrder.notes = cleanObs;
+            hasSetOrder = true;
+          }
+        }
+
+        if (hasSetOrder) {
+          actions.push(setOrder);
+        }
+
+        if (wantsSend) {
+          actions.push({ type: 'send_order' });
+        }
+
+        if (actions.length > 0) {
+          const partsReply = [];
+          if (itemsToAdd.length > 0) {
+            partsReply.push('anotei os itens no pedido');
+          }
+          if (hasSetOrder) {
+            const dets = [];
+            if (setOrder.customerName) dets.push('cliente ' + setOrder.customerName);
+            if (setOrder.reference) dets.push(setOrder.reference);
+            if (setOrder.payment) dets.push('no ' + setOrder.payment);
+            if (setOrder.serviceFee === true) dets.push('com 10% do garçom');
+            if (setOrder.serviceFee === false) dets.push('sem 10%');
+            if (dets.length) partsReply.push(dets.join(', '));
+          }
+          if (wantsSend) {
+            partsReply.push('e já tô mandando o pedido pro WhatsApp');
+          }
+          return {
+            reply: 'Fechou, irmão! ' + (partsReply.length ? capitalizeWords(partsReply.join(' — ')) : 'Pedido atualizado') + '!',
+            actions: actions
+          };
+        }
+
+        // Não reconheceu comando específico
+        return {
+          reply: 'Opa, irmão! Não peguei certinho esse comando offline. Tenta falar assim: "duas batatas fritas e um açaí 500 pro João no pix com 10%", "quanto vendi hoje?", "lança 40 reais de gelo de despesa" ou "cancela o último pedido"!',
+          actions: []
+        };
+      }
+
+      // ----- CÉREBRO GEMINI CONVERSACIONAL -----
+      function buildGeminiSystemPrompt() {
+        const menuCompact = state.menu.map(m =>
+          m.name + ' [' + m.category + '] ' + formatMoney(m.price) + (m.soldOut ? ' (ESGOTADO)' : '')
+        ).join(' | ');
+
+        const totals = getCartTotals();
+        const cartCompact = totals.entries.length
+          ? totals.entries.map(e => e.qty + 'x ' + e.name).join(', ') +
+            ' | Total: ' + formatMoney(totals.totalAmount) +
+            (totals.hasServiceFee ? ' (c/ 10%)' : '') +
+            ' | Pag: ' + ui.draft.payment +
+            (ui.draft.customerName ? (' | Cli: ' + ui.draft.customerName) : '') +
+            (ui.draft.referencePoint ? (' | Ref: ' + ui.draft.referencePoint) : '')
+          : 'Carrinho vazio';
+
+        const recentOrders = state.orders.slice(-6).map(o =>
+          '#' + o.number + ' ' + (o.customer || 'Cliente') + ' ' + formatMoney(o.total) + ' (' + o.payment + ')'
+        ).join(' | ') || 'Nenhum pedido ainda';
+
+        const rep = computeFinanceReport();
+        const finCompact = 'Bruto ' + formatMoney(rep.grossRevenue) + ', ' + rep.orderCount + ' ped, ' +
+          rep.totalItemsSold + ' itens, 10% garçom ' + formatMoney(rep.totalServiceFee) +
+          ', Despesas ' + formatMoney(rep.totalExpenses) + ', Lucro ' + formatMoney(rep.netProfit);
+
+        return [
+          'Você é o Parceiro IA do app Praia Pedidos (' + (state.storeName || DEFAULT_STORE_NAME) + ').',
+          'Fale SEMPRE como um parceiro brasileiro parceiro de trabalho na praia ("Fechou, irmão!", direto, animado, curto para ser falado em voz alta em pt-BR).',
+          'RESPONDA EXCLUSIVAMENTE UM JSON VÁLIDO no formato: {"reply":"texto curto em pt-BR","actions":[...]}. Não escreva nada fora do JSON.',
+          'Ações válidas em "actions":',
+          '- {"type":"add_items","items":[{"query":"nome item","qty":1}]}',
+          '- {"type":"remove_items","items":[{"query":"nome item","qty":1}]}',
+          '- {"type":"clear_cart"}',
+          '- {"type":"set_order","customerName":"","customerPhone":"","reference":"","notes":"","payment":"Pix|Dinheiro|Cartão","serviceFee":true,"sendToCustomer":false,"useGps":true} (inclua apenas campos alterados)',
+          '- {"type":"send_order"}',
+          '- {"type":"cancel_order","target":"last" ou numero}',
+          '- {"type":"add_expense","desc":"","amount":40}',
+          '- {"type":"toggle_sold_out","query":"","soldOut":true}',
+          '- {"type":"update_price","query":"","price":45}',
+          '- {"type":"trigger_gps"}',
+          '- {"type":"open_closing"}',
+          '- {"type":"report_summary"}',
+          'CARDÁPIO ATUAL: ' + menuCompact,
+          'CARRINHO ATUAL (Pedido #' + state.nextOrderNumber + '): ' + cartCompact,
+          'ÚLTIMOS PEDIDOS: ' + recentOrders,
+          'FINANCEIRO HOJE: ' + finCompact
+        ].join('\n');
+      }
+
+      function extractJsonFromGeminiReply(raw) {
+        const str = String(raw || '').trim();
+        if (!str) return null;
+        try {
+          return JSON.parse(str);
+        } catch (e) {}
+        const fence = str.match(/```(?:json)?\s*([\s\S]*?)```/i);
+        if (fence && fence[1]) {
+          try {
+            return JSON.parse(fence[1].trim());
+          } catch (e) {}
+        }
+        const firstBrace = str.indexOf('{');
+        const lastBrace = str.lastIndexOf('}');
+        if (firstBrace !== -1 && lastBrace > firstBrace) {
+          try {
+            return JSON.parse(str.slice(firstBrace, lastBrace + 1));
+          } catch (e) {}
+        }
+        return null;
+      }
+
+      function pushAiMessage(role, text, chips, mode) {
+        ui.ai.messages.push({
+          role: role,
+          text: String(text || ''),
+          chips: Array.isArray(chips) ? chips : [],
+          time: getTimeNow(),
+          mode: mode || ''
+        });
+        if (ui.ai.messages.length > 40) {
+          ui.ai.messages = ui.ai.messages.slice(-40);
+        }
+        renderAiMessages();
+      }
+
+      function finalizeAiReply(replyText, actions, modeTag, extraChips) {
+        const execRes = executeAiActions(actions);
+        let finalReply = String(replyText || '').trim();
+
+        // Enriquece resposta com total atualizado do carrinho ou detalhes de cancelamento/relatório
+        if (actions && actions.some(a => a && a.type === 'cancel_order') && execRes.notes.length) {
+          finalReply = execRes.notes.join(' ');
+        } else if (actions && actions.some(a => a && a.type === 'report_summary') && execRes.report && !finalReply) {
+          finalReply = buildSpokenFinanceSummary(execRes.report);
+        } else if (actions && actions.some(a => a && (a.type === 'add_items' || a.type === 'set_order')) && !actions.some(a => a && a.type === 'send_order')) {
+          const totals = getCartTotals();
+          if (totals.totalQty > 0 && finalReply.indexOf('R$') === -1) {
+            finalReply += ' Total atual: ' + formatMoney(totals.totalAmount) + (totals.hasServiceFee ? ' (já com 10%).' : '.');
+          }
+        }
+
+        const allChips = (Array.isArray(extraChips) ? extraChips : []).concat(execRes.chips);
+        pushAiMessage('bot', finalReply || 'Feito, irmão!', allChips, modeTag || 'offline');
+
+        if (ui.ai.voiceEnabled && finalReply) {
+          Bridge.speakText(finalReply);
+        }
+      }
+
+      function handleAiUserMessage(text) {
+        const clean = String(text || '').trim();
+        if (!clean) return;
+
+        Bridge.stopSpeaking();
+        pushAiMessage('user', clean, [], '');
+
+        const apiKey = Bridge.getAiApiKey();
+        const canUseGemini = !!(apiKey && Bridge.hasNative() && typeof window.AndroidBridge.callGeminiAssistant === 'function');
+
+        if (canUseGemini) {
+          ui.ai.busy = true;
+          ui.ai.pendingUserText = clean;
+          renderAiPartnerUi();
+
+          const systemPrompt = buildGeminiSystemPrompt();
+          const historySlice = ui.ai.messages
+            .slice(-9, -1)
+            .filter(m => m.mode !== 'system')
+            .map(m => ({ role: m.role === 'user' ? 'user' : 'model', text: m.text }));
+
+          clearTimeout(ui.ai.pendingTimer);
+          ui.ai.pendingTimer = setTimeout(() => {
+            if (ui.ai.busy && ui.ai.pendingUserText === clean) {
+              window.onNativeAiResponse(false, 'Tempo esgotado na conexão com o Gemini.');
+            }
+          }, 18000);
+
+          const dispatched = Bridge.callGeminiAssistant(systemPrompt, JSON.stringify(historySlice), clean);
+          if (dispatched) return;
+
+          // Fallback imediato se não conseguiu despachar
+          clearTimeout(ui.ai.pendingTimer);
+          ui.ai.busy = false;
+          ui.ai.pendingUserText = '';
+        }
+
+        // Modo Offline Inteligente (instantâneo e 100% offline!)
+        const offlineRes = runOfflinePartnerNlp(clean);
+        finalizeAiReply(offlineRes.reply, offlineRes.actions, 'offline', []);
+        renderAiPartnerUi();
+      }
+
+      // ----- UI DO PARCEIRO IA -----
+      function renderAiMessages() {
+        const box = document.getElementById('ai-chat-messages');
+        if (!box) return;
+
+        let html = ui.ai.messages.map(m => {
+          const isUser = m.role === 'user';
+          const chipsHtml = (!isUser && m.chips && m.chips.length)
+            ? '<div class="ai-action-chips">' + m.chips.map(c => {
+                const cls = c.tone ? (' ' + c.tone) : '';
+                return '<span class="ai-action-chip' + cls + '">' + escapeHtml(c.label) + '</span>';
+              }).join('') + '</div>'
+            : '';
+          const modeLbl = !isUser && m.mode === 'gemini' ? ' • ✨ Gemini' : (!isUser && m.mode === 'offline' ? ' • ⚡ Offline' : '');
+          return '<div class="ai-msg-row ' + (isUser ? 'user' : 'bot') + '">' +
+            '<div class="ai-bubble">' + escapeHtml(m.text) + chipsHtml + '</div>' +
+            '<div class="ai-msg-meta">' + (isUser ? 'Você' : 'Parceiro IA') + ' • ' + escapeHtml(m.time || '') + modeLbl + '</div>' +
+          '</div>';
+        }).join('');
+
+        if (ui.ai.busy) {
+          html += '<div class="ai-msg-row bot">' +
+            '<div class="ai-bubble" style="color:var(--ocean-dark); font-weight:700;">⏳ Pensando com Gemini...</div>' +
+          '</div>';
+        }
+
+        box.innerHTML = html;
+        box.scrollTop = box.scrollHeight;
+      }
+
+      function renderAiPartnerUi() {
+        const backdrop = document.getElementById('ai-modal-backdrop');
+        const fab = document.getElementById('ai-fab-btn');
+        const modeBadge = document.getElementById('ai-mode-badge');
+        const ttsBtn = document.getElementById('ai-tts-toggle-btn');
+        const keyPanel = document.getElementById('ai-key-panel');
+        const clearKeyBtn = document.getElementById('ai-clear-key-btn');
+        const micBtn = document.getElementById('ai-mic-btn');
+        const micLabel = document.getElementById('ai-mic-btn-label');
+        const liveBar = document.getElementById('ai-live-transcript');
+        const liveText = document.getElementById('ai-live-transcript-text');
+        const sendBtn = document.getElementById('ai-send-btn');
+
+        const hasKey = !!Bridge.getAiApiKey();
+        const isListening = ui.ai.voiceState === 'listening';
+
+        if (backdrop) backdrop.classList.toggle('open', !!ui.ai.open);
+        if (fab) fab.classList.toggle('is-listening', isListening);
+
+        if (modeBadge) {
+          modeBadge.className = 'ai-mode-badge' + (hasKey ? ' gemini' : '');
+          modeBadge.textContent = hasKey ? '✨ Modo Gemini IA' : '⚡ Modo Offline Inteligente';
+        }
+
+        if (ttsBtn) {
+          ttsBtn.className = 'ai-icon-btn ' + (ui.ai.voiceEnabled ? 'active' : 'muted');
+          ttsBtn.textContent = ui.ai.voiceEnabled ? '🔊 Voz' : '🔇 Mudo';
+        }
+
+        if (keyPanel) keyPanel.classList.toggle('open', !!ui.ai.keyPanelOpen);
+        if (clearKeyBtn) clearKeyBtn.style.display = hasKey ? 'inline-flex' : 'none';
+
+        if (micBtn && micLabel) {
+          micBtn.classList.toggle('listening', isListening);
+          if (isListening) {
+            micLabel.textContent = '🔴 Ouvindo... (toque p/ parar)';
+          } else if (ui.ai.voiceState === 'processing') {
+            micLabel.textContent = '⏳ Entendendo fala...';
+          } else {
+            micLabel.textContent = 'Falar agora';
+          }
+        }
+
+        if (liveBar && liveText) {
+          const showLive = isListening || !!ui.ai.livePartialText;
+          liveBar.classList.toggle('visible', showLive);
+          liveText.textContent = ui.ai.livePartialText
+            ? ('🔴 "' + ui.ai.livePartialText + '"')
+            : (ui.ai.voiceStatusMsg || '🔴 Ouvindo... pode falar!');
+        }
+
+        if (sendBtn) sendBtn.disabled = !!ui.ai.busy;
+
+        renderAiMessages();
+      }
+
+      window.openAiPartnerModal = function () {
+        ui.ai.open = true;
+        const inp = document.getElementById('ai-api-key-input');
+        if (inp) inp.value = Bridge.getAiApiKey();
+        renderAiPartnerUi();
+      };
+
+      window.closeAiPartnerModal = function () {
+        if (ui.ai.voiceState === 'listening') {
+          Bridge.stopVoiceInput();
+        }
+        ui.ai.open = false;
+        ui.ai.keyPanelOpen = false;
+        renderAiPartnerUi();
+      };
+
+      window.onAiBackdropClick = function (e) {
+        if (e.target && e.target.id === 'ai-modal-backdrop') {
+          closeAiPartnerModal();
+        }
+      };
+
+      window.toggleAiVoiceOutput = function () {
+        ui.ai.voiceEnabled = !ui.ai.voiceEnabled;
+        if (!ui.ai.voiceEnabled) {
+          Bridge.stopSpeaking();
+        }
+        renderAiPartnerUi();
+        Bridge.showToast(ui.ai.voiceEnabled ? '🔊 Voz do Parceiro IA ativada' : '🔇 Voz do Parceiro IA silenciada');
+      };
+
+      window.toggleAiKeyPanel = function () {
+        ui.ai.keyPanelOpen = !ui.ai.keyPanelOpen;
+        const inp = document.getElementById('ai-api-key-input');
+        if (inp && ui.ai.keyPanelOpen) {
+          inp.value = Bridge.getAiApiKey();
+        }
+        renderAiPartnerUi();
+      };
+
+      window.saveAiApiKeyFromUi = function () {
+        const inp = document.getElementById('ai-api-key-input');
+        const val = inp ? inp.value.trim() : '';
+        Bridge.saveAiApiKey(val);
+        ui.ai.keyPanelOpen = false;
+        renderAiPartnerUi();
+        if (val) {
+          Bridge.showToast('✨ Chave Gemini salva! Modo Gemini IA ativo.');
+        } else {
+          Bridge.showToast('⚡ Modo Offline Inteligente ativo.');
+        }
+      };
+
+      window.clearAiApiKeyFromUi = function () {
+        Bridge.saveAiApiKey('');
+        const inp = document.getElementById('ai-api-key-input');
+        if (inp) inp.value = '';
+        ui.ai.keyPanelOpen = false;
+        renderAiPartnerUi();
+        Bridge.showToast('Chave removida. Voltando ao Modo Offline Inteligente.');
+      };
+
+      window.toggleAiVoiceListening = function () {
+        if (ui.ai.voiceState === 'listening') {
+          Bridge.stopVoiceInput();
+          ui.ai.voiceState = 'idle';
+          ui.ai.livePartialText = '';
+          renderAiPartnerUi();
+          return;
+        }
+        Bridge.stopSpeaking();
+        ui.ai.voiceState = 'listening';
+        ui.ai.livePartialText = '';
+        ui.ai.voiceStatusMsg = '🔴 Ouvindo... pode falar!';
+        renderAiPartnerUi();
+        Bridge.startVoiceInput();
+      };
+
+      window.sendAiQuickChip = function (text) {
+        if (ui.ai.busy) return;
+        handleAiUserMessage(text);
+      };
+
+      window.sendAiTextFromInput = function () {
+        if (ui.ai.busy) return;
+        const inp = document.getElementById('ai-text-input');
+        if (!inp) return;
+        const val = inp.value.trim();
+        if (!val) return;
+        inp.value = '';
+        handleAiUserMessage(val);
+      };
+
+      window.onAiInputKeydown = function (e) {
+        if (e && e.key === 'Enter') {
+          e.preventDefault();
+          sendAiTextFromInput();
+        }
+      };
+
+      // ----- CALLBACKS NATIVOS DE VOZ E IA EXPOSTOS EM WINDOW -----
+      window.onNativeVoiceState = function (voiceState, msg) {
+        const st = String(voiceState || 'idle').trim().toLowerCase();
+        const safeMsg = String(msg || '').trim();
+        if (st === 'listening' || st === 'ready' || st === 'recording') {
+          ui.ai.voiceState = 'listening';
+          ui.ai.voiceStatusMsg = safeMsg || '🔴 Ouvindo... pode falar!';
+        } else if (st === 'processing' || st === 'recognizing') {
+          ui.ai.voiceState = 'processing';
+          ui.ai.voiceStatusMsg = safeMsg || '⏳ Processando sua fala...';
+        } else if (st === 'error' || st === 'permission_denied') {
+          ui.ai.voiceState = 'idle';
+          ui.ai.livePartialText = '';
+          ui.ai.voiceStatusMsg = '';
+          if (safeMsg) {
+            Bridge.showToast(safeMsg);
+          }
+        } else {
+          ui.ai.voiceState = 'idle';
+          ui.ai.livePartialText = '';
+          ui.ai.voiceStatusMsg = '';
+        }
+        renderAiPartnerUi();
+      };
+
+      window.onNativeVoicePartial = function (text) {
+        ui.ai.livePartialText = String(text || '').trim();
+        if (ui.ai.voiceState !== 'listening') {
+          ui.ai.voiceState = 'listening';
+        }
+        renderAiPartnerUi();
+      };
+
+      window.onNativeVoiceResult = function (text) {
+        const spoken = String(text || '').trim();
+        ui.ai.voiceState = 'idle';
+        ui.ai.livePartialText = '';
+        ui.ai.voiceStatusMsg = '';
+        renderAiPartnerUi();
+        if (spoken) {
+          handleAiUserMessage(spoken);
+        }
+      };
+
+      window.onNativeAiResponse = function (ok, payload) {
+        clearTimeout(ui.ai.pendingTimer);
+        const pendingText = ui.ai.pendingUserText;
+        ui.ai.busy = false;
+        ui.ai.pendingUserText = '';
+
+        const isOk = ok === true || ok === 'true' || ok === 1;
+        if (isOk) {
+          const parsed = extractJsonFromGeminiReply(payload);
+          if (parsed && typeof parsed === 'object') {
+            const replyText = typeof parsed.reply === 'string' && parsed.reply.trim()
+              ? parsed.reply.trim()
+              : 'Fechou, irmão! Comando executado.';
+            const actions = Array.isArray(parsed.actions) ? parsed.actions : [];
+            finalizeAiReply(replyText, actions, 'gemini', []);
+            renderAiPartnerUi();
+            return;
+          }
+          const plain = String(payload || '').trim();
+          if (plain) {
+            finalizeAiReply(plain, [], 'gemini', []);
+            renderAiPartnerUi();
+            return;
+          }
+        }
+
+        // Fallback automático instantâneo para o Motor Offline Inteligente (sem internet na praia!)
+        if (pendingText) {
+          const offlineRes = runOfflinePartnerNlp(pendingText);
+          finalizeAiReply(
+            offlineRes.reply,
+            offlineRes.actions,
+            'offline',
+            [{ label: '⚡ Fallback Offline', tone: 'info' }]
+          );
+        } else {
+          pushAiMessage('bot', 'Sem sinal do Gemini agora, irmão — mas sigo 100% no Modo Offline Inteligente!', [{ label: '⚡ Modo Offline', tone: 'info' }], 'offline');
+        }
+        renderAiPartnerUi();
+      };
+
       window.onAndroidBack = function () {
+        if (ui.ai && ui.ai.open) {
+          closeAiPartnerModal();
+          return true;
+        }
         if (ui.activeModal) {
           closeModal();
           return true;
@@ -5493,10 +7511,11 @@
       };
 
       // =========================================================================
-      // 16. INICIALIZAÇÃO
+      // 17. INICIALIZAÇÃO
       // =========================================================================
       syncDraftInputs();
       renderAll();
+      renderAiPartnerUi();
     })();
   </script>
 </body>
