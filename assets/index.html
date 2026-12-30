@@ -2465,7 +2465,11 @@
         <div class="field">
           <span class="field-label">Forma de pagamento</span>
           <div class="payment-grid" id="payment-selector">
-            <button type="button" class="pay-btn active" data-pay="Pix" onclick="selectPayment('Pix')">
+            <button type="button" class="pay-btn active" data-pay="A definir" onclick="selectPayment('A definir')" style="grid-column: 1 / -1;">
+              <span class="pay-emoji">⏳</span>
+              <span>A definir (escolher depois)</span>
+            </button>
+            <button type="button" class="pay-btn" data-pay="Pix" onclick="selectPayment('Pix')">
               <span class="pay-emoji">💠</span>
               <span>Pix</span>
             </button>
@@ -3979,7 +3983,7 @@
           sendCopyToCustomer: false,
           referencePoint: '',
           notes: '',
-          payment: 'Pix',
+          payment: 'A definir',
           hasServiceFee: false
         },
         gpsStatus: state.gps && state.gps.lat != null ? 'locked' : 'idle',
@@ -4224,7 +4228,7 @@
         if (order.referencePoint) {
           lines.push('⛱️ *Referência:* ' + order.referencePoint);
         }
-        lines.push('💳 *Pagamento:* ' + order.payment);
+        lines.push('💳 *Pagamento:* ' + (order.payment === 'A definir' ? 'A definir (na entrega)' : order.payment));
         lines.push('');
         lines.push('🍽️ *ITENS:*');
 
@@ -4344,6 +4348,7 @@
         let totalItemsSold = 0;
 
         const payMap = {
+          'A definir': { label: 'A definir', amount: 0, count: 0 },
           'Pix': { label: 'Pix', amount: 0, count: 0 },
           'Dinheiro': { label: 'Dinheiro', amount: 0, count: 0 },
           'Débito': { label: 'Débito', amount: 0, count: 0 },
@@ -4367,7 +4372,7 @@
           itemsSubtotal = round2(itemsSubtotal + ordSub);
           totalServiceFee = round2(totalServiceFee + ordFee);
 
-          const pKey = payMap[ord.payment] ? ord.payment : 'Pix';
+          const pKey = payMap[ord.payment] ? ord.payment : 'A definir';
           payMap[pKey].amount = round2(payMap[pKey].amount + ordTotal);
           payMap[pKey].count += 1;
 
@@ -5257,7 +5262,9 @@
               '</div>' +
               '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:4px;">' +
                 '<span class="badge">' + escapeHtml(ord.time || '') + '</span>' +
-                '<span class="badge badge-sand">' + escapeHtml(ord.payment || 'Pix') + '</span>' +
+                '<button type="button" class="badge ' + ((ord.payment === 'A definir') ? 'badge-pizza' : 'badge-sand') + '" style="cursor:pointer; border:none;" onclick="openChangeOrderPaymentModal(\'' + escapeHtml(ord.id) + '\')" title="Toque para alterar a forma de pagamento">' +
+                  ((ord.payment === 'A definir') ? '⏳ ' : '💳 ') + escapeHtml(ord.payment || 'A definir') + ' ✏️' +
+                '</button>' +
                 (hasPhoto ? '<span class="badge badge-success" style="cursor:pointer;" onclick="openOrderPhotoPreview(\'' + escapeHtml(ord.id) + '\')">📸 Com foto</span>' : '') +
                 (ord.hasServiceFee && Number(ord.serviceFee) > 0 ? '<span class="badge badge-success">🍽️ +10% (' + formatMoney(ord.serviceFee) + ')</span>' : '') +
                 (ord.routedToPizza ? '<span class="badge badge-pizza">🍕🍧 Na Onda Mansa</span>' : '') +
@@ -5470,6 +5477,38 @@
       window.submitOrderFromSummary = function () {
         closeModal();
         window.submitOrder();
+      };
+
+      window.openChangeOrderPaymentModal = function (orderId) {
+        const ord = (state.orders || []).find(o => String(o.id) === String(orderId));
+        if (!ord) return;
+        const options = [
+          { val: 'A definir', emoji: '⏳', label: 'A definir (pendente)' },
+          { val: 'Pix', emoji: '💠', label: 'Pix' },
+          { val: 'Dinheiro', emoji: '💵', label: 'Dinheiro' },
+          { val: 'Débito', emoji: '💳', label: 'Débito' },
+          { val: 'Crédito', emoji: '💳', label: 'Crédito' }
+        ];
+        const html = '<div style="margin-bottom:10px; font-size:13.5px; color:var(--text-secondary);">Escolha a forma de pagamento para o <strong>' + ord.number + 'º Pedido</strong> (' + escapeHtml(ord.customer || 'Cliente') + ' — ' + formatMoney(ord.total) + '):</div>' +
+          '<div style="display:flex; flex-direction:column; gap:8px;">' +
+            options.map(opt => {
+              const isCur = (ord.payment || 'A definir') === opt.val;
+              return '<button type="button" class="btn ' + (isCur ? 'btn-primary' : 'btn-outline') + ' btn-block" onclick="setOrderPaymentMethod(\'' + escapeHtml(ord.id) + '\', \'' + opt.val + '\')">' +
+                opt.emoji + ' ' + opt.label + (isCur ? ' ✓' : '') +
+              '</button>';
+            }).join('') +
+          '</div>';
+        openModal('change-pay', '💳 Alterar Pagamento', html);
+      };
+
+      window.setOrderPaymentMethod = function (orderId, newPay) {
+        const ord = (state.orders || []).find(o => String(o.id) === String(orderId));
+        if (!ord) return;
+        ord.payment = newPay;
+        persist();
+        closeModal();
+        renderAll();
+        Bridge.showToast('Pagamento do ' + ord.number + 'º Pedido atualizado para ' + newPay + '!');
       };
 
       function renderAll() {
@@ -5758,7 +5797,7 @@
           ownerPhone: getLucasOwnPhone(),
           referencePoint: finalRefPoint,
           notes: finalNotes,
-          payment: ui.draft.payment || 'Pix',
+          payment: ui.draft.payment || 'A definir',
           items: entries,
           subtotal: subtotal,
           serviceFee: serviceFee,
@@ -5800,7 +5839,7 @@
           sendCopyToCustomer: false,
           referencePoint: '',
           notes: '',
-          payment: 'Pix',
+          payment: 'A definir',
           hasServiceFee: false
         };
         syncDraftInputs();
