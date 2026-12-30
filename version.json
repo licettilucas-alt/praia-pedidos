@@ -1,6 +1,6 @@
 {
-  "versionCode": 4,
-  "versionName": "1.2.1",
+  "versionCode": 6,
+  "versionName": "1.3.0",
   "apkUrl": "https://raw.githubusercontent.com/licettilucas-alt/praia-pedidos/main/dist/praia-pedidos-latest.apk",
-  "notes": "Pagamento separado em Debito e Credito + Copia automatica do pedido para Lucas + Parceiro IA por voz"
+  "notes": "Logo Na Onda Mansa automatica nos pedidos de pizzas + Foto do guarda-sol direto da camera anexada no WhatsApp + Disparo imediato + Observacoes + Debito/Credito + Parceiro IA"
 }
