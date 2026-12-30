@@ -487,6 +487,26 @@
       display: flex;
     }
 
+    .pizza-banner.mode-porcoes {
+      background: #ECFDF5;
+      border-color: var(--success);
+      color: #065F46;
+    }
+
+    .pizza-banner.mode-porcoes .pizza-banner-sub {
+      color: #047857;
+    }
+
+    .pizza-banner.mode-mixed {
+      background: #EEF2FF;
+      border-color: #4F46E5;
+      color: #312E81;
+    }
+
+    .pizza-banner.mode-mixed .pizza-banner-sub {
+      color: #4338CA;
+    }
+
     .pizza-banner-icon {
       font-size: 22px;
       flex-shrink: 0;
@@ -500,12 +520,18 @@
       margin-top: 2px;
     }
 
-    /* ===== GPS WIDGET ===== */
+    /* ===== GPS WIDGET (ULTRA PRECISÃO 2m-5m) ===== */
     .gps-box {
       background: var(--ocean-light);
       border: 1.5px solid var(--ocean-border);
       border-radius: var(--radius-sm);
-      padding: 10px 12px;
+      padding: 12px;
+    }
+
+    .gps-meter-section {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--ocean-border);
     }
 
     .gps-status-row {
@@ -513,7 +539,6 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-top: 6px;
       flex-wrap: wrap;
     }
 
@@ -522,24 +547,34 @@
       align-items: center;
       gap: 6px;
       font-size: 12.5px;
-      font-weight: 700;
-      padding: 4px 10px;
-      border-radius: 999px;
+      font-weight: 800;
+      padding: 6px 11px;
+      border-radius: 10px;
       background: #FFFFFF;
-      border: 1px solid var(--border);
+      border: 1.5px solid var(--border);
       color: var(--text-secondary);
+      line-height: 1.3;
+      max-width: 100%;
     }
 
+    .gps-pill.ultra,
     .gps-pill.locked {
       background: var(--success-bg);
-      border-color: var(--success-border);
+      border-color: var(--success);
       color: var(--success-dark);
     }
 
+    .gps-pill.good,
     .gps-pill.loading {
       background: var(--sand-light);
-      border-color: var(--sand-border);
+      border-color: var(--sand);
       color: var(--sand-dark);
+    }
+
+    .gps-pill.weak {
+      background: var(--pizza-bg);
+      border-color: var(--pizza);
+      color: #C2410C;
     }
 
     .gps-pill.error {
@@ -549,14 +584,15 @@
     }
 
     .pulse-dot {
-      width: 8px;
-      height: 8px;
+      width: 9px;
+      height: 9px;
       border-radius: 50%;
       background: currentColor;
       display: inline-block;
+      flex-shrink: 0;
     }
 
-    .gps-pill.loading .pulse-dot {
+    .gps-pill.is-pulsing .pulse-dot {
       animation: pulse 1s infinite;
     }
 
@@ -565,12 +601,282 @@
       50% { opacity: 0.3; transform: scale(1.4); }
     }
 
+    .gps-meta-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .gps-meta-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #FFFFFF;
+      border: 1px solid var(--ocean-border);
+      color: var(--ocean-dark);
+    }
+
+    .gps-progress-wrap {
+      margin-top: 8px;
+      background: #FFFFFF;
+      border: 1px solid var(--ocean-border);
+      border-radius: 9px;
+      padding: 7px 9px;
+    }
+
+    .gps-progress-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ocean-dark);
+      margin-bottom: 5px;
+      gap: 6px;
+    }
+
+    .gps-progress-track {
+      height: 8px;
+      background: var(--surface-alt);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .gps-progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--ocean-mid), var(--success));
+      transition: width 0.3s ease;
+    }
+
+    .gps-progress-fill.level-ultra {
+      background: var(--success);
+    }
+
+    .gps-progress-fill.level-good {
+      background: var(--sand);
+    }
+
+    .gps-progress-fill.level-weak {
+      background: var(--pizza);
+    }
+
+    .gps-progress-fill.indeterminate {
+      width: 40% !important;
+      animation: gpsSlide 1.3s ease-in-out infinite;
+    }
+
+    @keyframes gpsSlide {
+      0% { transform: translateX(-60%); }
+      50% { transform: translateX(150%); }
+      100% { transform: translateX(-60%); }
+    }
+
+    .gps-actions-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    .gps-actions-row .btn {
+      flex: 1;
+      min-width: 132px;
+    }
+
     .gps-coords {
       font-size: 11.5px;
       color: var(--text-muted);
-      margin-top: 6px;
+      margin-top: 8px;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       word-break: break-all;
+      background: rgba(255, 255, 255, 0.72);
+      padding: 5px 8px;
+      border-radius: 6px;
+    }
+
+    /* ===== AUTO UPDATE CARD (v1.1.0) ===== */
+    .update-card {
+      background: linear-gradient(180deg, #F0F9FF 0%, #FFFFFF 100%);
+      border: 1.5px solid var(--ocean-border);
+      border-radius: var(--radius);
+      padding: 13px 14px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .update-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .update-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .update-version-pill {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--ocean-dark);
+      color: #FFFFFF;
+    }
+
+    .update-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      line-height: 1.45;
+      border: 1.5px solid var(--border-soft);
+      background: #FFFFFF;
+    }
+
+    .update-box.is-available {
+      background: var(--success-bg);
+      border-color: var(--success);
+      color: #065F46;
+    }
+
+    .update-box.is-latest {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+      color: var(--success-dark);
+      font-weight: 700;
+    }
+
+    .update-box.is-warn {
+      background: var(--sand-light);
+      border-color: var(--sand);
+      color: #92400E;
+      font-weight: 600;
+    }
+
+    .update-box.is-checking {
+      background: var(--ocean-light);
+      border-color: var(--ocean-border);
+      color: var(--ocean-dark);
+      font-weight: 700;
+    }
+
+    .update-notes {
+      margin: 8px 0 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid var(--success-border);
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      white-space: pre-wrap;
+      max-height: 140px;
+      overflow-y: auto;
+    }
+
+    .update-progress-wrap {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--ocean-light);
+      border: 1.5px solid var(--ocean);
+    }
+
+    .update-progress-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--ocean-dark);
+      margin-bottom: 6px;
+    }
+
+    .update-progress-pct {
+      font-size: 14px;
+      font-weight: 900;
+      color: var(--ocean-dark);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .update-progress-track {
+      height: 12px;
+      background: #FFFFFF;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--ocean-border);
+    }
+
+    .update-progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--ocean) 0%, var(--success) 100%);
+      transition: width 0.15s linear;
+    }
+
+    /* ===== DESTAQUE EDITAR ITEM & ATALHO TELA INICIAL ===== */
+    .btn-edit-highlight {
+      background: var(--ocean);
+      color: #FFFFFF;
+      border-color: var(--ocean-dark);
+      box-shadow: 0 2px 5px rgba(12, 74, 110, 0.18);
+    }
+
+    .btn-edit-highlight:active {
+      background: var(--ocean-dark);
+    }
+
+    .shortcut-footer-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      margin-bottom: 12px;
+    }
+
+    .shortcut-footer-info {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      font-weight: 600;
+      line-height: 1.3;
+    }
+
+    /* ===== LEMBRETE OPÇÕES DE AÇAÍ ===== */
+    .acai-guide-banner {
+      display: none;
+      margin: 2px 0 10px;
+      padding: 9px 11px;
+      border-radius: var(--radius-sm);
+      background: #FAF5FF;
+      border: 1.5px solid #D8B4FE;
+      color: #581C87;
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+
+    .acai-guide-banner.visible {
+      display: block;
+    }
+
+    .acai-guide-banner strong {
+      color: #4C1D95;
     }
 
     /* ===== PAYMENT SELECTOR ===== */
@@ -819,11 +1125,58 @@
       font-weight: 700;
     }
 
+    .cart-breakdown-line {
+      font-size: 11px;
+      color: #FDE68A;
+      font-weight: 700;
+      margin-top: 1px;
+      display: none;
+    }
+
+    .cart-breakdown-line.visible {
+      display: block;
+    }
+
     .cart-total-line {
       font-size: 20px;
       font-weight: 900;
       letter-spacing: -0.02em;
       color: #FFFFFF;
+    }
+
+    /* ===== TAXA 10% GARÇOM ===== */
+    .service-fee-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--sand-light);
+      border: 1.5px solid var(--sand-border);
+    }
+
+    .service-fee-box.active {
+      background: var(--success-bg);
+      border-color: var(--success);
+    }
+
+    .service-fee-summary {
+      display: none;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--success-border);
+      font-size: 12.5px;
+      color: var(--success-dark);
+      font-weight: 700;
+    }
+
+    .service-fee-summary.visible {
+      display: block;
+    }
+
+    .service-fee-summary-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 1px 0;
     }
 
     .cart-actions {
@@ -1405,8 +1758,8 @@
         </svg>
       </div>
       <div class="brand-text">
-        <div class="brand-title" id="header-store-name">Quiosque Praia Sol</div>
-        <div class="brand-sub" id="header-subtitle">Praia Pedidos • 100% Offline</div>
+        <div class="brand-title" id="header-store-name">Porções Caiobá &amp; Na Onda Mansa</div>
+        <div class="brand-sub" id="header-subtitle">Praia Pedidos v1.1.0 • 100% Offline</div>
       </div>
     </div>
     <div class="header-pill" id="header-pill">Pedido #1</div>
@@ -1427,37 +1780,62 @@
         <div class="preset-strip" id="order-preset-strip"></div>
         <div class="helper-text" id="order-preset-hint"></div>
         <div class="pizza-banner" id="pizza-alert-banner">
-          <span class="pizza-banner-icon">🍕</span>
+          <span class="pizza-banner-icon" id="pizza-banner-icon">🍕</span>
           <div>
-            <span id="pizza-banner-text">Pizza no pedido — enviando para Pizzas (Pizzaria)</span>
-            <span class="pizza-banner-sub">Seu contato fixo padrão continua salvo para os próximos pedidos.</span>
+            <span id="pizza-banner-text">Roteamento automático ativo</span>
+            <span class="pizza-banner-sub" id="pizza-banner-sub">Seu destino fixo padrão continua salvo para os próximos pedidos.</span>
           </div>
         </div>
       </div>
 
-      <!-- Localização Fixa de Alta Precisão (GPS) -->
+      <!-- Localização Fixa de Ultra Precisão (GPS 2m–5m) -->
       <div class="card">
         <div class="gps-box">
           <div class="switch-row" style="padding: 0;">
             <div>
               <span class="switch-label">📍 Enviar com localização fixa</span>
-              <span class="switch-sub">Inclui link do Google Maps no WhatsApp</span>
+              <span class="switch-sub">Inclui link do Google Maps (6 casas) no WhatsApp</span>
             </div>
             <label class="switch">
               <input type="checkbox" id="gps-enabled-toggle" onchange="toggleGpsEnabled(this.checked)">
               <span class="slider"></span>
             </label>
           </div>
-          <div class="gps-status-row">
-            <span class="gps-pill" id="gps-status-pill">
-              <span class="pulse-dot"></span>
-              <span id="gps-status-text">Nenhuma localização travada</span>
-            </span>
-            <button type="button" class="btn btn-primary btn-sm" id="btn-lock-gps" onclick="requestGps()">
-              🛰️ Travar / Atualizar GPS
-            </button>
+
+          <div class="gps-meter-section">
+            <div class="gps-status-row">
+              <span class="gps-pill" id="gps-status-pill">
+                <span class="pulse-dot"></span>
+                <span id="gps-status-text">Nenhuma localização travada</span>
+              </span>
+            </div>
+
+            <div class="gps-meta-badges" id="gps-meta-badges" style="display:none;">
+              <span class="gps-meta-chip" id="gps-provider-chip">🛰️ Satélite GPS</span>
+              <span class="gps-meta-chip" id="gps-samples-chip">Leitura #1</span>
+            </div>
+
+            <div class="gps-progress-wrap" id="gps-progress-wrap" style="display:none;">
+              <div class="gps-progress-head">
+                <span id="gps-progress-label">Refinando sinal GNSS...</span>
+                <span id="gps-progress-target">Alvo: 2m–5m</span>
+              </div>
+              <div class="gps-progress-track">
+                <div class="gps-progress-fill" id="gps-progress-fill" style="width: 20%;"></div>
+              </div>
+            </div>
+
+            <div class="gps-actions-row">
+              <button type="button" class="btn btn-primary btn-sm" id="btn-lock-gps" onclick="requestGps()">
+                🎯 Refinar até 2m–5m
+              </button>
+              <button type="button" class="btn btn-sand btn-sm" id="btn-stop-gps" onclick="stopGpsRefinement()" style="display:none;">
+                🔒 Travar Agora
+              </button>
+            </div>
+
+            <div class="gps-coords" id="gps-coords-text" style="display:none;"></div>
           </div>
-          <div class="gps-coords" id="gps-coords-text" style="display:none;"></div>
         </div>
       </div>
 
@@ -1513,6 +1891,21 @@
               <span>Cartão</span>
             </button>
           </div>
+
+          <!-- Taxa 10% do Garçom (por pedido) -->
+          <div class="service-fee-box" id="service-fee-box">
+            <div class="switch-row" style="padding: 0;">
+              <div>
+                <span class="switch-label">🍽️ Adicionar 10% do garçom</span>
+                <span class="switch-sub" id="service-fee-sub">Opcional por pedido — calcula automaticamente</span>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="input-service-fee" onchange="toggleServiceFee(this.checked)">
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="service-fee-summary" id="service-fee-summary"></div>
+          </div>
         </div>
       </div>
 
@@ -1523,9 +1916,15 @@
           <span class="badge badge-sand" id="order-cart-count-badge">0 itens</span>
         </div>
 
-        <input type="search" id="order-menu-search" class="input" placeholder="🔍 Buscar item (ex.: batata, pizza, coco...)" oninput="onOrderSearch(this.value)">
+        <input type="search" id="order-menu-search" class="input" placeholder="🔍 Buscar item (ex.: batata, combo, pastel, pizza, açaí...)" oninput="onOrderSearch(this.value)">
 
         <div class="cat-strip" id="order-cat-strip"></div>
+
+        <div class="acai-guide-banner" id="order-acai-guide">
+          <div><strong>🫐 Opções do Açaí (Na Onda Mansa):</strong></div>
+          <div>🍓 <strong>Frutas:</strong> Banana, Morango, Uva Verde</div>
+          <div>🍯 <strong>Complementos:</strong> Leite em Pó, Leite Condensado, Confete, Paçoca</div>
+        </div>
 
         <div class="menu-grid" id="order-menu-list"></div>
       </div>
@@ -1543,7 +1942,7 @@
 
         <div class="field">
           <label class="field-label" for="input-store-name">Nome do Quiosque / Barraca</label>
-          <input type="text" id="input-store-name" class="input" placeholder="Ex.: Quiosque Praia Sol" oninput="updateStoreField('storeName', this.value)">
+          <input type="text" id="input-store-name" class="input" placeholder="Ex.: Porções Caiobá & Na Onda Mansa" oninput="updateStoreField('storeName', this.value)">
         </div>
 
         <div class="field">
@@ -1560,13 +1959,31 @@
       <!-- Gestão de Itens do Cardápio -->
       <div class="card">
         <div class="card-header">
-          <div class="card-title">📋 Itens do Cardápio</div>
-          <button type="button" class="btn btn-primary btn-sm" onclick="openMenuItemModal(null)">+ Novo Item</button>
+          <div>
+            <div class="card-title">📋 Itens do Cardápio</div>
+            <div class="helper-text" style="margin-top:2px;">Toque em <strong>✏️ Editar</strong> em qualquer item para mudar nome, preço ou categoria.</div>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" style="flex-shrink:0;" onclick="openMenuItemModal(null)">+ Novo Item</button>
         </div>
 
         <div class="cat-strip" id="manage-cat-strip"></div>
 
+        <div class="acai-guide-banner" id="manage-acai-guide">
+          <div><strong>🫐 Opções do Açaí (Na Onda Mansa):</strong></div>
+          <div>🍓 <strong>Frutas:</strong> Banana, Morango, Uva Verde</div>
+          <div>🍯 <strong>Complementos:</strong> Leite em Pó, Leite Condensado, Confete, Paçoca</div>
+        </div>
+
         <div class="menu-grid" id="manage-menu-list"></div>
+      </div>
+
+      <!-- Atalho Discreto para Tela Inicial -->
+      <div class="shortcut-footer-card">
+        <div class="shortcut-footer-info">
+          <strong style="color:var(--text-secondary);">Atalho rápido no celular</strong><br>
+          Recrie o ícone do Praia Pedidos na área de trabalho quando quiser.
+        </div>
+        <button type="button" class="btn btn-soft btn-sm" style="flex-shrink:0;" onclick="pinAppToHomeScreen()">📌 Fixar na Tela Inicial</button>
       </div>
 
     </section>
@@ -1577,7 +1994,7 @@
       <div class="card" style="background: var(--ocean-light); border-color: var(--ocean-border);">
         <div class="card-title" style="margin-bottom: 4px;">📌 Contatos Fixos & Pré-definições</div>
         <p style="font-size: 13px; color: var(--text-secondary); font-weight: 500;">
-          O destino fixo escolhido <strong>nunca zera</strong> depois de enviar um pedido. Itens de <strong>Pizza 🍕</strong> são direcionados automaticamente para a pré-definição da Pizzaria sem mudar o seu destino padrão.
+          Pedidos de <strong>Porções, Combos e Pastéis 🍤</strong> vão automaticamente para <strong>Dona Silvia</strong>, e pedidos de <strong>Pizzas e Açaí 🍕🍧</strong> vão automaticamente para <strong>Na Onda Mansa</strong> (Erick + Maylin). Em pedidos mistos, o app separa as mensagens automaticamente!
         </p>
         <div style="margin-top: 10px;">
           <button type="button" class="btn btn-primary btn-block" onclick="openPresetModal(null)">+ Criar Nova Pré-definição</button>
@@ -1591,9 +2008,23 @@
     <!-- ==================== ABA 4: FINANÇAS ==================== -->
     <section class="tab-view" id="view-financas">
 
-      <!-- Ação Principal Fechamento -->
+      <!-- Atualização Automática do Aplicativo (v1.1.0) -->
+      <div class="update-card" id="app-update-card">
+        <div class="update-header">
+          <div class="update-title-wrap">
+            <span class="card-title" style="font-size:14.5px;">⚡ Atualizações do Aplicativo</span>
+            <span class="update-version-pill" id="app-update-version-badge">v1.1.0</span>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-check-update" onclick="checkForAppUpdate()">
+            🔄 Verificar Atualização
+          </button>
+        </div>
+        <div id="app-update-body"></div>
+      </div>
+
+      <!-- Ação Principal Fechamento (Finalizar Expediente / Dia / Turno) -->
       <div style="display:flex; gap:8px; margin-bottom:12px;">
-        <button type="button" class="btn btn-sand" style="flex:1;" onclick="openClosingModal()">📊 Finalizar Expediente</button>
+        <button type="button" class="btn btn-sand" style="flex:1;" onclick="openClosingModal()">🏁 Finalizar Dia / Turno</button>
         <button type="button" class="btn btn-danger-soft" onclick="confirmNewShift()">🔄 Novo Dia</button>
       </div>
 
@@ -1647,6 +2078,7 @@
     <div class="cart-bar-inner">
       <div class="cart-summary-info">
         <div class="cart-count-line" id="cart-bar-count">0 itens • Pix</div>
+        <div class="cart-breakdown-line" id="cart-bar-breakdown"></div>
         <div class="cart-total-line" id="cart-bar-total">R$ 0,00</div>
       </div>
       <div class="cart-actions">
@@ -1729,8 +2161,46 @@
       // 1. UTILITÁRIOS GERAIS
       // =========================================================================
       const STORAGE_KEY = 'praia_pedidos_state_v1';
-      const CATEGORIES = ['Todos', 'Porções', 'Pizzas', 'Bebidas', 'Sobremesas'];
-      const ITEM_CATEGORIES = ['Porções', 'Pizzas', 'Bebidas', 'Sobremesas'];
+      const DEFAULT_STORE_NAME = 'Porções Caiobá & Na Onda Mansa';
+      const LEGACY_DEMO_STORE_NAME = 'Quiosque Praia Sol';
+      const MENU_SEED_VERSION = 3;
+      const APP_FALLBACK_VERSION = '1.1.0';
+      const UPDATE_REPO_OWNER = 'licettilucas-alt';
+      const UPDATE_REPO_NAME = 'praia-pedidos';
+      const CATEGORIES = ['Todos', 'Porções', 'Combos', 'Pastéis', 'Pizzas', 'Açaí', 'Bebidas', 'Sobremesas'];
+      const ITEM_CATEGORIES = ['Porções', 'Combos', 'Pastéis', 'Pizzas', 'Açaí', 'Bebidas', 'Sobremesas'];
+
+      function normalizeVersionNumber(ver) {
+        const clean = String(ver || '').trim().replace(/^v/i, '');
+        return clean || APP_FALLBACK_VERSION;
+      }
+
+      function formatVersionTag(ver) {
+        return 'v' + normalizeVersionNumber(ver);
+      }
+
+      function formatAccuracyMeters(acc) {
+        const num = Number(acc);
+        if (!isFinite(num) || num < 0) return '';
+        if (num <= 12) {
+          return num.toFixed(1).replace('.', ',') + 'm';
+        }
+        return Math.round(num) + 'm';
+      }
+
+      function formatProviderLabel(provider) {
+        const p = String(provider || '').trim().toLowerCase();
+        if (p === 'gps' || p === 'gnss' || p === 'satellite') {
+          return '🛰️ Satélite GPS';
+        }
+        if (p === 'network' || p === 'wifi' || p === 'cell' || p === 'webgps') {
+          return '📶 Rede/Wi-Fi';
+        }
+        if (p === 'fused') {
+          return '📡 GPS + Rede';
+        }
+        return p ? ('📡 ' + String(provider).trim()) : '🛰️ Satélite GPS';
+      }
 
       function uid(prefix) {
         return (prefix || 'id') + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
@@ -1912,7 +2382,9 @@
                   pos.coords.latitude,
                   pos.coords.longitude,
                   pos.coords.accuracy || 10,
-                  'WebGPS'
+                  'network',
+                  1,
+                  true
                 );
               },
               (err) => {
@@ -1923,6 +2395,79 @@
           } else {
             window.onNativeGpsError('GPS indisponível neste dispositivo.');
           }
+        },
+
+        stopGpsRefinement() {
+          try {
+            if (this.hasNative() && typeof window.AndroidBridge.stopGpsRefinement === 'function') {
+              window.AndroidBridge.stopGpsRefinement();
+              return true;
+            }
+          } catch (e) {
+            console.warn('AndroidBridge.stopGpsRefinement erro:', e);
+          }
+          return false;
+        },
+
+        getAppVersion() {
+          try {
+            if (this.hasNative() && typeof window.AndroidBridge.getAppVersion === 'function') {
+              const v = window.AndroidBridge.getAppVersion();
+              if (v && String(v).trim()) {
+                return normalizeVersionNumber(v);
+              }
+            }
+          } catch (e) {
+            console.warn('AndroidBridge.getAppVersion erro:', e);
+          }
+          return APP_FALLBACK_VERSION;
+        },
+
+        checkForAppUpdate(owner, repo) {
+          const safeOwner = String(owner || UPDATE_REPO_OWNER);
+          const safeRepo = String(repo || UPDATE_REPO_NAME);
+          try {
+            if (this.hasNative() && typeof window.AndroidBridge.checkForAppUpdate === 'function') {
+              window.AndroidBridge.checkForAppUpdate(safeOwner, safeRepo);
+              return;
+            }
+          } catch (e) {
+            console.warn('AndroidBridge.checkForAppUpdate erro:', e);
+          }
+          setTimeout(() => {
+            window.onNativeUpdateCheckResult(JSON.stringify({
+              ok: false,
+              hasUpdate: false,
+              currentVersion: this.getAppVersion(),
+              error: 'offline',
+              message: 'Verificação direta disponível no aplicativo Android.'
+            }));
+          }, 250);
+        },
+
+        downloadAndInstallUpdate(apkUrl, latestVersion) {
+          try {
+            if (this.hasNative() && typeof window.AndroidBridge.downloadAndInstallUpdate === 'function') {
+              window.AndroidBridge.downloadAndInstallUpdate(String(apkUrl || ''), String(latestVersion || ''));
+              return;
+            }
+          } catch (e) {
+            console.warn('AndroidBridge.downloadAndInstallUpdate erro:', e);
+          }
+          this.showToast('Download e instalação automática disponíveis no aplicativo Android.');
+          window.onNativeUpdateProgress(-1, 'Instalação automática disponível apenas no app Android.');
+        },
+
+        pinToHomeScreen() {
+          try {
+            if (this.hasNative() && typeof window.AndroidBridge.pinToHomeScreen === 'function') {
+              window.AndroidBridge.pinToHomeScreen();
+              return;
+            }
+          } catch (e) {
+            console.warn('AndroidBridge.pinToHomeScreen erro:', e);
+          }
+          this.showToast('Fixar na Tela Inicial está disponível no aplicativo Android.');
         },
 
         pickPhoneContact() {
@@ -2250,20 +2795,20 @@
       };
 
       const FOOD_MATCHERS = [
-        { key: 'pizza', words: ['pizza', 'calabresa', 'mussarela', 'portuguesa', 'margherita', 'quatro queijos', 'catupiry', 'pepperoni', 'napolitana', 'broto'] },
+        { key: 'pastel', words: ['pastel', 'salgado', 'empada', 'coxinha', 'kibe', 'quibe', 'bolinho', 'risole', 'esfiha', 'enroladinho'] },
+        { key: 'pizza', words: ['pizza', 'margherita', 'pepperoni', 'napolitana', 'broto'] },
         { key: 'camarao', words: ['camarao', 'lagosta', 'lula', 'polvo', 'marisco', 'caranguejo', 'siri', 'ostra', 'frutos do mar'] },
         { key: 'peixe', words: ['peixe', 'isca', 'tilapia', 'badejo', 'manjuba', 'sardinha', 'salmao', 'pescada', 'tainha', 'merluza', 'gurjao', 'file de peixe'] },
+        { key: 'espetinho', words: ['tulipa', 'calabresa', 'espeto', 'espetinho', 'carne', 'picanha', 'contrafile', 'alcatra', 'churrasco', 'frango', 'linguica', 'coracao', 'queijo coalho', 'coalho', 'torresmo'] },
         { key: 'batata', words: ['batata', 'frita', 'fritas', 'chips', 'mandioca', 'aipim', 'macaxeira', 'polenta', 'anel de cebola', 'onion'] },
-        { key: 'coco', words: ['coco', 'agua de coco'] },
         { key: 'acai', words: ['acai', 'cupuacu', 'tigela', 'smoothie'] },
+        { key: 'sorvete', words: ['creme', 'chocolate', 'leitinho', 'cookies', 'avela', 'sorvete', 'picole', 'gelato', 'sobremesa', 'pudim', 'bolo', 'torta', 'mousse', 'brownie', 'churros', 'brigadeiro', 'doce', 'salada de fruta', 'milkshake'] },
+        { key: 'coco', words: ['coco', 'agua de coco'] },
         { key: 'caipirinha', words: ['caipirinha', 'caipiroska', 'drink', 'drinque', 'coquetel', 'mojito', 'gin', 'pina colada', 'batida', 'aperol', 'margarita', 'negroni', 'limao', 'maracuja'] },
         { key: 'cerveja', words: ['cerveja', 'chopp', 'chope', 'heineken', 'brahma', 'skol', 'antarctica', 'original', 'stella', 'corona', 'amstel', 'spaten', 'budweiser', 'long neck', 'litrao', 'latao', 'gelada'] },
         { key: 'refrigerante', words: ['refrigerante', 'refri', 'coca', 'guarana', 'fanta', 'sprite', 'pepsi', 'soda', 'tonica', 'schweppes', 'h2oh', 'lata', 'suco', 'agua mineral'] },
-        { key: 'pastel', words: ['pastel', 'salgado', 'empada', 'coxinha', 'kibe', 'quibe', 'bolinho', 'risole', 'esfiha', 'enroladinho'] },
-        { key: 'espetinho', words: ['espeto', 'espetinho', 'carne', 'picanha', 'contrafile', 'alcatra', 'churrasco', 'frango', 'linguica', 'coracao', 'queijo coalho', 'coalho', 'torresmo'] },
         { key: 'milho', words: ['milho', 'pamonha', 'curau'] },
         { key: 'sanduiche', words: ['sanduiche', 'lanche', 'hamburguer', 'burger', 'x-', 'hot dog', 'cachorro', 'misto quente', 'tapioca', 'crepe', 'beirute', 'wrap'] },
-        { key: 'sorvete', words: ['sorvete', 'picole', 'gelato', 'sobremesa', 'pudim', 'bolo', 'torta', 'mousse', 'brownie', 'churros', 'brigadeiro', 'doce', 'salada de fruta', 'milkshake'] },
         { key: 'bebida', words: ['bebida', 'energetico', 'red bull', 'monster', 'cha', 'mate', 'ice', 'agua'] }
       ];
 
@@ -2271,7 +2816,12 @@
         const normName = normalizeText(name);
         const normCat = normalizeText(category);
 
-        if (normName.indexOf('pizza') !== -1) return 'pizza';
+        // Prioridade: Pastéis (inclusive Pastel de Pizza / Pastel de Camarão)
+        if (normCat === 'pasteis' || normName.indexOf('pastel') !== -1) return 'pastel';
+        // Pizzas (categoria Pizzas ou nome contendo pizza sem ser pastel)
+        if (normCat === 'pizzas' || normName.indexOf('pizza') !== -1) return 'pizza';
+        // Açaí e cremes adicionais
+        if (normName.indexOf('acai') !== -1) return 'acai';
 
         for (let i = 0; i < FOOD_MATCHERS.length; i++) {
           const m = FOOD_MATCHERS[i];
@@ -2282,7 +2832,7 @@
           }
         }
 
-        if (normCat === 'pizzas') return 'pizza';
+        if (normCat === 'acai') return 'acai';
         if (normCat === 'bebidas') return 'bebida';
         if (normCat === 'sobremesas') return 'sorvete';
         return 'porcao';
@@ -2299,43 +2849,101 @@
       }
 
       // =========================================================================
-      // 4. ESTADO PADRÃO E PERSISTÊNCIA
+      // 4. ESTADO PADRÃO E PERSISTÊNCIA (CARDÁPIO OFICIAL — 28 ITENS REAIS)
       // =========================================================================
+      function createOfficialMenu() {
+        return [
+          // PORÇÕES (Porções Caiobá)
+          { id: 'm1', name: 'Batata Frita 500g', category: 'Porções', price: 40.00, soldOut: false },
+          { id: 'm2', name: 'Aipim 500g', category: 'Porções', price: 40.00, soldOut: false },
+          { id: 'm3', name: 'Polenta 500g', category: 'Porções', price: 40.00, soldOut: false },
+          { id: 'm4', name: 'Calabresa', category: 'Porções', price: 50.00, soldOut: false },
+          { id: 'm5', name: 'Iscas de Peixe Tilápia 400g', category: 'Porções', price: 70.00, soldOut: false },
+          { id: 'm6', name: 'Camarão à Milanesa M 400g', category: 'Porções', price: 0.00, soldOut: true },
+          { id: 'm7', name: 'Camarão à Milanesa G 400g', category: 'Porções', price: 0.00, soldOut: true },
+          { id: 'm8', name: 'Camarão Crocante com Casca 400g', category: 'Porções', price: 100.00, soldOut: false },
+          { id: 'm9', name: 'Tulipa de Frango', category: 'Porções', price: 80.00, soldOut: false },
+          // COMBOS (Porções Caiobá)
+          { id: 'm10', name: 'Combo 1 — Peixe + Fritas', category: 'Combos', price: 100.00, soldOut: false },
+          { id: 'm11', name: 'Combo 2 — Camarão M + Fritas', category: 'Combos', price: 130.00, soldOut: false },
+          { id: 'm12', name: 'Combo 3 — Camarão G + Peixe + Fritas', category: 'Combos', price: 200.00, soldOut: false },
+          { id: 'm13', name: 'Combo 4 — Tulipa + Fritas', category: 'Combos', price: 100.00, soldOut: false },
+          // PASTÉIS (Porções Caiobá)
+          { id: 'm14', name: 'Pastel de Carne', category: 'Pastéis', price: 20.00, soldOut: false },
+          { id: 'm15', name: 'Pastel de Carne com Queijo', category: 'Pastéis', price: 20.00, soldOut: false },
+          { id: 'm16', name: 'Pastel de Queijo', category: 'Pastéis', price: 20.00, soldOut: false },
+          { id: 'm17', name: 'Pastel de Pizza', category: 'Pastéis', price: 20.00, soldOut: false },
+          { id: 'm18', name: 'Pastel de Camarão', category: 'Pastéis', price: 30.00, soldOut: false },
+          // PIZZAS (Na Onda Mansa — Broto 4 fatias, sabor único)
+          { id: 'm19', name: 'Pizza Calabresa (Broto 4 fatias)', category: 'Pizzas', price: 50.00, soldOut: false },
+          { id: 'm20', name: 'Pizza Frango Catupiry (Broto 4 fatias)', category: 'Pizzas', price: 50.00, soldOut: false },
+          { id: 'm21', name: 'Pizza 4 Queijos (Broto 4 fatias)', category: 'Pizzas', price: 50.00, soldOut: false },
+          // AÇAÍ (Na Onda Mansa — Café & Sorvete)
+          { id: 'm22', name: 'Açaí 300ml (1 fruta + 2 comp.)', category: 'Açaí', price: 30.00, soldOut: false },
+          { id: 'm23', name: 'Açaí 500ml (2 frutas + 3 comp.)', category: 'Açaí', price: 40.00, soldOut: false },
+          { id: 'm24', name: 'Açaí 700ml (2 frutas + 4 comp.)', category: 'Açaí', price: 50.00, soldOut: false },
+          { id: 'm25', name: 'Adicional Creme Chocolate ao Leite', category: 'Açaí', price: 7.00, soldOut: false },
+          { id: 'm26', name: 'Adicional Creme Leitinho', category: 'Açaí', price: 7.00, soldOut: false },
+          { id: 'm27', name: 'Adicional Creme Cookies Cream', category: 'Açaí', price: 7.00, soldOut: false },
+          { id: 'm28', name: 'Adicional Creme de Avelã', category: 'Açaí', price: 7.00, soldOut: false }
+        ];
+      }
+
+      function createOfficialPresets() {
+        return [
+          {
+            id: 'porcoes_silvia',
+            name: 'Porções & Pastéis (Dona Silvia)',
+            icon: '🍤',
+            autoRoute: 'porcoes',
+            isPizzaDefault: false,
+            contacts: [
+              { id: 'c_silvia', name: 'Dona Silvia Praia Mansa', phone: '' }
+            ]
+          },
+          {
+            id: 'pizzas_acai_onda',
+            name: 'Pizzas & Açaí (Na Onda Mansa)',
+            icon: '🍕🍧',
+            autoRoute: 'pizzas_acai',
+            isPizzaDefault: true,
+            contacts: [
+              { id: 'c_erick', name: 'Erick Onda da Pizza', phone: '41985132202' },
+              { id: 'c_maylin', name: 'Maylin Lopes', phone: '' }
+            ]
+          },
+          {
+            id: 'lucas_geral',
+            name: 'Lucas — Pedidos Gerais',
+            icon: '🏖️',
+            autoRoute: 'none',
+            isPizzaDefault: false,
+            contacts: [
+              { id: 'c_lucas', name: 'Lucas — Pedidos', phone: '41995512051' }
+            ]
+          }
+        ];
+      }
+
       function createDefaultState() {
         return {
           version: 1,
-          storeName: 'Quiosque Praia Sol',
+          menuSeedVersion: MENU_SEED_VERSION,
+          storeName: DEFAULT_STORE_NAME,
           pixKey: '',
           nextOrderNumber: 1,
-          selectedPresetId: 'preset_cozinha',
+          selectedPresetId: 'porcoes_silvia',
           gps: {
             enabled: false,
             lat: null,
             lng: null,
             accuracy: null,
             provider: '',
+            sampleCount: 0,
             updatedAt: null
           },
-          presets: [
-            { id: 'preset_cozinha', name: 'Cozinha', icon: '🍳', isPizzaDefault: false, contacts: [] },
-            { id: 'preset_pizzaria', name: 'Pizzas (Pizzaria)', icon: '🍕', isPizzaDefault: true, contacts: [] },
-            { id: 'preset_entregas', name: 'Cozinha + Entregas', icon: '🛵', isPizzaDefault: false, contacts: [] },
-            { id: 'preset_vip', name: 'Clientes VIP', icon: '🏖️', isPizzaDefault: false, contacts: [] }
-          ],
-          menu: [
-            { id: 'm1', name: 'Batata Frita', category: 'Porções', price: 32.00, soldOut: false },
-            { id: 'm2', name: 'Isca de Peixe', category: 'Porções', price: 58.00, soldOut: false },
-            { id: 'm3', name: 'Camarão Alho e Óleo', category: 'Porções', price: 78.00, soldOut: false },
-            { id: 'm4', name: 'Pastel Misto', category: 'Porções', price: 16.00, soldOut: false },
-            { id: 'm5', name: 'Pizza Calabresa', category: 'Pizzas', price: 55.00, soldOut: false },
-            { id: 'm6', name: 'Pizza Mussarela', category: 'Pizzas', price: 52.00, soldOut: false },
-            { id: 'm7', name: 'Pizza Portuguesa', category: 'Pizzas', price: 60.00, soldOut: false },
-            { id: 'm8', name: 'Água de Coco', category: 'Bebidas', price: 12.00, soldOut: false },
-            { id: 'm9', name: 'Cerveja Gelada', category: 'Bebidas', price: 14.00, soldOut: false },
-            { id: 'm10', name: 'Refrigerante Lata', category: 'Bebidas', price: 8.00, soldOut: false },
-            { id: 'm11', name: 'Caipirinha de Limão', category: 'Bebidas', price: 24.00, soldOut: false },
-            { id: 'm12', name: 'Açaí na Tigela', category: 'Sobremesas', price: 26.00, soldOut: false }
-          ],
+          presets: createOfficialPresets(),
+          menu: createOfficialMenu(),
           orders: [],
           expenses: []
         };
@@ -2350,8 +2958,13 @@
         try {
           const parsed = JSON.parse(raw);
           if (!parsed || typeof parsed !== 'object') return def;
+
+          const parsedSeedVer = Number(parsed.menuSeedVersion) || 0;
+          const needsMigration = parsedSeedVer < MENU_SEED_VERSION;
+
           const merged = {
             version: 1,
+            menuSeedVersion: needsMigration ? MENU_SEED_VERSION : parsedSeedVer,
             storeName: typeof parsed.storeName === 'string' && parsed.storeName.trim() ? parsed.storeName : def.storeName,
             pixKey: typeof parsed.pixKey === 'string' ? parsed.pixKey : '',
             nextOrderNumber: Number.isInteger(parsed.nextOrderNumber) && parsed.nextOrderNumber >= 1 ? parsed.nextOrderNumber : 1,
@@ -2362,6 +2975,23 @@
             orders: Array.isArray(parsed.orders) ? parsed.orders : [],
             expenses: Array.isArray(parsed.expenses) ? parsed.expenses : []
           };
+
+          // Migração automática preservando pedidos, finanças, Pix e GPS
+          if (needsMigration) {
+            if (parsedSeedVer < 2) {
+              merged.menu = createOfficialMenu();
+              if (!merged.storeName || merged.storeName.trim() === LEGACY_DEMO_STORE_NAME) {
+                merged.storeName = DEFAULT_STORE_NAME;
+              }
+            }
+            if (parsedSeedVer < 3) {
+              merged.presets = createOfficialPresets();
+              merged.selectedPresetId = 'porcoes_silvia';
+            }
+            merged.menuSeedVersion = MENU_SEED_VERSION;
+            Bridge.saveState(merged);
+          }
+
           // Garante que selectedPresetId exista
           if (!merged.presets.some(p => p.id === merged.selectedPresetId)) {
             merged.selectedPresetId = merged.presets[0].id;
@@ -2390,17 +3020,27 @@
           sendCopyToCustomer: false,
           referencePoint: '',
           notes: '',
-          payment: 'Pix'
+          payment: 'Pix',
+          hasServiceFee: false
         },
         gpsStatus: state.gps && state.gps.lat != null ? 'locked' : 'idle',
         gpsError: '',
+        gpsSampleCount: (state.gps && Number(state.gps.sampleCount)) || 0,
         contactPickTarget: null,
         activeModal: null,
         queueState: null,
         closingTab: 'extrato',
         pdfBusy: false,
         pdfFeedback: null,
-        pendingConfirm: null
+        pendingConfirm: null,
+        update: {
+          checking: false,
+          downloading: false,
+          progressPct: 0,
+          progressStatus: '',
+          result: null,
+          errorMsg: ''
+        }
       };
 
       // =========================================================================
@@ -2430,47 +3070,146 @@
       function getCartTotals() {
         const entries = getCartEntries();
         let totalQty = 0;
-        let totalAmount = 0;
+        let subtotal = 0;
         entries.forEach(e => {
           totalQty += e.qty;
-          totalAmount += e.subtotal;
+          subtotal += e.subtotal;
         });
+        subtotal = round2(subtotal);
+        const hasServiceFee = !!ui.draft.hasServiceFee;
+        const serviceFee = hasServiceFee ? Math.round(subtotal * 0.10 * 100) / 100 : 0;
+        const totalAmount = round2(subtotal + serviceFee);
         return {
           entries: entries,
           totalQty: totalQty,
-          totalAmount: round2(totalAmount)
+          subtotal: subtotal,
+          serviceFee: serviceFee,
+          hasServiceFee: hasServiceFee,
+          totalAmount: totalAmount
         };
+      }
+
+      function isPizzaItem(item) {
+        if (!item) return false;
+        const normCat = normalizeText(item.category);
+        if (normCat === 'pizzas') return true;
+        const normName = normalizeText(item.name);
+        if (normName.indexOf('pastel') !== -1) return false;
+        return normName.indexOf('pizza') !== -1;
+      }
+
+      function getItemRouteGroup(item) {
+        if (!item) return 'geral';
+        const normCat = normalizeText(item.category);
+        const normName = normalizeText(item.name);
+
+        // Pastéis (inclusive Pastel de Pizza) sempre vão para Porções & Pastéis
+        if (normCat === 'pasteis' || normName.indexOf('pastel') !== -1) {
+          return 'porcoes';
+        }
+        // Pizzas e Açaí (Na Onda Mansa)
+        if (normCat === 'pizzas' || normCat === 'acai' || normName.indexOf('pizza') !== -1 || normName.indexOf('acai') !== -1) {
+          return 'pizzas_acai';
+        }
+        // Porções e Combos (Dona Silvia)
+        if (normCat === 'porcoes' || normCat === 'combos') {
+          return 'porcoes';
+        }
+        return 'geral';
       }
 
       function hasPizzaInCart() {
         const entries = getCartEntries();
-        return entries.some(e => {
-          return normalizeText(e.category) === 'pizzas' || normalizeText(e.name).indexOf('pizza') !== -1;
-        });
+        return entries.some(e => getItemRouteGroup(e) === 'pizzas_acai');
       }
 
       function getSelectedPreset() {
         return state.presets.find(p => p.id === state.selectedPresetId) || state.presets[0] || null;
       }
 
+      function getPresetByAutoRoute(routeKey) {
+        if (routeKey === 'pizzas_acai') {
+          return state.presets.find(p => p.autoRoute === 'pizzas_acai') ||
+                 state.presets.find(p => p.isPizzaDefault) ||
+                 state.presets.find(p => p.id === 'pizzas_acai_onda') ||
+                 state.presets.find(p => normalizeText(p.name).indexOf('pizza') !== -1) ||
+                 getSelectedPreset();
+        }
+        if (routeKey === 'porcoes') {
+          return state.presets.find(p => p.autoRoute === 'porcoes') ||
+                 state.presets.find(p => p.id === 'porcoes_silvia') ||
+                 state.presets.find(p => normalizeText(p.name).indexOf('porcoes') !== -1) ||
+                 getSelectedPreset();
+        }
+        return getSelectedPreset();
+      }
+
       function getPizzaPreset() {
-        return state.presets.find(p => p.isPizzaDefault) ||
-               state.presets.find(p => normalizeText(p.name).indexOf('pizza') !== -1) ||
-               getSelectedPreset();
+        return getPresetByAutoRoute('pizzas_acai');
+      }
+
+      function analyzeItemsRouting(entries) {
+        const list = Array.isArray(entries) ? entries : [];
+        const porcoesItems = [];
+        const pizzasAcaiItems = [];
+        const otherItems = [];
+
+        list.forEach(item => {
+          const grp = getItemRouteGroup(item);
+          if (grp === 'porcoes') porcoesItems.push(item);
+          else if (grp === 'pizzas_acai') pizzasAcaiItems.push(item);
+          else otherItems.push(item);
+        });
+
+        const porcoesPreset = getPresetByAutoRoute('porcoes');
+        const pizzasAcaiPreset = getPresetByAutoRoute('pizzas_acai');
+        const defaultPreset = getSelectedPreset();
+
+        let mode = 'default';
+        if (porcoesItems.length > 0 && pizzasAcaiItems.length > 0) {
+          mode = 'mixed';
+        } else if (pizzasAcaiItems.length > 0) {
+          mode = 'pizzas_acai';
+        } else if (porcoesItems.length > 0) {
+          mode = 'porcoes';
+        }
+
+        return {
+          mode: mode,
+          porcoesItems: otherItems.length && mode === 'mixed' ? porcoesItems.concat(otherItems) : porcoesItems,
+          pizzasAcaiItems: pizzasAcaiItems,
+          otherItems: otherItems,
+          allItems: list,
+          porcoesPreset: porcoesPreset,
+          pizzasAcaiPreset: pizzasAcaiPreset,
+          defaultPreset: defaultPreset
+        };
+      }
+
+      function formatPresetContactsInline(preset) {
+        if (!preset || !Array.isArray(preset.contacts) || preset.contacts.length === 0) {
+          return preset ? preset.name : 'Destino padrão';
+        }
+        return preset.contacts.map(c => c.name || formatPhoneDisplay(c.phone) || 'Contato').join(' + ');
       }
 
       function getEffectivePreset() {
-        if (hasPizzaInCart()) {
-          return getPizzaPreset();
-        }
-        return getSelectedPreset();
+        const routing = analyzeItemsRouting(getCartEntries());
+        if (routing.mode === 'pizzas_acai') return routing.pizzasAcaiPreset;
+        if (routing.mode === 'porcoes') return routing.porcoesPreset;
+        return routing.defaultPreset;
       }
 
       // =========================================================================
       // 6. FORMATAÇÃO DE MENSAGENS WHATSAPP
       // =========================================================================
-      function buildOrderMessage(order, isCustomerCopy) {
+      function buildOrderMessage(order, isCustomerCopy, customOpts) {
         const store = state.storeName || 'Praia Pedidos';
+        const opts = customOpts || {};
+        const itemsToUse = Array.isArray(opts.items) ? opts.items : (order.items || []);
+        const totalToUse = (opts.total != null) ? round2(opts.total) : round2(order.total);
+        const isPartial = !!opts.isPartial;
+        const sectorLabel = opts.sectorLabel || (order.routedToPizza ? '🍕🍧 SETOR: PIZZAS & AÇAÍ (NA ONDA MANSA)' : '');
         const lines = [];
 
         if (isCustomerCopy) {
@@ -2480,8 +3219,8 @@
         } else {
           lines.push('🏖️ *' + store + '*');
           lines.push('📋 *PEDIDO #' + order.number + '* — ' + order.time);
-          if (order.routedToPizza) {
-            lines.push('🍕 *SETOR: PIZZARIA*');
+          if (sectorLabel) {
+            lines.push('*' + sectorLabel + '*');
           }
         }
 
@@ -2500,7 +3239,7 @@
         lines.push('');
         lines.push('🍽️ *ITENS:*');
 
-        order.items.forEach(it => {
+        itemsToUse.forEach(it => {
           lines.push('• ' + it.qty + 'x ' + it.name + ' — ' + formatMoney(it.subtotal));
         });
 
@@ -2510,7 +3249,23 @@
         }
 
         lines.push('━━━━━━━━━━━━━━━━━━');
-        lines.push('💰 *TOTAL: ' + formatMoney(order.total) + '*');
+        const hasFee = !!(order.hasServiceFee && Number(order.serviceFee) > 0);
+        const ordSubtotal = (order.subtotal != null) ? round2(order.subtotal) : round2(order.total);
+        const ordFee = hasFee ? round2(order.serviceFee) : 0;
+
+        if (isPartial) {
+          lines.push('💰 *SUBTOTAL DO SETOR: ' + formatMoney(totalToUse) + '*');
+          if (hasFee) {
+            lines.push('🍽️ _Taxa de serviço (10% garçom) no pedido: ' + formatMoney(ordFee) + '_');
+          }
+          lines.push('🧾 _Total geral do cliente: ' + formatMoney(order.total) + '_');
+        } else if (hasFee) {
+          lines.push('🧾 *Subtotal:* ' + formatMoney(ordSubtotal));
+          lines.push('🍽️ *Taxa de serviço (10% garçom):* ' + formatMoney(ordFee));
+          lines.push('💰 *TOTAL FINAL: ' + formatMoney(totalToUse) + '*');
+        } else {
+          lines.push('💰 *TOTAL: ' + formatMoney(totalToUse) + '*');
+        }
 
         if (isCustomerCopy && order.payment === 'Pix' && state.pixKey && state.pixKey.trim()) {
           lines.push('🔑 *Chave Pix:* ' + state.pixKey.trim());
@@ -2519,7 +3274,8 @@
         if (order.gps && order.gps.lat != null && order.gps.lng != null) {
           const latStr = Number(order.gps.lat).toFixed(6);
           const lngStr = Number(order.gps.lng).toFixed(6);
-          const accStr = order.gps.accuracy ? (' (±' + Math.round(order.gps.accuracy) + 'm)') : '';
+          const accFmt = order.gps.accuracy != null ? formatAccuracyMeters(order.gps.accuracy) : '';
+          const accStr = accFmt ? (' (±' + accFmt + ')') : '';
           lines.push('📍 *Localização' + accStr + ':* https://maps.google.com/?q=' + latStr + ',' + lngStr);
         }
 
@@ -2540,7 +3296,10 @@
 
         const catIcons = {
           'Porções': '🍤',
+          'Combos': '🍱',
+          'Pastéis': '🥟',
           'Pizzas': '🍕',
+          'Açaí': '🫐',
           'Bebidas': '🥥',
           'Sobremesas': '🍨'
         };
@@ -2555,6 +3314,10 @@
             items.forEach(it => {
               lines.push('• ' + it.name + ' — *' + formatMoney(it.price) + '*');
             });
+            if (cat === 'Açaí') {
+              lines.push('🍓 _Frutas: Banana, Morango, Uva Verde_');
+              lines.push('🍯 _Complementos: Leite em Pó, Leite Condensado, Confete, Paçoca_');
+            }
           }
         });
 
@@ -2582,33 +3345,70 @@
         const expenses = state.expenses || [];
 
         let grossRevenue = 0;
+        let itemsSubtotal = 0;
+        let totalServiceFee = 0;
+        let totalItemsSold = 0;
+
         const payMap = {
           'Pix': { label: 'Pix', amount: 0, count: 0 },
           'Dinheiro': { label: 'Dinheiro', amount: 0, count: 0 },
           'Cartão': { label: 'Cartão', amount: 0, count: 0 }
         };
         const itemMap = {};
+        const catMap = {};
+        const sectorMap = {
+          porcoes: { key: 'porcoes', label: '🍤 Porções Caiobá (Porções, Combos & Pastéis)', shortLabel: 'Porções Caiobá', qty: 0, total: 0 },
+          pizzas_acai: { key: 'pizzas_acai', label: '🍕🍧 Na Onda Mansa (Pizzas & Açaí)', shortLabel: 'Na Onda Mansa', qty: 0, total: 0 },
+          geral: { key: 'geral', label: '🥥 Outros (Bebidas & Sobremesas)', shortLabel: 'Outros', qty: 0, total: 0 }
+        };
 
         orders.forEach(ord => {
           const ordTotal = round2(ord.total);
+          const ordFee = (ord.hasServiceFee && Number(ord.serviceFee) > 0) ? round2(ord.serviceFee) : 0;
+          const ordSub = (ord.subtotal != null) ? round2(ord.subtotal) : round2(ordTotal - ordFee);
+
           grossRevenue = round2(grossRevenue + ordTotal);
+          itemsSubtotal = round2(itemsSubtotal + ordSub);
+          totalServiceFee = round2(totalServiceFee + ordFee);
 
           const pKey = payMap[ord.payment] ? ord.payment : 'Pix';
           payMap[pKey].amount = round2(payMap[pKey].amount + ordTotal);
           payMap[pKey].count += 1;
 
           (ord.items || []).forEach(it => {
+            const qty = Number(it.qty) || 0;
+            const sub = round2(Number(it.subtotal) || 0);
+            const unit = (Number(it.price) > 0) ? round2(Number(it.price)) : (qty > 0 ? round2(sub / qty) : 0);
+            const cat = it.category || 'Porções';
+
+            totalItemsSold += qty;
+
             const key = it.name;
             if (!itemMap[key]) {
               itemMap[key] = {
                 name: it.name,
-                category: it.category || 'Porções',
+                category: cat,
+                unitPrice: unit,
                 qty: 0,
                 total: 0
               };
             }
-            itemMap[key].qty += Number(it.qty) || 0;
-            itemMap[key].total = round2(itemMap[key].total + (Number(it.subtotal) || 0));
+            itemMap[key].qty += qty;
+            itemMap[key].total = round2(itemMap[key].total + sub);
+            if (itemMap[key].qty > 0) {
+              itemMap[key].unitPrice = round2(itemMap[key].total / itemMap[key].qty);
+            }
+
+            if (!catMap[cat]) {
+              catMap[cat] = { category: cat, qty: 0, total: 0 };
+            }
+            catMap[cat].qty += qty;
+            catMap[cat].total = round2(catMap[cat].total + sub);
+
+            const secKey = getItemRouteGroup(it);
+            const sec = sectorMap[secKey] || sectorMap.geral;
+            sec.qty += qty;
+            sec.total = round2(sec.total + sub);
           });
         });
 
@@ -2627,28 +3427,48 @@
           .map(k => itemMap[k])
           .sort((a, b) => b.qty - a.qty || b.total - a.total);
 
+        const orderedCats = [];
+        ITEM_CATEGORIES.forEach(c => {
+          if (catMap[c] && catMap[c].qty > 0) orderedCats.push(catMap[c]);
+        });
+        Object.keys(catMap).forEach(c => {
+          if (ITEM_CATEGORIES.indexOf(c) === -1 && catMap[c].qty > 0) orderedCats.push(catMap[c]);
+        });
+
+        const sectors = [sectorMap.porcoes, sectorMap.pizzas_acai, sectorMap.geral].filter(s => s.qty > 0);
         const payments = [payMap['Pix'], payMap['Dinheiro'], payMap['Cartão']];
 
         const cleanOrders = orders.map(ord => ({
           number: parseInt(ord.number, 10) || 0,
           customer: String(ord.customer || 'Cliente'),
           payment: String(ord.payment || 'Pix'),
+          subtotal: ord.subtotal != null ? round2(ord.subtotal) : round2(ord.total),
+          serviceFee: (ord.hasServiceFee && Number(ord.serviceFee) > 0) ? round2(ord.serviceFee) : 0,
+          hasServiceFee: !!(ord.hasServiceFee && Number(ord.serviceFee) > 0),
           total: round2(ord.total),
           time: String(ord.time || '')
         }));
 
         return {
-          storeName: String(state.storeName || 'Praia Pedidos'),
+          storeName: String(state.storeName || DEFAULT_STORE_NAME),
           dateLabel: getDateLabel(),
+          itemsSubtotal: itemsSubtotal,
+          totalServiceFee: totalServiceFee,
           grossRevenue: grossRevenue,
+          totalItemsSold: totalItemsSold,
           orderCount: orderCount,
           avgTicket: avgTicket,
           totalExpenses: totalExpenses,
           netProfit: netProfit,
           payments: payments,
+          categories: orderedCats,
+          sectors: sectors,
           topItemsFull: topItemsFull,
           topItems: topItemsFull.map(t => ({
-            name: String(t.name),
+            name: String(t.name) + ' (' + formatMoney(t.unitPrice) + ')',
+            rawName: String(t.name),
+            category: String(t.category),
+            unitPrice: round2(t.unitPrice),
             qty: parseInt(t.qty, 10) || 0,
             total: round2(t.total)
           })),
@@ -2661,12 +3481,17 @@
         return {
           storeName: report.storeName,
           dateLabel: report.dateLabel,
+          itemsSubtotal: report.itemsSubtotal,
+          totalServiceFee: report.totalServiceFee,
+          totalItemsSold: report.totalItemsSold,
           grossRevenue: report.grossRevenue,
           orderCount: report.orderCount,
           avgTicket: report.avgTicket,
           totalExpenses: report.totalExpenses,
           netProfit: report.netProfit,
           payments: report.payments,
+          categories: report.categories,
+          sectors: report.sectors,
           topItems: report.topItems,
           expenses: report.expenses,
           orders: report.orders
@@ -2674,31 +3499,60 @@
       }
 
       function buildClosingText(report) {
+        const catIcons = {
+          'Porções': '🍤',
+          'Combos': '🍱',
+          'Pastéis': '🥟',
+          'Pizzas': '🍕',
+          'Açaí': '🫐',
+          'Bebidas': '🥥',
+          'Sobremesas': '🍨'
+        };
+
         const lines = [
-          '📊 *FECHAMENTO DE EXPEDIENTE*',
+          '🏁 *FECHAMENTO DO DIA / TURNO*',
           '🏖️ *' + report.storeName + '*',
           '📅 Data: ' + report.dateLabel,
           '━━━━━━━━━━━━━━━━━━',
-          '💰 *Faturamento Bruto:* ' + formatMoney(report.grossRevenue),
-          '🧾 *Pedidos Realizados:* ' + report.orderCount,
-          '🎯 *Ticket Médio:* ' + formatMoney(report.avgTicket),
-          '💸 *Despesas:* ' + formatMoney(report.totalExpenses),
+          '🧾 *Subtotal dos Itens:* ' + formatMoney(report.itemsSubtotal),
+          '🍽️ *Total 10% do Garçom:* ' + formatMoney(report.totalServiceFee),
+          '💰 *Faturamento Total:* ' + formatMoney(report.grossRevenue),
+          '📦 *Total de itens vendidos:* ' + report.totalItemsSold + ' unid.',
+          '📋 *Pedidos Realizados:* ' + report.orderCount + ' (Ticket médio: ' + formatMoney(report.avgTicket) + ')',
+          '💸 *Despesas do Dia:* ' + formatMoney(report.totalExpenses),
           '✅ *LUCRO LÍQUIDO:* ' + formatMoney(report.netProfit),
-          '━━━━━━━━━━━━━━━━━━',
-          '💳 *FORMAS DE PAGAMENTO:*'
+          '━━━━━━━━━━━━━━━━━━'
         ];
 
+        if (report.sectors.length > 0) {
+          lines.push('🏪 *RESUMO POR SETOR:*');
+          report.sectors.forEach(s => {
+            lines.push('• ' + s.label + ': ' + s.qty + ' unid. — *' + formatMoney(s.total) + '*');
+          });
+          lines.push('');
+        }
+
+        if (report.categories.length > 0) {
+          lines.push('📂 *RESUMO POR CATEGORIA:*');
+          report.categories.forEach(c => {
+            lines.push('• ' + (catIcons[c.category] || '🍽️') + ' ' + c.category + ': ' + c.qty + ' unid. — *' + formatMoney(c.total) + '*');
+          });
+          lines.push('');
+        }
+
+        if (report.topItemsFull.length > 0) {
+          lines.push('📝 *TODOS OS ITENS VENDIDOS (COMPLETO):*');
+          report.topItemsFull.forEach(it => {
+            lines.push('• ' + it.qty + 'x ' + it.name + ' (' + formatMoney(it.unitPrice) + ') = *' + formatMoney(it.total) + '*');
+          });
+          lines.push('📦 *Soma total de itens vendidos:* ' + report.totalItemsSold + ' unid.');
+          lines.push('');
+        }
+
+        lines.push('💳 *FORMAS DE PAGAMENTO:*');
         report.payments.forEach(p => {
           lines.push('• ' + p.label + ': ' + formatMoney(p.amount) + ' (' + p.count + ' ped.)');
         });
-
-        if (report.topItems.length > 0) {
-          lines.push('');
-          lines.push('🏆 *MAIS VENDIDOS:*');
-          report.topItems.slice(0, 8).forEach((it, idx) => {
-            lines.push((idx + 1) + '. ' + it.name + ' — ' + it.qty + 'x (' + formatMoney(it.total) + ')');
-          });
-        }
 
         if (report.expenses.length > 0) {
           lines.push('');
@@ -2710,9 +3564,10 @@
 
         if (report.orders.length > 0) {
           lines.push('');
-          lines.push('📋 *RESUMO DE PEDIDOS:*');
+          lines.push('📋 *RESUMO DE PEDIDOS (' + report.orders.length + '):*');
           report.orders.forEach(o => {
-            lines.push('• #' + o.number + ' (' + o.time + ') ' + o.customer + ' — ' + o.payment + ' — ' + formatMoney(o.total));
+            const feeTag = o.hasServiceFee ? (' [c/ 10%: ' + formatMoney(o.serviceFee) + ']') : '';
+            lines.push('• #' + o.number + ' (' + o.time + ') ' + o.customer + ' — ' + o.payment + ' — ' + formatMoney(o.total) + feeTag);
           });
         }
 
@@ -2726,6 +3581,10 @@
       // =========================================================================
       function renderHeader() {
         document.getElementById('header-store-name').textContent = state.storeName || 'Praia Pedidos';
+        const subEl = document.getElementById('header-subtitle');
+        if (subEl) {
+          subEl.textContent = 'Praia Pedidos ' + formatVersionTag(Bridge.getAppVersion()) + ' • 100% Offline';
+        }
         const pill = document.getElementById('header-pill');
         if (ui.activeTab === 'pedido') {
           pill.textContent = 'Pedido #' + state.nextOrderNumber;
@@ -2745,11 +3604,13 @@
         const strip = document.getElementById('order-preset-strip');
         const hint = document.getElementById('order-preset-hint');
         const pizzaBanner = document.getElementById('pizza-alert-banner');
+        const pizzaBannerIcon = document.getElementById('pizza-banner-icon');
         const pizzaBannerText = document.getElementById('pizza-banner-text');
+        const pizzaBannerSub = document.getElementById('pizza-banner-sub');
 
         const selected = getSelectedPreset();
-        const pizzaDetected = hasPizzaInCart();
-        const pizzaPreset = getPizzaPreset();
+        const entries = getCartEntries();
+        const routing = analyzeItemsRouting(entries);
 
         strip.innerHTML = state.presets.map(p => {
           const active = selected && p.id === selected.id;
@@ -2765,18 +3626,36 @@
           if (cnt === 0) {
             hint.innerHTML = 'Destino fixo salvo: <strong>' + escapeHtml(selected.icon + ' ' + selected.name) + '</strong> — <span style="color:var(--danger);font-weight:700;">sem números cadastrados ainda</span> (toque em Gerenciar).';
           } else {
-            const names = selected.contacts.map(c => escapeHtml(c.name || formatPhoneDisplay(c.phone))).join(', ');
+            const names = selected.contacts.map(c => {
+              const noNum = !cleanPhoneForWhatsApp(c.phone);
+              return escapeHtml(c.name || formatPhoneDisplay(c.phone)) + (noNum ? ' <span style="color:var(--pizza);">(sem nº)</span>' : '');
+            }).join(', ');
             hint.innerHTML = 'Destino fixo salvo (nunca zera): <strong>' + escapeHtml(selected.icon + ' ' + selected.name) + '</strong> (' + names + ').';
           }
         } else {
           hint.textContent = 'Crie uma pré-definição na aba Contatos.';
         }
 
-        if (pizzaDetected && pizzaPreset) {
+        pizzaBanner.className = 'pizza-banner';
+        if (entries.length > 0 && routing.mode === 'mixed') {
+          const porcoesNames = formatPresetContactsInline(routing.porcoesPreset);
+          const pizzaNames = formatPresetContactsInline(routing.pizzasAcaiPreset);
+          pizzaBanner.classList.add('visible', 'mode-mixed');
+          if (pizzaBannerIcon) pizzaBannerIcon.textContent = '🔀';
+          pizzaBannerText.textContent = 'Pedido Misto — envio separado automático';
+          if (pizzaBannerSub) pizzaBannerSub.textContent = 'Porções/Pastéis → ' + porcoesNames + ' • Pizzas/Açaí → ' + pizzaNames;
+        } else if (entries.length > 0 && routing.mode === 'pizzas_acai' && routing.pizzasAcaiPreset) {
+          const pizzaNames = formatPresetContactsInline(routing.pizzasAcaiPreset);
           pizzaBanner.classList.add('visible');
-          pizzaBannerText.textContent = 'Pizza no pedido — enviando para ' + pizzaPreset.name;
-        } else {
-          pizzaBanner.classList.remove('visible');
+          if (pizzaBannerIcon) pizzaBannerIcon.textContent = '🍕🍧';
+          pizzaBannerText.textContent = 'Pizzas & Açaí — enviando para ' + pizzaNames;
+          if (pizzaBannerSub) pizzaBannerSub.textContent = 'Roteamento automático Na Onda Mansa • fila de 1 toque para ambos.';
+        } else if (entries.length > 0 && routing.mode === 'porcoes' && routing.porcoesPreset) {
+          const porcoesNames = formatPresetContactsInline(routing.porcoesPreset);
+          pizzaBanner.classList.add('visible', 'mode-porcoes');
+          if (pizzaBannerIcon) pizzaBannerIcon.textContent = '🍤';
+          pizzaBannerText.textContent = 'Porções & Pastéis — enviando para ' + porcoesNames;
+          if (pizzaBannerSub) pizzaBannerSub.textContent = 'Roteamento automático Porções Caiobá • seu destino fixo continua salvo.';
         }
       }
 
@@ -2784,42 +3663,104 @@
         const toggle = document.getElementById('gps-enabled-toggle');
         const pill = document.getElementById('gps-status-pill');
         const text = document.getElementById('gps-status-text');
+        const metaBadges = document.getElementById('gps-meta-badges');
+        const providerChip = document.getElementById('gps-provider-chip');
+        const samplesChip = document.getElementById('gps-samples-chip');
+        const progressWrap = document.getElementById('gps-progress-wrap');
+        const progressLabel = document.getElementById('gps-progress-label');
+        const progressTarget = document.getElementById('gps-progress-target');
+        const progressFill = document.getElementById('gps-progress-fill');
         const coordsEl = document.getElementById('gps-coords-text');
-        const btn = document.getElementById('btn-lock-gps');
+        const btnRefine = document.getElementById('btn-lock-gps');
+        const btnStop = document.getElementById('btn-stop-gps');
+
+        const hasCoords = !!(state.gps && state.gps.lat != null && state.gps.lng != null);
+        const acc = hasCoords && state.gps.accuracy != null ? Number(state.gps.accuracy) : null;
+        const isRefining = ui.gpsStatus === 'loading' || ui.gpsStatus === 'refining';
+        const sampleCount = Math.max(0, Number(ui.gpsSampleCount || (state.gps && state.gps.sampleCount) || 0));
 
         toggle.checked = !!(state.gps && state.gps.enabled);
         pill.className = 'gps-pill';
+        progressFill.className = 'gps-progress-fill';
 
         if (ui.gpsStatus === 'loading') {
-          pill.classList.add('loading');
-          text.textContent = 'Buscando satélites...';
-          btn.disabled = true;
-          btn.textContent = '📡 Buscando...';
+          pill.classList.add('good', 'is-pulsing');
+          text.textContent = '📡 Buscando satélites (alvo 2m–5m)...';
+          progressWrap.style.display = 'block';
+          progressLabel.textContent = 'Conectando satélites GNSS...';
+          progressTarget.textContent = 'Alvo: 2m–5m';
+          progressFill.classList.add('indeterminate');
+          progressFill.style.width = '40%';
+          btnRefine.disabled = true;
+          btnRefine.textContent = '📡 Refinando...';
+          btnStop.style.display = 'inline-flex';
         } else if (ui.gpsStatus === 'error') {
           pill.classList.add('error');
           text.textContent = ui.gpsError || 'Falha no GPS';
-          btn.disabled = false;
-          btn.textContent = '🛰️ Tentar Novamente';
-        } else if (state.gps && state.gps.lat != null && state.gps.lng != null) {
-          pill.classList.add('locked');
-          const acc = state.gps.accuracy != null ? (' ±' + Math.round(state.gps.accuracy) + 'm') : '';
-          text.textContent = 'Localização travada' + acc;
-          btn.disabled = false;
-          btn.textContent = '🛰️ Atualizar GPS';
+          progressWrap.style.display = 'none';
+          btnRefine.disabled = false;
+          btnRefine.textContent = '🎯 Refinar até 2m–5m';
+          btnStop.style.display = 'none';
+        } else if (hasCoords) {
+          let levelClass = 'weak';
+          let pct = 25;
+          if (acc != null && isFinite(acc) && acc <= 5) {
+            levelClass = 'ultra';
+            pct = 100;
+            pill.classList.add('ultra');
+            text.textContent = '🎯 Ultra Precisão (±' + formatAccuracyMeters(acc) + ')';
+          } else if (acc != null && isFinite(acc) && acc <= 12) {
+            levelClass = 'good';
+            pct = Math.max(55, Math.min(92, Math.round(92 - ((acc - 5) / 7) * 37)));
+            pill.classList.add('good');
+            text.textContent = isRefining
+              ? ('📡 Boa precisão (±' + formatAccuracyMeters(acc) + ' — refinando satélite...)')
+              : ('📡 Boa precisão (±' + formatAccuracyMeters(acc) + ' — travado)');
+          } else {
+            levelClass = 'weak';
+            const clampedAcc = acc != null && isFinite(acc) ? Math.min(acc, 50) : 40;
+            pct = Math.max(15, Math.min(50, Math.round(50 - ((clampedAcc - 12) / 38) * 35)));
+            pill.classList.add('weak');
+            const mText = acc != null && isFinite(acc) ? Math.round(acc) : '--';
+            text.textContent = '📶 Sinal fraco/ambiente fechado (±' + mText + 'm — vá para céu aberto para 2m–5m)';
+          }
+
+          if (isRefining) {
+            pill.classList.add('is-pulsing');
+            progressWrap.style.display = 'block';
+            progressLabel.textContent = 'Refinando precisão • Leitura #' + Math.max(1, sampleCount);
+            progressTarget.textContent = 'Alvo: 2m–5m';
+            progressFill.classList.add('level-' + levelClass);
+            progressFill.style.width = pct + '%';
+            btnRefine.disabled = true;
+            btnRefine.textContent = '📡 Refinando...';
+            btnStop.style.display = 'inline-flex';
+          } else {
+            progressWrap.style.display = 'none';
+            btnRefine.disabled = false;
+            btnRefine.textContent = '🎯 Refinar até 2m–5m';
+            btnStop.style.display = 'none';
+          }
         } else {
           text.textContent = 'Nenhuma localização travada';
-          btn.disabled = false;
-          btn.textContent = '🛰️ Travar / Atualizar GPS';
+          progressWrap.style.display = 'none';
+          btnRefine.disabled = false;
+          btnRefine.textContent = '🎯 Refinar até 2m–5m';
+          btnStop.style.display = 'none';
         }
 
-        if (state.gps && state.gps.lat != null && state.gps.lng != null) {
+        if (hasCoords) {
+          metaBadges.style.display = 'flex';
+          providerChip.textContent = formatProviderLabel(state.gps.provider);
+          samplesChip.textContent = 'Leitura #' + Math.max(1, sampleCount) + (ui.gpsStatus === 'locked' ? ' • 🔒 Travado' : '');
+
           const latF = Number(state.gps.lat).toFixed(6);
           const lngF = Number(state.gps.lng).toFixed(6);
-          const prov = state.gps.provider ? (' • ' + state.gps.provider) : '';
           const upd = state.gps.updatedAt ? (' • ' + state.gps.updatedAt) : '';
           coordsEl.style.display = 'block';
-          coordsEl.textContent = 'Lat: ' + latF + ' | Lng: ' + lngF + prov + upd;
+          coordsEl.textContent = 'Lat: ' + latF + ' | Lng: ' + lngF + upd;
         } else {
+          metaBadges.style.display = 'none';
           coordsEl.style.display = 'none';
         }
       }
@@ -2830,6 +3771,10 @@
           const active = ui.orderCatFilter === cat;
           return '<button type="button" class="cat-chip' + (active ? ' active' : '') + '" onclick="setOrderCatFilter(\'' + escapeHtml(cat) + '\')">' + escapeHtml(cat) + '</button>';
         }).join('');
+        const acaiGuide = document.getElementById('order-acai-guide');
+        if (acaiGuide) {
+          acaiGuide.classList.toggle('visible', ui.orderCatFilter === 'Açaí');
+        }
       }
 
       function renderOrderMenuList() {
@@ -2849,7 +3794,7 @@
 
         listEl.innerHTML = filtered.map(item => {
           const qty = ui.cart[item.id] || 0;
-          const isPizza = normalizeText(item.category) === 'pizzas' || normalizeText(item.name).indexOf('pizza') !== -1;
+          const isPizza = isPizzaItem(item);
           const cardCls = 'food-card' + (qty > 0 ? ' in-cart' : '') + (item.soldOut ? ' sold-out' : '');
 
           let rightCtrl = '';
@@ -2879,14 +3824,45 @@
         }).join('');
       }
 
+      function renderServiceFeeBox() {
+        const box = document.getElementById('service-fee-box');
+        const subEl = document.getElementById('service-fee-sub');
+        const sumEl = document.getElementById('service-fee-summary');
+        const chk = document.getElementById('input-service-fee');
+        if (!box || !subEl || !sumEl || !chk) return;
+
+        const { totalQty, subtotal, serviceFee, hasServiceFee, totalAmount } = getCartTotals();
+        chk.checked = hasServiceFee;
+        box.classList.toggle('active', hasServiceFee);
+
+        if (hasServiceFee && totalQty > 0) {
+          subEl.textContent = 'Taxa 10% garçom ativa (+' + formatMoney(serviceFee) + ')';
+          sumEl.classList.add('visible');
+          sumEl.innerHTML =
+            '<div class="service-fee-summary-row"><span>Subtotal dos itens</span><span>' + formatMoney(subtotal) + '</span></div>' +
+            '<div class="service-fee-summary-row"><span>Taxa 10% garçom</span><span>+ ' + formatMoney(serviceFee) + '</span></div>' +
+            '<div class="service-fee-summary-row" style="font-size:13.5px; font-weight:900; color:var(--ocean-dark); margin-top:2px;"><span>Total Final</span><span>' + formatMoney(totalAmount) + '</span></div>';
+        } else if (hasServiceFee) {
+          subEl.textContent = 'Ligado — 10% será somado ao adicionar itens';
+          sumEl.classList.remove('visible');
+          sumEl.innerHTML = '';
+        } else {
+          subEl.textContent = 'Opcional por pedido — calcula automaticamente';
+          sumEl.classList.remove('visible');
+          sumEl.innerHTML = '';
+        }
+      }
+
       function renderCartBar() {
-        const { totalQty, totalAmount } = getCartTotals();
+        const { totalQty, subtotal, serviceFee, hasServiceFee, totalAmount } = getCartTotals();
         const bar = document.getElementById('cart-floating-bar');
         const main = document.getElementById('app-main');
         const navBadge = document.getElementById('nav-cart-badge');
         const countBadge = document.getElementById('order-cart-count-badge');
+        const breakdownEl = document.getElementById('cart-bar-breakdown');
 
         countBadge.textContent = totalQty + (totalQty === 1 ? ' item' : ' itens');
+        renderServiceFeeBox();
 
         if (totalQty > 0) {
           navBadge.textContent = totalQty;
@@ -2898,9 +3874,21 @@
         if (totalQty > 0 && ui.activeTab === 'pedido') {
           bar.classList.add('visible');
           main.classList.add('has-cart-bar');
-          const eff = getEffectivePreset();
-          const destLabel = hasPizzaInCart() && eff ? (' • 🍕 ' + eff.name) : (' • ' + ui.draft.payment);
+          const routing = analyzeItemsRouting(getCartEntries());
+          let destLabel = ' • ' + ui.draft.payment;
+          if (routing.mode === 'mixed') destLabel = ' • 🔀 Envio Separado';
+          else if (routing.mode === 'pizzas_acai') destLabel = ' • 🍕🍧 Na Onda Mansa';
+          else if (routing.mode === 'porcoes') destLabel = ' • 🍤 Dona Silvia';
           document.getElementById('cart-bar-count').textContent = totalQty + (totalQty === 1 ? ' item' : ' itens') + destLabel;
+          if (breakdownEl) {
+            if (hasServiceFee) {
+              breakdownEl.classList.add('visible');
+              breakdownEl.textContent = 'Sub ' + formatMoney(subtotal) + ' + 10% (+' + formatMoney(serviceFee) + ')';
+            } else {
+              breakdownEl.classList.remove('visible');
+              breakdownEl.textContent = '';
+            }
+          }
           document.getElementById('cart-bar-total').textContent = formatMoney(totalAmount);
         } else {
           bar.classList.remove('visible');
@@ -2914,10 +3902,13 @@
         document.getElementById('input-copy-customer').checked = !!ui.draft.sendCopyToCustomer;
         document.getElementById('input-reference-point').value = ui.draft.referencePoint;
         document.getElementById('input-notes').value = ui.draft.notes;
+        const feeChk = document.getElementById('input-service-fee');
+        if (feeChk) feeChk.checked = !!ui.draft.hasServiceFee;
 
         document.querySelectorAll('#payment-selector .pay-btn').forEach(btn => {
           btn.classList.toggle('active', btn.getAttribute('data-pay') === ui.draft.payment);
         });
+        renderServiceFeeBox();
       }
 
       // ----- ABA CARDÁPIO -----
@@ -2932,6 +3923,10 @@
           const active = ui.manageCatFilter === cat;
           return '<button type="button" class="cat-chip' + (active ? ' active' : '') + '" onclick="setManageCatFilter(\'' + escapeHtml(cat) + '\')">' + escapeHtml(cat) + '</button>';
         }).join('');
+        const manageAcaiGuide = document.getElementById('manage-acai-guide');
+        if (manageAcaiGuide) {
+          manageAcaiGuide.classList.toggle('visible', ui.manageCatFilter === 'Açaí');
+        }
 
         const listEl = document.getElementById('manage-menu-list');
         const items = state.menu.filter(m => ui.manageCatFilter === 'Todos' || m.category === ui.manageCatFilter);
@@ -2943,7 +3938,7 @@
 
         listEl.innerHTML = items.map(item => {
           return '<div class="food-card' + (item.soldOut ? ' sold-out' : '') + '" style="flex-direction:column; align-items:stretch; gap:8px;">' +
-            '<div style="display:flex; align-items:center; gap:10px;">' +
+            '<div style="display:flex; align-items:center; gap:10px; cursor:pointer;" onclick="openMenuItemModal(\'' + escapeHtml(item.id) + '\')">' +
               '<div class="food-svg-wrap">' + getFoodSvg(item.name, item.category) + '</div>' +
               '<div class="food-info">' +
                 '<div class="food-name">' + escapeHtml(item.name) + '</div>' +
@@ -2955,9 +3950,9 @@
               '</div>' +
             '</div>' +
             '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
-              '<button type="button" class="btn btn-soft btn-sm" style="flex:1;" onclick="openMenuItemModal(\'' + escapeHtml(item.id) + '\')">✏️ Editar</button>' +
+              '<button type="button" class="btn btn-edit-highlight btn-sm" style="flex:1.25;" onclick="openMenuItemModal(\'' + escapeHtml(item.id) + '\')">✏️ Editar</button>' +
               '<button type="button" class="btn ' + (item.soldOut ? 'btn-sand' : 'btn-ghost') + ' btn-sm" style="flex:1;" onclick="toggleSoldOut(\'' + escapeHtml(item.id) + '\')">' + (item.soldOut ? '✅ Reativar' : '⏸️ Esgotado') + '</button>' +
-              '<button type="button" class="btn btn-danger-soft btn-sm" onclick="confirmDeleteMenuItem(\'' + escapeHtml(item.id) + '\')">🗑️</button>' +
+              '<button type="button" class="btn btn-danger-soft btn-sm" onclick="confirmDeleteMenuItem(\'' + escapeHtml(item.id) + '\')" aria-label="Excluir">🗑️</button>' +
             '</div>' +
           '</div>';
         }).join('');
@@ -2974,17 +3969,28 @@
         container.innerHTML = state.presets.map(p => {
           const isFixed = p.id === state.selectedPresetId;
           const contacts = p.contacts || [];
-          const cardCls = 'preset-card' + (isFixed ? ' is-fixed' : '') + (p.isPizzaDefault ? ' is-pizza' : '');
+          const routeType = p.autoRoute || (p.isPizzaDefault ? 'pizzas_acai' : 'none');
+          const cardCls = 'preset-card' + (isFixed ? ' is-fixed' : '') + (routeType === 'pizzas_acai' ? ' is-pizza' : '');
 
           const contactsHtml = contacts.length === 0
             ? '<div style="font-size:12.5px; color:var(--text-muted); padding:8px; background:var(--surface-alt); border-radius:8px; margin:8px 0;">Nenhum número adicionado ainda. Use os botões abaixo para adicionar ou importar da agenda.</div>'
             : '<div class="contact-list">' + contacts.map(c => {
+                const hasNum = !!cleanPhoneForWhatsApp(c.phone);
                 return '<div class="contact-item">' +
-                  '<div>' +
+                  '<div style="min-width:0; flex:1;">' +
                     '<div class="contact-name">' + escapeHtml(c.name || 'Sem nome') + '</div>' +
-                    '<div class="contact-phone">' + escapeHtml(formatPhoneDisplay(c.phone)) + '</div>' +
+                    '<div class="contact-phone">' +
+                      (hasNum
+                        ? escapeHtml(formatPhoneDisplay(c.phone))
+                        : '<span style="color:var(--pizza); font-weight:700;">Sem número cadastrado</span>') +
+                    '</div>' +
                   '</div>' +
-                  '<button type="button" class="btn btn-danger-soft btn-sm" onclick="removeContactFromPreset(\'' + escapeHtml(p.id) + '\', \'' + escapeHtml(c.id) + '\')">✕</button>' +
+                  '<div style="display:flex; gap:5px; flex-shrink:0;">' +
+                    '<button type="button" class="btn ' + (hasNum ? 'btn-soft' : 'btn-sand') + ' btn-sm" onclick="openEditContactPhoneModal(\'' + escapeHtml(p.id) + '\', \'' + escapeHtml(c.id) + '\', false)">' +
+                      (hasNum ? '✏️' : '➕ Definir nº') +
+                    '</button>' +
+                    '<button type="button" class="btn btn-danger-soft btn-sm" onclick="removeContactFromPreset(\'' + escapeHtml(p.id) + '\', \'' + escapeHtml(c.id) + '\')">✕</button>' +
+                  '</div>' +
                 '</div>';
               }).join('') + '</div>';
 
@@ -2994,7 +4000,8 @@
                 '<div class="preset-title-row">' +
                   '<span class="preset-name">' + escapeHtml(p.icon || '📌') + ' ' + escapeHtml(p.name) + '</span>' +
                   (isFixed ? '<span class="badge badge-success">★ Destino Fixo</span>' : '') +
-                  (p.isPizzaDefault ? '<span class="badge badge-pizza">🍕 Auto Pizzas</span>' : '') +
+                  (routeType === 'porcoes' ? '<span class="badge badge-success">🍤 Auto Porções/Pastéis</span>' : '') +
+                  (routeType === 'pizzas_acai' ? '<span class="badge badge-pizza">🍕🍧 Auto Pizzas/Açaí</span>' : '') +
                 '</div>' +
               '</div>' +
               '<div style="display:flex; gap:4px; flex-shrink:0;">' +
@@ -3016,8 +4023,69 @@
         }).join('');
       }
 
+      // ----- ATUALIZAÇÃO AUTOMÁTICA DO APP -----
+      function renderAppUpdateCard() {
+        const verBadge = document.getElementById('app-update-version-badge');
+        const btnCheck = document.getElementById('btn-check-update');
+        const bodyEl = document.getElementById('app-update-body');
+        if (!verBadge || !btnCheck || !bodyEl) return;
+
+        const installedTag = formatVersionTag(Bridge.getAppVersion());
+        verBadge.textContent = installedTag;
+
+        const up = ui.update;
+        btnCheck.disabled = !!(up.checking || (up.downloading && up.progressPct < 100));
+        btnCheck.textContent = up.checking ? '⏳ Verificando...' : '🔄 Verificar Atualização';
+
+        let html = '';
+
+        if (up.checking) {
+          html += '<div class="update-box is-checking">🔍 Verificando nova versão no GitHub...</div>';
+        } else if (up.errorMsg) {
+          html += '<div class="update-box is-warn">⚠️ ' + escapeHtml(up.errorMsg) + '</div>';
+        } else if (up.result) {
+          if (up.result.hasUpdate) {
+            const latestTag = formatVersionTag(up.result.latestVersion);
+            const notes = (up.result.releaseNotes || '').trim() || 'Nova atualização disponível com melhorias de precisão e desempenho.';
+            const canDownload = !!(up.result.apkUrl && String(up.result.apkUrl).trim());
+            const isBusyDl = up.downloading && up.progressPct < 100;
+            html += '<div class="update-box is-available">' +
+              '<div style="font-size:14.5px; font-weight:900;">🎉 Nova versão ' + escapeHtml(latestTag) + ' disponível!</div>' +
+              '<div style="font-size:12px; margin-top:2px;">Instalada: <strong>' + escapeHtml(installedTag) + '</strong> → Nova: <strong>' + escapeHtml(latestTag) + '</strong></div>' +
+              '<div class="update-notes">' + escapeHtml(notes) + '</div>' +
+              (canDownload
+                ? '<button type="button" class="btn btn-wa btn-block" ' + (isBusyDl ? 'disabled' : '') + ' onclick="startAppUpdateDownload()">' +
+                    (isBusyDl ? ('⏳ Baixando ' + up.progressPct + '%...') : '⬇️ Baixar e Atualizar Agora') +
+                  '</button>'
+                : '<div style="font-size:12.5px; font-weight:700; color:var(--sand-dark);">Arquivo APK não anexado na release do GitHub.</div>') +
+            '</div>';
+          } else {
+            html += '<div class="update-box is-latest">✅ Você já está na versão mais recente (' + escapeHtml(installedTag) + ')</div>';
+          }
+        } else {
+          html += '<div class="helper-text" style="margin-top:6px;">Versão instalada: <strong>' + escapeHtml(installedTag) + '</strong> • Toque em <strong>Verificar Atualização</strong> para buscar novas versões direto no celular.</div>';
+        }
+
+        if (up.downloading) {
+          const pct = Math.max(0, Math.min(100, Math.round(Number(up.progressPct) || 0)));
+          const stText = up.progressStatus || (pct >= 100 ? 'Download concluído! Abrindo instalador...' : 'Baixando atualização...');
+          html += '<div class="update-progress-wrap">' +
+            '<div class="update-progress-head">' +
+              '<span>' + escapeHtml(stText) + '</span>' +
+              '<span class="update-progress-pct">' + pct + '%</span>' +
+            '</div>' +
+            '<div class="update-progress-track">' +
+              '<div class="update-progress-fill" style="width:' + pct + '%;"></div>' +
+            '</div>' +
+          '</div>';
+        }
+
+        bodyEl.innerHTML = html;
+      }
+
       // ----- ABA FINANÇAS -----
       function renderFinancasTab() {
+        renderAppUpdateCard();
         const rep = computeFinanceReport();
 
         // KPIs
@@ -3028,16 +4096,16 @@
             '<div class="kpi-val ' + profitClass + '">' + formatMoney(rep.netProfit) + '</div>' +
           '</div>' +
           '<div class="kpi-card">' +
-            '<div class="kpi-label">Faturamento Bruto</div>' +
+            '<div class="kpi-label">Faturamento Total</div>' +
             '<div class="kpi-val">' + formatMoney(rep.grossRevenue) + '</div>' +
           '</div>' +
           '<div class="kpi-card">' +
-            '<div class="kpi-label">Pedidos</div>' +
-            '<div class="kpi-val">' + rep.orderCount + '</div>' +
+            '<div class="kpi-label">Pedidos / Itens</div>' +
+            '<div class="kpi-val">' + rep.orderCount + ' <span style="font-size:13px; color:var(--text-muted); font-weight:700;">(' + rep.totalItemsSold + ' un.)</span></div>' +
           '</div>' +
           '<div class="kpi-card">' +
-            '<div class="kpi-label">Ticket Médio</div>' +
-            '<div class="kpi-val">' + formatMoney(rep.avgTicket) + '</div>' +
+            '<div class="kpi-label">🍽️ 10% Garçom</div>' +
+            '<div class="kpi-val positive">' + formatMoney(rep.totalServiceFee) + '</div>' +
           '</div>' +
           '<div class="kpi-card">' +
             '<div class="kpi-label">Despesas</div>' +
@@ -3113,7 +4181,8 @@
               '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:4px;">' +
                 '<span class="badge">' + escapeHtml(ord.time || '') + '</span>' +
                 '<span class="badge badge-sand">' + escapeHtml(ord.payment || 'Pix') + '</span>' +
-                (ord.routedToPizza ? '<span class="badge badge-pizza">🍕 Pizzaria</span>' : '') +
+                (ord.hasServiceFee && Number(ord.serviceFee) > 0 ? '<span class="badge badge-success">🍽️ +10% (' + formatMoney(ord.serviceFee) + ')</span>' : '') +
+                (ord.routedToPizza ? '<span class="badge badge-pizza">🍕🍧 Na Onda Mansa</span>' : '') +
               '</div>' +
               '<div class="order-history-items">' + escapeHtml(itemsSummary) + '</div>' +
               '<div style="display:flex; gap:6px;">' +
@@ -3178,11 +4247,63 @@
         }
       };
 
+      let lastGpsLockToastAt = 0;
+
       window.requestGps = function () {
         ui.gpsStatus = 'loading';
         ui.gpsError = '';
+        ui.gpsSampleCount = 0;
         renderGpsCard();
         Bridge.requestGpsLocation();
+      };
+
+      window.stopGpsRefinement = function () {
+        Bridge.stopGpsRefinement();
+        if (state.gps && state.gps.lat != null && state.gps.lng != null) {
+          state.gps.enabled = true;
+          persist();
+          ui.gpsStatus = 'locked';
+          ui.gpsError = '';
+          renderGpsCard();
+          lastGpsLockToastAt = Date.now();
+          const accFmt = state.gps.accuracy != null ? (' (±' + formatAccuracyMeters(state.gps.accuracy) + ')') : '';
+          Bridge.showToast('🔒 Localização travada' + accFmt + '!');
+        } else {
+          ui.gpsStatus = 'idle';
+          renderGpsCard();
+          Bridge.showToast('Refinamento de GPS interrompido.');
+        }
+      };
+
+      window.pinAppToHomeScreen = function () {
+        Bridge.pinToHomeScreen();
+      };
+
+      window.checkForAppUpdate = function () {
+        if (ui.update.checking) return;
+        ui.update.checking = true;
+        ui.update.errorMsg = '';
+        ui.update.result = null;
+        if (!ui.update.downloading) {
+          ui.update.progressPct = 0;
+          ui.update.progressStatus = '';
+        }
+        renderAppUpdateCard();
+        Bridge.checkForAppUpdate(UPDATE_REPO_OWNER, UPDATE_REPO_NAME);
+      };
+
+      window.startAppUpdateDownload = function () {
+        const res = ui.update.result;
+        if (!res || !res.hasUpdate || !res.apkUrl) {
+          Bridge.showToast('Nenhuma atualização pronta para download.');
+          return;
+        }
+        ui.update.downloading = true;
+        ui.update.progressPct = 0;
+        ui.update.progressStatus = 'Iniciando download...';
+        ui.update.errorMsg = '';
+        renderAppUpdateCard();
+        Bridge.downloadAndInstallUpdate(res.apkUrl, res.latestVersion || '');
       };
 
       window.updateDraft = function (key, value) {
@@ -3194,6 +4315,11 @@
         document.querySelectorAll('#payment-selector .pay-btn').forEach(btn => {
           btn.classList.toggle('active', btn.getAttribute('data-pay') === pay);
         });
+        renderCartBar();
+      };
+
+      window.toggleServiceFee = function (enabled) {
+        ui.draft.hasServiceFee = !!enabled;
         renderCartBar();
       };
 
@@ -3235,14 +4361,17 @@
       };
 
       window.submitOrder = function () {
-        const { entries, totalAmount } = getCartTotals();
+        const { entries, subtotal, serviceFee, hasServiceFee, totalAmount } = getCartTotals();
         if (entries.length === 0) {
           Bridge.showToast('Adicione pelo menos 1 item ao pedido.');
           return;
         }
 
-        const isPizza = hasPizzaInCart();
-        const targetPreset = getEffectivePreset();
+        const routing = analyzeItemsRouting(entries);
+        const isPizza = routing.mode === 'pizzas_acai' || routing.mode === 'mixed';
+        const targetPreset = routing.mode === 'pizzas_acai'
+          ? routing.pizzasAcaiPreset
+          : (routing.mode === 'porcoes' ? routing.porcoesPreset : routing.defaultPreset);
         const gpsActive = !!(state.gps && state.gps.enabled && state.gps.lat != null && state.gps.lng != null);
 
         const order = {
@@ -3255,12 +4384,18 @@
           notes: (ui.draft.notes || '').trim(),
           payment: ui.draft.payment || 'Pix',
           items: entries,
+          subtotal: subtotal,
+          serviceFee: serviceFee,
+          hasServiceFee: hasServiceFee,
           total: totalAmount,
           time: getTimeNow(),
           dateLabel: getDateLabel(),
           presetId: targetPreset ? targetPreset.id : '',
-          presetName: targetPreset ? (targetPreset.icon + ' ' + targetPreset.name) : '',
+          presetName: routing.mode === 'mixed'
+            ? '🔀 Pedido Misto (Separado)'
+            : (targetPreset ? (targetPreset.icon + ' ' + targetPreset.name) : ''),
           routedToPizza: isPizza,
+          routeMode: routing.mode,
           gps: gpsActive ? {
             lat: state.gps.lat,
             lng: state.gps.lng,
@@ -3273,8 +4408,8 @@
         state.nextOrderNumber += 1;
         persist();
 
-        // Monta destinatários para envio
-        const targets = buildSendTargetsForOrder(order, targetPreset);
+        // Monta destinatários para envio (separado automaticamente em pedidos mistos!)
+        const targets = buildSendTargetsForOrder(order);
 
         // Limpa carrinho e campos do cliente (mantém destino fixo e GPS!)
         ui.cart = {};
@@ -3284,7 +4419,8 @@
           sendCopyToCustomer: false,
           referencePoint: '',
           notes: '',
-          payment: 'Pix'
+          payment: 'Pix',
+          hasServiceFee: false
         };
         syncDraftInputs();
         renderAll();
@@ -3292,40 +4428,100 @@
         dispatchOrderTargets(order, targets);
       };
 
-      function buildSendTargetsForOrder(order, preset) {
-        const targets = [];
-        const mainMsg = buildOrderMessage(order, false);
+      function sumItemsSubtotal(items) {
+        let tot = 0;
+        (items || []).forEach(i => { tot += Number(i.subtotal) || 0; });
+        return round2(tot);
+      }
+
+      function pushPresetTargets(targets, preset, msg, roleSuffix) {
         const contacts = preset && Array.isArray(preset.contacts) ? preset.contacts : [];
+        const baseRole = preset ? ((preset.icon || '📌') + ' ' + preset.name) : 'Destino';
+        const role = roleSuffix ? (baseRole + ' • ' + roleSuffix) : baseRole;
 
         if (contacts.length > 0) {
           contacts.forEach(c => {
             targets.push({
               id: uid('tgt'),
+              presetId: preset ? preset.id : '',
+              contactId: c.id || '',
               name: c.name || 'Destinatário',
               phone: c.phone || '',
-              role: (preset.icon || '📌') + ' ' + preset.name,
-              message: mainMsg,
+              role: role,
+              message: msg,
               sent: false
             });
           });
         } else {
-          // Nenhum número cadastrado na pré-definição -> permite escolher no WhatsApp
           targets.push({
             id: uid('tgt'),
+            presetId: preset ? preset.id : '',
+            contactId: '',
             name: 'Escolher contato no WhatsApp',
             phone: '',
-            role: preset ? ((preset.icon || '📌') + ' ' + preset.name + ' (sem número salvo)') : 'Destino',
-            message: mainMsg,
+            role: role + ' (sem número salvo)',
+            message: msg,
             sent: false
           });
+        }
+      }
+
+      function buildSendTargetsForOrder(order) {
+        const targets = [];
+        const routing = analyzeItemsRouting(order.items || []);
+
+        if (routing.mode === 'mixed') {
+          const porcoesTotal = sumItemsSubtotal(routing.porcoesItems);
+          const porcoesMsg = buildOrderMessage(order, false, {
+            items: routing.porcoesItems,
+            total: porcoesTotal,
+            isPartial: true,
+            sectorLabel: '🍤 SETOR: PORÇÕES & PASTÉIS'
+          });
+          pushPresetTargets(
+            targets,
+            routing.porcoesPreset,
+            porcoesMsg,
+            routing.porcoesItems.length + (routing.porcoesItems.length === 1 ? ' item' : ' itens') + ' (' + formatMoney(porcoesTotal) + ')'
+          );
+
+          const pizzaTotal = sumItemsSubtotal(routing.pizzasAcaiItems);
+          const pizzaMsg = buildOrderMessage(order, false, {
+            items: routing.pizzasAcaiItems,
+            total: pizzaTotal,
+            isPartial: true,
+            sectorLabel: '🍕🍧 SETOR: PIZZAS & AÇAÍ (NA ONDA MANSA)'
+          });
+          pushPresetTargets(
+            targets,
+            routing.pizzasAcaiPreset,
+            pizzaMsg,
+            routing.pizzasAcaiItems.length + (routing.pizzasAcaiItems.length === 1 ? ' item' : ' itens') + ' (' + formatMoney(pizzaTotal) + ')'
+          );
+        } else if (routing.mode === 'pizzas_acai') {
+          const pizzaMsg = buildOrderMessage(order, false, {
+            sectorLabel: '🍕🍧 SETOR: PIZZAS & AÇAÍ (NA ONDA MANSA)'
+          });
+          pushPresetTargets(targets, routing.pizzasAcaiPreset, pizzaMsg, '');
+        } else if (routing.mode === 'porcoes') {
+          const porcoesMsg = buildOrderMessage(order, false, {
+            sectorLabel: '🍤 SETOR: PORÇÕES & PASTÉIS'
+          });
+          pushPresetTargets(targets, routing.porcoesPreset, porcoesMsg, '');
+        } else {
+          const fallbackPreset = state.presets.find(p => p.id === order.presetId) || routing.defaultPreset;
+          const mainMsg = buildOrderMessage(order, false, { sectorLabel: '' });
+          pushPresetTargets(targets, fallbackPreset, mainMsg, '');
         }
 
         if (order.sendCopyToCustomer && cleanPhoneForWhatsApp(order.customerPhone)) {
           targets.push({
             id: uid('tgt'),
+            presetId: '',
+            contactId: '',
             name: order.customer || 'Cliente',
             phone: order.customerPhone,
-            role: '👤 Cópia para o Cliente',
+            role: '👤 Cópia Completa para o Cliente',
             message: buildOrderMessage(order, true),
             sent: false
           });
@@ -3335,13 +4531,13 @@
       }
 
       function dispatchOrderTargets(order, targets) {
-        // 1 único destinatário (sem cópia cliente) -> abre WhatsApp direto!
-        if (targets.length === 1 && !order.sendCopyToCustomer) {
+        // 1 único destinatário COM número salvo (sem cópia cliente) -> abre WhatsApp direto!
+        if (targets.length === 1 && !order.sendCopyToCustomer && cleanPhoneForWhatsApp(targets[0].phone)) {
           Bridge.showToast('Pedido #' + order.number + ' registrado! Abrindo WhatsApp...');
           Bridge.openWhatsApp(targets[0].phone, targets[0].message);
           return;
         }
-        // Múltiplos destinatários (ou com cópia pro cliente) -> abre Fila de Envio 1-toque
+        // Múltiplos destinatários, pedido misto, cópia cliente ou contato sem número salvo -> abre Fila de Envio 1-toque
         openSendQueueModal(order, targets);
       }
 
@@ -3358,22 +4554,35 @@
         if (!q) return '';
         const sentCount = q.targets.filter(t => t.sent).length;
         const total = q.targets.length;
+        const isMixed = q.order && q.order.routeMode === 'mixed';
 
         let html = '<div style="margin-bottom:12px; padding:10px 12px; background:var(--ocean-light); border:1.5px solid var(--ocean-border); border-radius:10px;">' +
           '<div style="font-weight:800; color:var(--ocean-dark);">Pedido #' + q.order.number + ' registrado com sucesso! (' + formatMoney(q.order.total) + ')</div>' +
+          (isMixed ? '<div style="font-size:12px; font-weight:800; color:#4338CA; margin-top:2px;">🔀 Pedido Misto: mensagens separadas automaticamente por setor!</div>' : '') +
           '<div style="font-size:12.5px; color:var(--text-secondary); margin-top:2px;">Toque em cada botão abaixo para enviar no WhatsApp: <strong>' + sentCount + ' de ' + total + ' enviados</strong>.</div>' +
         '</div>';
 
         html += q.targets.map((t, idx) => {
-          return '<div class="queue-item' + (t.sent ? ' sent' : '') + '">' +
-            '<div style="min-width:0; flex:1;">' +
-              '<div style="font-size:11.5px; font-weight:800; color:var(--ocean-dark);">' + escapeHtml(t.role) + '</div>' +
-              '<div style="font-size:15px; font-weight:800; color:var(--text);">' + escapeHtml(t.name) + '</div>' +
-              (t.phone ? '<div style="font-size:12.5px; color:var(--text-muted); font-weight:600;">' + escapeHtml(formatPhoneDisplay(t.phone)) + '</div>' : '') +
+          const hasNum = !!cleanPhoneForWhatsApp(t.phone);
+          const canEditInline = !hasNum && t.presetId && t.contactId;
+          return '<div class="queue-item' + (t.sent ? ' sent' : '') + '" style="flex-direction:column; align-items:stretch; gap:8px;">' +
+            '<div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">' +
+              '<div style="min-width:0; flex:1;">' +
+                '<div style="font-size:11.5px; font-weight:800; color:var(--ocean-dark);">' + escapeHtml(t.role) + '</div>' +
+                '<div style="font-size:15px; font-weight:800; color:var(--text);">' + escapeHtml(t.name) + '</div>' +
+                (hasNum
+                  ? '<div style="font-size:12.5px; color:var(--text-muted); font-weight:600;">' + escapeHtml(formatPhoneDisplay(t.phone)) + '</div>'
+                  : '<div style="font-size:12px; color:var(--pizza); font-weight:700;">Sem número salvo — abre seletor do WhatsApp com a mensagem pronta</div>') +
+              '</div>' +
             '</div>' +
-            '<button type="button" class="btn ' + (t.sent ? 'btn-soft' : 'btn-wa') + ' btn-sm" style="flex-shrink:0;" onclick="sendQueueItem(' + idx + ')">' +
-              (t.sent ? 'Enviado ✓' : 'Enviar no WhatsApp') +
-            '</button>' +
+            '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
+              (canEditInline
+                ? '<button type="button" class="btn btn-sand btn-sm" onclick="openEditContactPhoneModal(\'' + escapeHtml(t.presetId) + '\', \'' + escapeHtml(t.contactId) + '\', true)">➕ Definir nº</button>'
+                : '') +
+              '<button type="button" class="btn ' + (t.sent ? 'btn-soft' : 'btn-wa') + ' btn-sm" style="flex:1;" onclick="sendQueueItem(' + idx + ')">' +
+                (t.sent ? 'Enviado ✓' : (hasNum ? '📲 Enviar no WhatsApp' : '📲 Escolher no WhatsApp')) +
+              '</button>' +
+            '</div>' +
           '</div>';
         }).join('');
 
@@ -3524,7 +4733,13 @@
         }
         persist();
         renderAll();
-        Bridge.showToast(item.soldOut ? (item.name + ' marcado como Esgotado.') : (item.name + ' disponível novamente!'));
+        if (item.soldOut) {
+          Bridge.showToast(item.name + ' marcado como Esgotado.');
+        } else if ((Number(item.price) || 0) <= 0) {
+          Bridge.showToast(item.name + ' reativado! Toque em ✏️ Editar para definir o preço.');
+        } else {
+          Bridge.showToast(item.name + ' disponível novamente!');
+        }
       };
 
       window.confirmDeleteMenuItem = function (itemId) {
@@ -3549,10 +4764,10 @@
       // =========================================================================
       window.openPresetModal = function (presetId) {
         const existing = presetId ? state.presets.find(p => p.id === presetId) : null;
-        const icons = ['🍳', '🍕', '🛵', '🏖️', '🍹', '🔥', '📢', '⭐'];
+        const icons = ['🍤', '🍕🍧', '🏖️', '🍳', '🛵', '🍹', '🔥', '⭐'];
         const curIcon = existing ? (existing.icon || '📌') : '📌';
         const curName = existing ? existing.name : '';
-        const curPizza = existing ? !!existing.isPizzaDefault : false;
+        const curRoute = existing ? (existing.autoRoute || (existing.isPizzaDefault ? 'pizzas_acai' : 'none')) : 'none';
 
         const iconButtons = icons.map(ic =>
           '<button type="button" class="btn btn-ghost btn-sm" style="font-size:18px; min-width:42px;" onclick="document.getElementById(\'modal-preset-icon\').value=\'' + ic + '\'">' + ic + '</button>'
@@ -3561,22 +4776,20 @@
         const bodyHtml =
           '<div class="field">' +
             '<label class="field-label" for="modal-preset-name">Nome da pré-definição</label>' +
-            '<input type="text" id="modal-preset-name" class="input" value="' + escapeHtml(curName) + '" placeholder="Ex.: Bar da Praia, Cozinha 2...">' +
+            '<input type="text" id="modal-preset-name" class="input" value="' + escapeHtml(curName) + '" placeholder="Ex.: Porções Dona Silvia, Na Onda Mansa...">' +
           '</div>' +
           '<div class="field">' +
             '<label class="field-label" for="modal-preset-icon">Ícone (emoji)</label>' +
-            '<input type="text" id="modal-preset-icon" class="input" value="' + escapeHtml(curIcon) + '" maxlength="4" style="max-width:90px; text-align:center; font-size:20px;">' +
+            '<input type="text" id="modal-preset-icon" class="input" value="' + escapeHtml(curIcon) + '" maxlength="6" style="max-width:96px; text-align:center; font-size:20px;">' +
             '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">' + iconButtons + '</div>' +
           '</div>' +
-          '<div class="switch-row" style="margin-top:6px;">' +
-            '<div>' +
-              '<span class="switch-label">🍕 Pré-definição automática de Pizzas</span>' +
-              '<span class="switch-sub">Pedidos com pizza vão automaticamente para este grupo</span>' +
-            '</div>' +
-            '<label class="switch">' +
-              '<input type="checkbox" id="modal-preset-pizza"' + (curPizza ? ' checked' : '') + '>' +
-              '<span class="slider"></span>' +
-            '</label>' +
+          '<div class="field">' +
+            '<label class="field-label" for="modal-preset-autoroute">Roteamento automático</label>' +
+            '<select id="modal-preset-autoroute" class="select">' +
+              '<option value="none"' + (curRoute === 'none' ? ' selected' : '') + '>Nenhum (manual / destino fixo)</option>' +
+              '<option value="porcoes"' + (curRoute === 'porcoes' ? ' selected' : '') + '>🍤 Automático: Porções, Combos e Pastéis</option>' +
+              '<option value="pizzas_acai"' + (curRoute === 'pizzas_acai' ? ' selected' : '') + '>🍕🍧 Automático: Pizzas e Açaí</option>' +
+            '</select>' +
           '</div>' +
           '<div style="display:flex; gap:8px; margin-top:14px;">' +
             '<button type="button" class="btn btn-ghost" style="flex:1;" onclick="closeModal()">Cancelar</button>' +
@@ -3589,15 +4802,19 @@
       window.savePreset = function (presetId) {
         const name = (document.getElementById('modal-preset-name').value || '').trim();
         const icon = (document.getElementById('modal-preset-icon').value || '📌').trim();
-        const isPizza = !!document.getElementById('modal-preset-pizza').checked;
+        const autoRoute = document.getElementById('modal-preset-autoroute').value || 'none';
+        const isPizza = autoRoute === 'pizzas_acai';
 
         if (!name) {
           Bridge.showToast('Informe o nome da pré-definição.');
           return;
         }
 
-        if (isPizza) {
-          state.presets.forEach(p => { p.isPizzaDefault = false; });
+        if (autoRoute !== 'none') {
+          state.presets.forEach(p => {
+            if (p.autoRoute === autoRoute) p.autoRoute = 'none';
+            if (isPizza) p.isPizzaDefault = false;
+          });
         }
 
         if (presetId) {
@@ -3605,6 +4822,7 @@
           if (idx !== -1) {
             state.presets[idx].name = name;
             state.presets[idx].icon = icon;
+            state.presets[idx].autoRoute = autoRoute;
             state.presets[idx].isPizzaDefault = isPizza;
           }
           Bridge.showToast('Pré-definição atualizada!');
@@ -3613,6 +4831,7 @@
             id: uid('preset'),
             name: name,
             icon: icon,
+            autoRoute: autoRoute,
             isPizzaDefault: isPizza,
             contacts: []
           });
@@ -3698,6 +4917,85 @@
         Bridge.pickPhoneContact();
       };
 
+      window.openEditContactPhoneModal = function (presetId, contactId, returnToQueue) {
+        const preset = state.presets.find(p => p.id === presetId);
+        if (!preset) return;
+        const contact = (preset.contacts || []).find(c => c.id === contactId);
+        if (!contact) return;
+
+        const retFlag = returnToQueue ? 'true' : 'false';
+        const bodyHtml =
+          '<div style="font-size:13px; color:var(--text-secondary); margin-bottom:10px;">Definindo WhatsApp de <strong>' + escapeHtml(contact.name) + '</strong> em <strong>' + escapeHtml(preset.icon + ' ' + preset.name) + '</strong></div>' +
+          '<div class="field">' +
+            '<label class="field-label" for="modal-edit-contact-name">Nome do contato</label>' +
+            '<input type="text" id="modal-edit-contact-name" class="input" value="' + escapeHtml(contact.name || '') + '">' +
+          '</div>' +
+          '<div class="field">' +
+            '<label class="field-label" for="modal-edit-contact-phone">WhatsApp (com DDD)</label>' +
+            '<input type="tel" id="modal-edit-contact-phone" class="input" value="' + escapeHtml(contact.phone || '') + '" placeholder="(41) 99999-9999">' +
+          '</div>' +
+          '<button type="button" class="btn btn-outline btn-block" style="margin-bottom:10px;" onclick="pickContactToFillExisting(\'' + escapeHtml(presetId) + '\', \'' + escapeHtml(contactId) + '\', ' + retFlag + ')">📒 Importar número da Agenda do Celular</button>' +
+          '<div style="display:flex; gap:8px;">' +
+            '<button type="button" class="btn btn-ghost" style="flex:1;" onclick="' + (returnToQueue ? 'reopenActiveQueueModal()' : 'closeModal()') + '">Cancelar</button>' +
+            '<button type="button" class="btn btn-primary" style="flex:1;" onclick="saveEditedContactPhone(\'' + escapeHtml(presetId) + '\', \'' + escapeHtml(contactId) + '\', ' + retFlag + ')">Salvar Número</button>' +
+          '</div>';
+
+        openModal('editContact', '📞 Definir Número — ' + contact.name, bodyHtml);
+      };
+
+      window.reopenActiveQueueModal = function () {
+        if (ui.queueState && ui.queueState.order) {
+          openModal('queue', '📲 Fila de Envio — Pedido #' + ui.queueState.order.number, renderQueueModalHtml());
+        } else {
+          closeModal();
+        }
+      };
+
+      window.pickContactToFillExisting = function (presetId, contactId, returnToQueue) {
+        ui.contactPickTarget = {
+          type: 'editContact',
+          presetId: presetId,
+          contactId: contactId,
+          returnToQueue: !!returnToQueue
+        };
+        Bridge.pickPhoneContact();
+      };
+
+      window.saveEditedContactPhone = function (presetId, contactId, returnToQueue) {
+        const preset = state.presets.find(p => p.id === presetId);
+        if (!preset) return;
+        const contact = (preset.contacts || []).find(c => c.id === contactId);
+        if (!contact) return;
+
+        const name = (document.getElementById('modal-edit-contact-name').value || '').trim();
+        const phone = (document.getElementById('modal-edit-contact-phone').value || '').trim();
+        if (!cleanPhoneForWhatsApp(phone)) {
+          Bridge.showToast('Digite um número de WhatsApp válido com DDD.');
+          return;
+        }
+
+        if (name) contact.name = name;
+        contact.phone = phone;
+        persist();
+
+        if (ui.queueState && Array.isArray(ui.queueState.targets)) {
+          ui.queueState.targets.forEach(t => {
+            if (t.presetId === presetId && t.contactId === contactId) {
+              t.name = contact.name;
+              t.phone = contact.phone;
+            }
+          });
+        }
+
+        renderAll();
+        if (returnToQueue && ui.queueState && ui.queueState.order) {
+          reopenActiveQueueModal();
+        } else {
+          closeModal();
+        }
+        Bridge.showToast('Número de ' + contact.name + ' salvo!');
+      };
+
       window.removeContactFromPreset = function (presetId, contactId) {
         const preset = state.presets.find(p => p.id === presetId);
         if (!preset) return;
@@ -3748,8 +5046,7 @@
       window.resendOrder = function (orderId) {
         const order = state.orders.find(o => o.id === orderId);
         if (!order) return;
-        const preset = state.presets.find(p => p.id === order.presetId) || (order.routedToPizza ? getPizzaPreset() : getSelectedPreset());
-        const targets = buildSendTargetsForOrder(order, preset);
+        const targets = buildSendTargetsForOrder(order);
         openSendQueueModal(order, targets);
       };
 
@@ -3773,7 +5070,7 @@
         ui.closingTab = 'extrato';
         ui.pdfBusy = false;
         ui.pdfFeedback = null;
-        openModal('closing', '📊 Fechamento de Expediente', renderClosingModalHtml());
+        openModal('closing', '🏁 Finalizar Dia / Turno', renderClosingModalHtml());
       };
 
       window.setClosingTab = function (tab) {
@@ -3781,13 +5078,23 @@
         document.getElementById('modal-body').innerHTML = renderClosingModalHtml();
       };
 
+      function getLucasOwnPhone() {
+        const lucasPreset = state.presets.find(p => p.id === 'lucas_geral') ||
+                            state.presets.find(p => normalizeText(p.name).indexOf('lucas') !== -1);
+        if (lucasPreset && Array.isArray(lucasPreset.contacts)) {
+          const withNum = lucasPreset.contacts.find(c => cleanPhoneForWhatsApp(c.phone));
+          if (withNum) return withNum.phone;
+        }
+        return '41995512051';
+      }
+
       function renderClosingModalHtml() {
         const rep = computeFinanceReport();
         const closingText = buildClosingText(rep);
 
         let html = '<div class="seg-tabs no-print">' +
           '<button type="button" class="seg-btn' + (ui.closingTab === 'extrato' ? ' active' : '') + '" onclick="setClosingTab(\'extrato\')">🧾 Extrato</button>' +
-          '<button type="button" class="seg-btn' + (ui.closingTab === 'texto' ? ' active' : '') + '" onclick="setClosingTab(\'texto\')">📝 Texto</button>' +
+          '<button type="button" class="seg-btn' + (ui.closingTab === 'texto' ? ' active' : '') + '" onclick="setClosingTab(\'texto\')">📝 Por Escrito</button>' +
           '<button type="button" class="seg-btn' + (ui.closingTab === 'pdf' ? ' active' : '') + '" onclick="setClosingTab(\'pdf\')">📄 PDF A4</button>' +
         '</div>';
 
@@ -3795,26 +5102,40 @@
           html += '<div class="receipt-paper">' +
             '<div style="text-align:center; margin-bottom:8px;">' +
               '<div style="font-size:16px; font-weight:900; color:var(--ocean-dark);">' + escapeHtml(rep.storeName) + '</div>' +
-              '<div style="font-size:12px; color:var(--text-muted); font-weight:700;">FECHAMENTO DE EXPEDIENTE • ' + escapeHtml(rep.dateLabel) + '</div>' +
+              '<div style="font-size:12px; color:var(--text-muted); font-weight:700;">FECHAMENTO DO DIA / TURNO (FINALIZAR EXPEDIENTE) • ' + escapeHtml(rep.dateLabel) + '</div>' +
             '</div>' +
             '<div class="receipt-divider"></div>' +
-            '<div class="receipt-line"><span>Faturamento Bruto</span><strong>' + formatMoney(rep.grossRevenue) + '</strong></div>' +
-            '<div class="receipt-line"><span>Total de Pedidos</span><strong>' + rep.orderCount + '</strong></div>' +
-            '<div class="receipt-line"><span>Ticket Médio</span><strong>' + formatMoney(rep.avgTicket) + '</strong></div>' +
-            '<div class="receipt-line"><span>Total de Despesas</span><strong style="color:var(--danger);">− ' + formatMoney(rep.totalExpenses) + '</strong></div>' +
+            '<div class="receipt-line"><span>Subtotal dos Itens</span><strong>' + formatMoney(rep.itemsSubtotal) + '</strong></div>' +
+            '<div class="receipt-line"><span>🍽️ Total 10% do Garçom</span><strong style="color:var(--success-dark);">' + formatMoney(rep.totalServiceFee) + '</strong></div>' +
+            '<div class="receipt-line"><span>Faturamento Total</span><strong>' + formatMoney(rep.grossRevenue) + '</strong></div>' +
+            '<div class="receipt-line"><span>Pedidos Realizados</span><strong>' + rep.orderCount + ' (Ticket: ' + formatMoney(rep.avgTicket) + ')</strong></div>' +
+            '<div class="receipt-line"><span>Total de Itens Vendidos</span><strong>' + rep.totalItemsSold + ' unid.</strong></div>' +
+            '<div class="receipt-line"><span>Despesas do Dia</span><strong style="color:var(--danger);">− ' + formatMoney(rep.totalExpenses) + '</strong></div>' +
             '<div class="receipt-divider"></div>' +
             '<div class="receipt-line" style="font-size:16px;"><strong>LUCRO LÍQUIDO</strong><strong style="color:' + (rep.netProfit >= 0 ? 'var(--success-dark)' : 'var(--danger)') + ';">' + formatMoney(rep.netProfit) + '</strong></div>' +
+            (rep.sectors.length
+              ? '<div class="receipt-divider"></div><div style="font-weight:800; font-size:12px; color:var(--ocean-dark); margin-bottom:4px;">RESUMO POR SETOR</div>' +
+                rep.sectors.map(s =>
+                  '<div class="receipt-line"><span>' + escapeHtml(s.shortLabel) + ' (' + s.qty + ' unid.)</span><strong>' + formatMoney(s.total) + '</strong></div>'
+                ).join('')
+              : '') +
+            (rep.categories.length
+              ? '<div class="receipt-divider"></div><div style="font-weight:800; font-size:12px; color:var(--ocean-dark); margin-bottom:4px;">RESUMO POR CATEGORIA</div>' +
+                rep.categories.map(c =>
+                  '<div class="receipt-line"><span>' + escapeHtml(c.category) + ' (' + c.qty + ' unid.)</span><strong>' + formatMoney(c.total) + '</strong></div>'
+                ).join('')
+              : '') +
+            (rep.topItemsFull.length
+              ? '<div class="receipt-divider"></div><div style="font-weight:800; font-size:12px; color:var(--ocean-dark); margin-bottom:4px;">TODOS OS ITENS VENDIDOS (' + rep.totalItemsSold + ' UNID.)</div>' +
+                rep.topItemsFull.map(it =>
+                  '<div class="receipt-line"><span>' + it.qty + 'x ' + escapeHtml(it.name) + ' <span style="color:var(--text-muted); font-size:12px;">(' + formatMoney(it.unitPrice) + ')</span></span><strong>' + formatMoney(it.total) + '</strong></div>'
+                ).join('')
+              : '') +
             '<div class="receipt-divider"></div>' +
-            '<div style="font-weight:800; font-size:12px; color:var(--ocean-dark); margin-bottom:4px;">PAGAMENTOS</div>' +
+            '<div style="font-weight:800; font-size:12px; color:var(--ocean-dark); margin-bottom:4px;">FORMAS DE PAGAMENTO</div>' +
             rep.payments.map(p =>
               '<div class="receipt-line"><span>' + escapeHtml(p.label) + ' (' + p.count + ')</span><strong>' + formatMoney(p.amount) + '</strong></div>'
             ).join('') +
-            (rep.topItems.length
-              ? '<div class="receipt-divider"></div><div style="font-weight:800; font-size:12px; color:var(--ocean-dark); margin-bottom:4px;">ITENS MAIS VENDIDOS</div>' +
-                rep.topItems.slice(0, 10).map((it, i) =>
-                  '<div class="receipt-line"><span>' + (i + 1) + '. ' + escapeHtml(it.name) + ' (' + it.qty + 'x)</span><strong>' + formatMoney(it.total) + '</strong></div>'
-                ).join('')
-              : '') +
             (rep.expenses.length
               ? '<div class="receipt-divider"></div><div style="font-weight:800; font-size:12px; color:var(--danger); margin-bottom:4px;">DESPESAS</div>' +
                 rep.expenses.map(ex =>
@@ -3824,23 +5145,33 @@
             (rep.orders.length
               ? '<div class="receipt-divider"></div><div style="font-weight:800; font-size:12px; color:var(--ocean-dark); margin-bottom:4px;">PEDIDOS (' + rep.orders.length + ')</div>' +
                 rep.orders.map(o =>
-                  '<div class="receipt-line"><span>#' + o.number + ' ' + escapeHtml(o.customer) + ' (' + escapeHtml(o.time) + ' • ' + escapeHtml(o.payment) + ')</span><strong>' + formatMoney(o.total) + '</strong></div>'
+                  '<div class="receipt-line"><span>#' + o.number + ' ' + escapeHtml(o.customer) + ' (' + escapeHtml(o.time) + ' • ' + escapeHtml(o.payment) + (o.hasServiceFee ? ' • +10%' : '') + ')</span><strong>' + formatMoney(o.total) + '</strong></div>'
                 ).join('')
               : '') +
+          '</div>' +
+          '<div style="display:flex; flex-direction:column; gap:8px; margin-top:12px;" class="no-print">' +
+            '<button type="button" class="btn btn-wa btn-block" onclick="sendClosingToMyWhatsApp()">📲 Enviar Relatório no meu WhatsApp</button>' +
+            '<div class="grid-2">' +
+              '<button type="button" class="btn btn-outline" onclick="copyClosingText()">📋 Copiar Relatório</button>' +
+              '<button type="button" class="btn btn-primary" onclick="generateClosingPdf()">📄 Gerar PDF Real</button>' +
+            '</div>' +
           '</div>';
         } else if (ui.closingTab === 'texto') {
           html += '<textarea class="text-preview" readonly>' + escapeHtml(closingText) + '</textarea>' +
-            '<div class="grid-2" style="margin-top:10px;">' +
-              '<button type="button" class="btn btn-outline" onclick="copyClosingText()">📋 Copiar Resumo</button>' +
-              '<button type="button" class="btn btn-wa" onclick="sendClosingWhatsApp()">📲 Enviar WhatsApp</button>' +
+            '<div style="display:flex; flex-direction:column; gap:8px; margin-top:10px;">' +
+              '<button type="button" class="btn btn-wa btn-block" onclick="sendClosingToMyWhatsApp()">📲 Enviar Relatório no meu WhatsApp</button>' +
+              '<div class="grid-2">' +
+                '<button type="button" class="btn btn-outline" onclick="copyClosingText()">📋 Copiar Relatório</button>' +
+                '<button type="button" class="btn btn-soft" onclick="sendClosingWhatsApp()">📤 Outro Contato</button>' +
+              '</div>' +
             '</div>';
         } else {
           html += '<div style="text-align:center; padding:14px 8px;">' +
             '<div style="font-size:44px; margin-bottom:6px;">📄</div>' +
             '<div style="font-size:16px; font-weight:900; color:var(--ocean-dark);">Relatório Completo em PDF A4</div>' +
-            '<p style="font-size:13px; color:var(--text-secondary); margin:6px 0 14px;">Gera um documento PDF real com faturamento, formas de pagamento, ranking de itens, despesas e todos os pedidos do expediente para salvar ou enviar no WhatsApp.</p>' +
+            '<p style="font-size:13px; color:var(--text-secondary); margin:6px 0 14px;">Gera um documento PDF real com faturamento total, 10% do garçom, formas de pagamento, lista completa de todos os itens vendidos, despesas e pedidos do turno para salvar ou enviar no WhatsApp.</p>' +
             '<button type="button" class="btn btn-primary btn-block" ' + (ui.pdfBusy ? 'disabled' : '') + ' onclick="generateClosingPdf()">' +
-              (ui.pdfBusy ? '⏳ Gerando PDF A4...' : '📄 Gerar e Compartilhar PDF Real') +
+              (ui.pdfBusy ? '⏳ Gerando PDF A4...' : '📄 Gerar PDF Real') +
             '</button>' +
             (ui.pdfFeedback
               ? '<div style="margin-top:10px; padding:10px; border-radius:8px; font-size:13px; font-weight:700; ' +
@@ -3858,7 +5189,13 @@
 
       window.copyClosingText = function () {
         const text = buildClosingText(computeFinanceReport());
-        Bridge.copyToClipboard(text, 'Resumo do fechamento copiado!');
+        Bridge.copyToClipboard(text, 'Relatório do dia copiado!');
+      };
+
+      window.sendClosingToMyWhatsApp = function () {
+        const text = buildClosingText(computeFinanceReport());
+        const myPhone = getLucasOwnPhone();
+        Bridge.openWhatsApp(myPhone, text);
       };
 
       window.sendClosingWhatsApp = function () {
@@ -3936,25 +5273,51 @@
       // =========================================================================
       // 15. CALLBACKS GLOBAIS CHAMADOS PELO ANDROID NATIVO
       // =========================================================================
-      window.onNativeGpsResult = function (lat, lng, accuracy, provider) {
+      window.onNativeGpsResult = function (lat, lng, accuracy, provider, sampleCount, isLocked) {
         const numLat = Number(lat);
         const numLng = Number(lng);
         if (!isFinite(numLat) || !isFinite(numLng)) {
           window.onNativeGpsError('Coordenadas inválidas recebidas.');
           return;
         }
+        const numAcc = isFinite(Number(accuracy)) ? Number(accuracy) : null;
+        const parsedSamples = Number(sampleCount);
+        const nextSamples = (isFinite(parsedSamples) && parsedSamples > 0)
+          ? Math.round(parsedSamples)
+          : ((ui.gpsStatus === 'loading' || ui.gpsStatus === 'refining') ? (ui.gpsSampleCount + 1) : 1);
+
+        let locked = true;
+        if (typeof isLocked === 'boolean') {
+          locked = isLocked;
+        } else if (typeof isLocked === 'string') {
+          locked = isLocked.toLowerCase() === 'true' || isLocked === '1';
+        } else if (typeof isLocked === 'number') {
+          locked = isLocked !== 0;
+        }
+
         state.gps.lat = numLat;
         state.gps.lng = numLng;
-        state.gps.accuracy = isFinite(Number(accuracy)) ? Number(accuracy) : null;
-        state.gps.provider = String(provider || 'GPS');
+        state.gps.accuracy = numAcc;
+        state.gps.provider = String(provider || 'gps');
+        state.gps.sampleCount = nextSamples;
         state.gps.updatedAt = getTimeNow();
         state.gps.enabled = true;
         persist();
 
-        ui.gpsStatus = 'locked';
+        ui.gpsSampleCount = nextSamples;
+        ui.gpsStatus = locked ? 'locked' : 'refining';
         ui.gpsError = '';
         renderGpsCard();
-        Bridge.showToast('Localização travada (±' + Math.round(state.gps.accuracy || 0) + 'm)!');
+
+        if (locked && (Date.now() - lastGpsLockToastAt > 1200)) {
+          lastGpsLockToastAt = Date.now();
+          const accLabel = numAcc != null ? formatAccuracyMeters(numAcc) : '';
+          if (numAcc != null && numAcc <= 5) {
+            Bridge.showToast('🎯 Ultra Precisão travada (±' + accLabel + ')!');
+          } else {
+            Bridge.showToast('🔒 Localização travada' + (accLabel ? (' (±' + accLabel + ')') : '') + '!');
+          }
+        }
       };
 
       window.onNativeGpsError = function (msg) {
@@ -3962,6 +5325,85 @@
         ui.gpsError = String(msg || 'Não foi possível obter o GPS.');
         renderGpsCard();
         Bridge.showToast(ui.gpsError);
+      };
+
+      window.onNativeUpdateCheckResult = function (jsonStr) {
+        ui.update.checking = false;
+        let data = null;
+        try {
+          data = (typeof jsonStr === 'string') ? JSON.parse(jsonStr) : jsonStr;
+        } catch (e) {
+          data = null;
+        }
+
+        const friendlyOfflineMsg = 'Sem conexão ou repositório privado no GitHub — conecte na internet ou torne o repositório público para atualizar direto pelo celular';
+
+        if (!data || typeof data !== 'object') {
+          ui.update.result = null;
+          ui.update.errorMsg = friendlyOfflineMsg;
+          renderAppUpdateCard();
+          return;
+        }
+
+        const httpCode = Number(data.httpCode || data.statusCode || 0);
+        const hasErrorFlag = (data.ok === false) || (data.success === false) || !!data.error || httpCode === 404 || (httpCode >= 400);
+
+        if (hasErrorFlag) {
+          ui.update.result = null;
+          const rawErr = String(data.error || data.message || data.errorMessage || '').toLowerCase();
+          if (httpCode === 404 || !rawErr || rawErr.indexOf('404') !== -1 || rawErr.indexOf('offline') !== -1 ||
+              rawErr.indexOf('host') !== -1 || rawErr.indexOf('internet') !== -1 || rawErr.indexOf('conect') !== -1 ||
+              rawErr.indexOf('privad') !== -1 || rawErr.indexOf('private') !== -1 || rawErr.indexOf('network') !== -1 ||
+              rawErr.indexOf('timeout') !== -1 || rawErr.indexOf('conex') !== -1) {
+            ui.update.errorMsg = friendlyOfflineMsg;
+          } else {
+            ui.update.errorMsg = friendlyOfflineMsg + ' (' + String(data.message || data.error) + ')';
+          }
+          renderAppUpdateCard();
+          return;
+        }
+
+        const hasUpdate = !!data.hasUpdate;
+        const latestVersion = normalizeVersionNumber(data.latestVersion || data.version || data.tagName || Bridge.getAppVersion());
+        const apkUrl = String(data.apkUrl || data.downloadUrl || '');
+        const releaseNotes = String(data.releaseNotes || data.notes || data.body || '');
+
+        ui.update.errorMsg = '';
+        ui.update.result = {
+          hasUpdate: hasUpdate,
+          latestVersion: latestVersion,
+          apkUrl: apkUrl,
+          releaseNotes: releaseNotes
+        };
+        renderAppUpdateCard();
+
+        if (hasUpdate) {
+          Bridge.showToast('Nova versão ' + formatVersionTag(latestVersion) + ' disponível!');
+        } else {
+          Bridge.showToast('Você já está na versão mais recente (' + formatVersionTag(Bridge.getAppVersion()) + ')!');
+        }
+      };
+
+      window.onNativeUpdateProgress = function (pct, statusText) {
+        const numPct = Number(pct);
+        const safeText = String(statusText || '');
+
+        if (!isFinite(numPct) || numPct < 0) {
+          ui.update.downloading = false;
+          ui.update.progressPct = 0;
+          ui.update.progressStatus = '';
+          ui.update.errorMsg = safeText || 'Falha ao baixar a atualização. Verifique sua conexão e tente novamente.';
+          renderAppUpdateCard();
+          Bridge.showToast(ui.update.errorMsg);
+          return;
+        }
+
+        const clamped = Math.max(0, Math.min(100, Math.round(numPct)));
+        ui.update.downloading = true;
+        ui.update.progressPct = clamped;
+        ui.update.progressStatus = safeText || (clamped >= 100 ? 'Download concluído! Abrindo instalador...' : ('Baixando atualização (' + clamped + '%)...'));
+        ui.update.errorMsg = '';
+        renderAppUpdateCard();
       };
 
       window.onNativeContactPicked = function (name, phone) {
@@ -3983,6 +5425,31 @@
           syncDraftInputs();
           Bridge.showToast('Contato preenchido: ' + (cleanName || formatPhoneDisplay(cleanPhone)));
           return;
+        }
+
+        if (target && target.type === 'editContact') {
+          const preset = state.presets.find(p => p.id === target.presetId);
+          const contact = preset ? (preset.contacts || []).find(c => c.id === target.contactId) : null;
+          if (contact) {
+            contact.phone = cleanPhone;
+            if (!contact.name && cleanName) contact.name = cleanName;
+            persist();
+            if (ui.queueState && Array.isArray(ui.queueState.targets)) {
+              ui.queueState.targets.forEach(t => {
+                if (t.presetId === target.presetId && t.contactId === target.contactId) {
+                  t.phone = contact.phone;
+                }
+              });
+            }
+            renderAll();
+            if (target.returnToQueue && ui.queueState && ui.queueState.order) {
+              reopenActiveQueueModal();
+            } else if (ui.activeModal === 'editContact') {
+              closeModal();
+            }
+            Bridge.showToast('Número de ' + contact.name + ' importado!');
+            return;
+          }
         }
 
         if (target && target.type === 'preset') {
