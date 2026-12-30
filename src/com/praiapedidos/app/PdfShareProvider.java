@@ -13,22 +13,35 @@ import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.util.List;
+import java.util.Locale;
 
 /**
- * ContentProvider puro (sem AndroidX FileProvider) para compartilhar PDFs
- * gerados em &lt;cacheDir&gt;/pdfs/&lt;filename&gt; com segurança.
+ * ContentProvider puro (sem AndroidX FileProvider) para servir arquivos com segurança:
+ * - /pdfs/&lt;filename&gt;.pdf   -> &lt;cacheDir&gt;/pdfs/&lt;filename&gt;.pdf   (application/pdf)
+ * - /updates/&lt;filename&gt;.apk -> &lt;cacheDir&gt;/updates/&lt;filename&gt;.apk (application/vnd.android.package-archive)
  */
 public class PdfShareProvider extends ContentProvider {
 
     public static final String AUTHORITY = "com.praiapedidos.app.pdfprovider";
     private static final String PDF_PATH_SEGMENT = "pdfs";
+    private static final String UPDATE_PATH_SEGMENT = "updates";
     private static final String MIME_PDF = "application/pdf";
+    private static final String MIME_APK = "application/vnd.android.package-archive";
 
     public static Uri getUriForFile(String filename) {
         return new Uri.Builder()
                 .scheme("content")
                 .authority(AUTHORITY)
                 .appendPath(PDF_PATH_SEGMENT)
+                .appendPath(filename)
+                .build();
+    }
+
+    public static Uri getUriForUpdate(String filename) {
+        return new Uri.Builder()
+                .scheme("content")
+                .authority(AUTHORITY)
+                .appendPath(UPDATE_PATH_SEGMENT)
                 .appendPath(filename)
                 .build();
     }
@@ -40,16 +53,27 @@ public class PdfShareProvider extends ContentProvider {
 
     @Override
     public String getType(Uri uri) {
-        return MIME_PDF;
+        String category = getCategorySegment(uri);
+        if (UPDATE_PATH_SEGMENT.equals(category)) {
+            return MIME_APK;
+        }
+        if (PDF_PATH_SEGMENT.equals(category)) {
+            return MIME_PDF;
+        }
+        return null;
     }
 
     @Override
     public String[] getStreamTypes(Uri uri, String mimeTypeFilter) {
+        String mime = getType(uri);
+        if (mime == null) {
+            return null;
+        }
         if (mimeTypeFilter == null
                 || "*/*".equals(mimeTypeFilter)
                 || "application/*".equals(mimeTypeFilter)
-                || MIME_PDF.equals(mimeTypeFilter)) {
-            return new String[]{MIME_PDF};
+                || mime.equals(mimeTypeFilter)) {
+            return new String[]{mime};
         }
         return null;
     }
@@ -57,11 +81,11 @@ public class PdfShareProvider extends ContentProvider {
     @Override
     public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
         if (mode == null || mode.contains("w") || mode.contains("t")) {
-            throw new SecurityException("Acesso somente leitura permitido para PDFs.");
+            throw new SecurityException("Acesso somente leitura permitido.");
         }
         File file = resolveSafeFile(uri);
         if (file == null || !file.exists() || !file.isFile()) {
-            throw new FileNotFoundException("Arquivo PDF não encontrado: " + uri);
+            throw new FileNotFoundException("Arquivo não encontrado: " + uri);
         }
         return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY);
     }
@@ -108,6 +132,17 @@ public class PdfShareProvider extends ContentProvider {
         throw new UnsupportedOperationException("Operação update não suportada.");
     }
 
+    private String getCategorySegment(Uri uri) {
+        if (uri == null || !AUTHORITY.equals(uri.getAuthority())) {
+            return null;
+        }
+        List<String> segments = uri.getPathSegments();
+        if (segments == null || segments.size() != 2) {
+            return null;
+        }
+        return segments.get(0);
+    }
+
     private File resolveSafeFile(Uri uri) {
         Context context = getContext();
         if (context == null || uri == null) {
@@ -121,20 +156,27 @@ public class PdfShareProvider extends ContentProvider {
         if (segments == null || segments.size() != 2) {
             return null;
         }
-        if (!PDF_PATH_SEGMENT.equals(segments.get(0))) {
-            return null;
-        }
 
+        String category = segments.get(0);
         String filename = segments.get(1);
-        if (!isSafeFilename(filename)) {
+
+        if (PDF_PATH_SEGMENT.equals(category)) {
+            if (!isSafeFilename(filename, ".pdf")) {
+                return null;
+            }
+        } else if (UPDATE_PATH_SEGMENT.equals(category)) {
+            if (!isSafeFilename(filename, ".apk")) {
+                return null;
+            }
+        } else {
             return null;
         }
 
-        File pdfsDir = new File(context.getCacheDir(), PDF_PATH_SEGMENT);
-        File target = new File(pdfsDir, filename);
+        File baseDir = new File(context.getCacheDir(), category);
+        File target = new File(baseDir, filename);
 
         try {
-            String baseCanonical = pdfsDir.getCanonicalPath();
+            String baseCanonical = baseDir.getCanonicalPath();
             String targetCanonical = target.getCanonicalPath();
             if (!targetCanonical.startsWith(baseCanonical + File.separator)) {
                 return null;
@@ -146,7 +188,7 @@ public class PdfShareProvider extends ContentProvider {
         return target;
     }
 
-    private static boolean isSafeFilename(String filename) {
+    private static boolean isSafeFilename(String filename, String requiredExtension) {
         if (filename == null || filename.isEmpty() || filename.length() > 160) {
             return false;
         }
@@ -163,6 +205,7 @@ public class PdfShareProvider extends ContentProvider {
                 return false;
             }
         }
-        return filename.toLowerCase(java.util.Locale.US).endsWith(".pdf");
+        String lower = filename.toLowerCase(Locale.US);
+        return lower.length() > requiredExtension.length() && lower.endsWith(requiredExtension);
     }
 }
