@@ -13,11 +13,15 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.content.pm.ShortcutInfo;
 import android.content.pm.ShortcutManager;
 import android.database.Cursor;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Typeface;
@@ -26,6 +30,7 @@ import android.graphics.pdf.PdfDocument;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
+import android.media.ExifInterface;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -39,6 +44,7 @@ import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
+import android.util.Base64;
 import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
@@ -69,6 +75,7 @@ import java.nio.charset.StandardCharsets;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -81,13 +88,16 @@ public class MainActivity extends Activity {
     private static final String PREFS_KEY_STATE = "app_state";
     private static final String PREFS_KEY_AI_API_KEY = "ai_api_key";
     private static final String APP_URL = "file:///android_asset/index.html";
-    private static final String APP_VERSION_NAME = "1.2.1";
+    private static final String APP_VERSION_NAME = "1.3.0";
     private static final String UPDATE_APK_FILENAME = "praia-pedidos-update.apk";
+    private static final String STATE_PENDING_PHOTO_FILENAME = "pending_photo_filename";
 
     private static final int REQ_CODE_LOCATION = 1001;
     private static final int REQ_CODE_PICK_CONTACT = 1002;
     private static final int REQ_CODE_AUDIO = 1003;
     private static final int REQ_VOICE_INPUT = 1004;
+    private static final int REQ_CODE_CAMERA = 1005;
+    private static final int REQ_CAPTURE_PHOTO = 1006;
     private static final int UPDATE_HTTP_TIMEOUT_MS = 10000;
     private static final int UPDATE_MAX_REDIRECTS = 5;
     private static final int UPDATE_JSON_MAX_BYTES = 262144;
@@ -96,6 +106,14 @@ public class MainActivity extends Activity {
     private static final int AI_RESPONSE_MAX_BYTES = 524288;
     private static final String GEMINI_MODEL_PRIMARY = "gemini-2.5-flash";
     private static final String GEMINI_MODEL_FALLBACK = "gemini-2.0-flash";
+
+    private static final int PHOTO_MAX_DIMENSION_PX = 1280;
+    private static final int PHOTO_JPEG_QUALITY = 82;
+    private static final int THUMB_MAX_DIMENSION_PX = 240;
+    private static final int THUMB_JPEG_QUALITY = 72;
+    private static final long PHOTO_RETENTION_MS = 7L * 24L * 60L * 60L * 1000L;
+    private static final String ASSET_PIZZA_LOGO_TOKEN = "asset:na-onda-mansa-logo.jpg";
+    private static final String ASSET_PIZZA_LOGO_FILENAME = "na-onda-mansa-logo.jpg";
 
     private static final long GPS_TIMEOUT_MS = 30000L;
     private static final long GPS_MIN_TIME_MS = 500L;
@@ -144,14 +162,27 @@ public class MainActivity extends Activity {
     private volatile boolean ttsReady = false;
     private String pendingTtsText = null;
 
+    // Captura de foto do guarda-sol
+    private boolean pendingCameraAfterPermission = false;
+    private String pendingPhotoFilename = null;
+    private Uri pendingPhotoUri = null;
+
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
+        if (savedInstanceState != null) {
+            pendingPhotoFilename = savedInstanceState.getString(STATE_PENDING_PHOTO_FILENAME, null);
+            if (pendingPhotoFilename != null && !pendingPhotoFilename.isEmpty()) {
+                pendingPhotoUri = PdfShareProvider.getUriForPhoto(pendingPhotoFilename);
+            }
+        }
+
         mainHandler = new Handler(Looper.getMainLooper());
         locationManager = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
         initTextToSpeech();
+        cleanupOldPhotosAsync();
 
         webView = new WebView(this);
         setContentView(webView);
@@ -278,6 +309,9 @@ public class MainActivity extends Activity {
                 new ValueCallback<String>() {
                     @Override
                     public void onReceiveValue(String value) {
+                        if (isFinishing() || isDestroyed()) {
+                            return;
+                        }
                         if ("true".equals(value)) {
                             return;
                         }
@@ -296,6 +330,9 @@ public class MainActivity extends Activity {
         stopGpsUpdates();
         destroySpeechRecognizer();
         shutdownTextToSpeech();
+        if (mainHandler != null) {
+            mainHandler.removeCallbacksAndMessages(null);
+        }
         if (webView != null) {
             webView.removeJavascriptInterface("AndroidBridge");
             webView.stopLoading();
@@ -303,6 +340,14 @@ public class MainActivity extends Activity {
             webView = null;
         }
         super.onDestroy();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (pendingPhotoFilename != null && !pendingPhotoFilename.isEmpty()) {
+            outState.putString(STATE_PENDING_PHOTO_FILENAME, pendingPhotoFilename);
+        }
     }
 
     @Override
@@ -335,6 +380,17 @@ public class MainActivity extends Activity {
             } else {
                 pendingVoiceAfterPermission = false;
                 sendVoiceState("error", "Permissão de microfone negada pelo usuário.");
+            }
+        } else if (requestCode == REQ_CODE_CAMERA) {
+            boolean granted = grantResults != null
+                    && grantResults.length > 0
+                    && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+            if (granted && pendingCameraAfterPermission) {
+                pendingCameraAfterPermission = false;
+                launchCameraCapture();
+            } else {
+                pendingCameraAfterPermission = false;
+                sendPhotoError("Permissão de câmera negada pelo usuário.");
             }
         }
     }
@@ -385,6 +441,45 @@ public class MainActivity extends Activity {
                 }
             }
             sendVoiceState("idle", "");
+        } else if (requestCode == REQ_CAPTURE_PHOTO) {
+            final String capturedFilename = pendingPhotoFilename;
+            final Uri capturedUri = pendingPhotoUri;
+            pendingPhotoFilename = null;
+            pendingPhotoUri = null;
+
+            if (capturedUri != null) {
+                try {
+                    revokeUriPermission(
+                            capturedUri,
+                            Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    );
+                } catch (Exception ignored) {
+                }
+            }
+
+            if (resultCode != RESULT_OK) {
+                if (capturedFilename != null) {
+                    File residual = getSafePhotoFile(capturedFilename);
+                    if (residual != null && residual.exists()) {
+                        //noinspection ResultOfMethodCallIgnored
+                        residual.delete();
+                    }
+                }
+                dispatchJs("if (typeof window.onNativePhotoCancelled === 'function') { window.onNativePhotoCancelled(); }");
+                return;
+            }
+
+            Bitmap fallbackExtraBitmap = null;
+            if (data != null && data.getExtras() != null) {
+                Object rawExtra = data.getExtras().get("data");
+                if (rawExtra instanceof Bitmap) {
+                    fallbackExtraBitmap = (Bitmap) rawExtra;
+                }
+            }
+            String effectiveFilename = (capturedFilename != null && !capturedFilename.isEmpty())
+                    ? capturedFilename
+                    : (fallbackExtraBitmap != null ? ("pedido_" + System.currentTimeMillis() + ".jpg") : null);
+            processCapturedPhotoAsync(effectiveFilename, fallbackExtraBitmap);
         }
     }
 
@@ -775,7 +870,7 @@ public class MainActivity extends Activity {
             }
             return info.versionCode;
         } catch (Exception e) {
-            return 4L;
+            return 6L;
         }
     }
 
@@ -840,29 +935,40 @@ public class MainActivity extends Activity {
         try {
             tts = new TextToSpeech(this, new TextToSpeech.OnInitListener() {
                 @Override
-                public void onInit(int status) {
-                    if (status == TextToSpeech.SUCCESS && tts != null) {
-                        Locale ptBr = new Locale("pt", "BR");
-                        int langResult = tts.setLanguage(ptBr);
-                        if (langResult == TextToSpeech.LANG_MISSING_DATA
-                                || langResult == TextToSpeech.LANG_NOT_SUPPORTED) {
-                            tts.setLanguage(new Locale("pt"));
-                        }
-                        tts.setSpeechRate(1.08f);
-                        ttsReady = true;
-                        final String queued = pendingTtsText;
-                        pendingTtsText = null;
-                        if (queued != null && !queued.isEmpty() && mainHandler != null) {
-                            mainHandler.post(new Runnable() {
-                                @Override
-                                public void run() {
-                                    speakCleanText(queued);
-                                }
-                            });
-                        }
-                    } else {
-                        ttsReady = false;
+                public void onInit(final int status) {
+                    if (mainHandler == null) {
+                        return;
                     }
+                    mainHandler.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (isFinishing() || isDestroyed() || tts == null) {
+                                ttsReady = false;
+                                return;
+                            }
+                            if (status == TextToSpeech.SUCCESS) {
+                                try {
+                                    Locale ptBr = new Locale("pt", "BR");
+                                    int langResult = tts.setLanguage(ptBr);
+                                    if (langResult == TextToSpeech.LANG_MISSING_DATA
+                                            || langResult == TextToSpeech.LANG_NOT_SUPPORTED) {
+                                        tts.setLanguage(new Locale("pt"));
+                                    }
+                                    tts.setSpeechRate(1.08f);
+                                    ttsReady = true;
+                                    final String queued = pendingTtsText;
+                                    pendingTtsText = null;
+                                    if (queued != null && !queued.isEmpty()) {
+                                        speakCleanText(queued);
+                                    }
+                                } catch (Exception e) {
+                                    ttsReady = false;
+                                }
+                            } else {
+                                ttsReady = false;
+                            }
+                        }
+                    });
                 }
             });
         } catch (Exception e) {
@@ -1265,16 +1371,24 @@ public class MainActivity extends Activity {
             throw new IOException("Resposta da IA vazia.");
         }
         StringBuilder sb = new StringBuilder();
+        StringBuilder fallbackSb = new StringBuilder();
         for (int i = 0; i < parts.length(); i++) {
             JSONObject part = parts.optJSONObject(i);
             if (part != null) {
                 String text = part.optString("text", "");
                 if (!text.isEmpty()) {
-                    sb.append(text);
+                    if (part.optBoolean("thought", false)) {
+                        fallbackSb.append(text);
+                    } else {
+                        sb.append(text);
+                    }
                 }
             }
         }
         String reply = sb.toString().trim();
+        if (reply.isEmpty()) {
+            reply = fallbackSb.toString().trim();
+        }
         if (reply.isEmpty()) {
             throw new IOException("Texto de resposta da IA vazio.");
         }
@@ -1315,6 +1429,422 @@ public class MainActivity extends Activity {
             }
         }
         return "Falha ao consultar a IA Gemini (HTTP " + statusCode + ").";
+    }
+
+    // =========================================================================
+    // FOTO DO GUARDA-SOL (CÂMERA NATIVA + COMPRESSÃO + ANEXO WHATSAPP)
+    // =========================================================================
+
+    private void sendPhotoCaptured(final String filename, final String thumbDataUri) {
+        final String safeFile = filename != null ? filename : "";
+        final String safeThumb = thumbDataUri != null ? thumbDataUri : "";
+        mainHandler.post(new Runnable() {
+            @Override
+            public void run() {
+                String js = "if (typeof window.onNativePhotoCaptured === 'function') { window.onNativePhotoCaptured("
+                        + JSONObject.quote(safeFile) + ", " + JSONObject.quote(safeThumb) + "); }";
+                dispatchJs(js);
+            }
+        });
+    }
+
+    private void sendPhotoError(final String message) {
+        final String safeMsg = (message != null && !message.isEmpty()) ? message : "Erro ao capturar foto.";
+        mainHandler.post(new Runnable() {
+            @Override
+            public void run() {
+                String js = "if (typeof window.onNativePhotoError === 'function') { window.onNativePhotoError("
+                        + JSONObject.quote(safeMsg) + "); }";
+                dispatchJs(js);
+            }
+        });
+    }
+
+    private boolean hasCameraPermission() {
+        return checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private File getPhotosDir() {
+        return new File(getCacheDir(), "photos");
+    }
+
+    private File getSafePhotoFile(String rawFilename) {
+        if (rawFilename == null) {
+            return null;
+        }
+        String name = rawFilename.trim();
+        if (name.isEmpty() || name.length() > 160
+                || name.contains("..") || name.contains("/") || name.contains("\\")
+                || name.indexOf('\0') >= 0) {
+            return null;
+        }
+        for (int i = 0; i < name.length(); i++) {
+            char c = name.charAt(i);
+            boolean allowed = (c >= 'a' && c <= 'z')
+                    || (c >= 'A' && c <= 'Z')
+                    || (c >= '0' && c <= '9')
+                    || c == '.' || c == '_' || c == '-';
+            if (!allowed) {
+                return null;
+            }
+        }
+        if (!name.toLowerCase(Locale.US).endsWith(".jpg")) {
+            return null;
+        }
+        File photosDir = getPhotosDir();
+        File target = new File(photosDir, name);
+        try {
+            String dirCanonical = photosDir.getCanonicalPath();
+            String targetCanonical = target.getCanonicalPath();
+            if (!targetCanonical.startsWith(dirCanonical + File.separator)) {
+                return null;
+            }
+            return target;
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    private File ensureAssetPhotoInCache(String assetFilename) {
+        File target = getSafePhotoFile(assetFilename);
+        if (target == null) {
+            return null;
+        }
+        if (target.exists() && target.isFile() && target.length() > 0L) {
+            return target;
+        }
+        File photosDir = getPhotosDir();
+        if (!photosDir.exists() && !photosDir.mkdirs()) {
+            return null;
+        }
+        File tempFile = new File(photosDir, assetFilename + ".tmp");
+        InputStream in = null;
+        FileOutputStream out = null;
+        try {
+            in = getAssets().open(assetFilename);
+            out = new FileOutputStream(tempFile);
+            byte[] buffer = new byte[8192];
+            int read;
+            while ((read = in.read(buffer)) != -1) {
+                out.write(buffer, 0, read);
+            }
+            out.flush();
+            out.close();
+            out = null;
+
+            if (target.exists() && !target.delete()) {
+                //noinspection ResultOfMethodCallIgnored
+                tempFile.delete();
+                return null;
+            }
+            if (!tempFile.renameTo(target)) {
+                //noinspection ResultOfMethodCallIgnored
+                tempFile.delete();
+                return null;
+            }
+            return (target.exists() && target.isFile() && target.length() > 0L) ? target : null;
+        } catch (IOException e) {
+            if (tempFile.exists()) {
+                //noinspection ResultOfMethodCallIgnored
+                tempFile.delete();
+            }
+            return null;
+        } finally {
+            if (in != null) {
+                try {
+                    in.close();
+                } catch (IOException ignored) {
+                }
+            }
+            if (out != null) {
+                try {
+                    out.close();
+                } catch (IOException ignored) {
+                }
+            }
+        }
+    }
+
+    private void cleanupOldPhotosAsync() {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    File photosDir = getPhotosDir();
+                    if (!photosDir.exists() || !photosDir.isDirectory()) {
+                        return;
+                    }
+                    File[] files = photosDir.listFiles();
+                    if (files == null) {
+                        return;
+                    }
+                    long cutoff = System.currentTimeMillis() - PHOTO_RETENTION_MS;
+                    for (File file : files) {
+                        if (file != null && file.isFile()
+                                && !ASSET_PIZZA_LOGO_FILENAME.equals(file.getName())
+                                && file.lastModified() < cutoff) {
+                            //noinspection ResultOfMethodCallIgnored
+                            file.delete();
+                        }
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+        }).start();
+    }
+
+    private void launchCameraCapture() {
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+        if (!hasCameraPermission()) {
+            pendingCameraAfterPermission = true;
+            requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_CODE_CAMERA);
+            return;
+        }
+
+        try {
+            File photosDir = getPhotosDir();
+            if (!photosDir.exists() && !photosDir.mkdirs()) {
+                sendPhotoError("Não foi possível preparar a pasta de fotos.");
+                return;
+            }
+
+            String filename = "pedido_" + System.currentTimeMillis() + ".jpg";
+            Uri photoUri = PdfShareProvider.getUriForPhoto(filename);
+
+            Intent cameraIntent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+            cameraIntent.putExtra(MediaStore.EXTRA_OUTPUT, photoUri);
+            cameraIntent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            cameraIntent.setClipData(ClipData.newRawUri("foto", photoUri));
+
+            // Garante permissão explícita para todos os apps de câmera (HyperOS/Xiaomi/Android 11-17)
+            List<ResolveInfo> resolved = getPackageManager().queryIntentActivities(
+                    cameraIntent,
+                    PackageManager.MATCH_DEFAULT_ONLY
+            );
+            if (resolved != null) {
+                for (ResolveInfo info : resolved) {
+                    if (info != null && info.activityInfo != null && info.activityInfo.packageName != null) {
+                        try {
+                            grantUriPermission(
+                                    info.activityInfo.packageName,
+                                    photoUri,
+                                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION
+                            );
+                        } catch (Exception ignored) {
+                        }
+                    }
+                }
+            }
+
+            pendingPhotoFilename = filename;
+            pendingPhotoUri = photoUri;
+            startActivityForResult(cameraIntent, REQ_CAPTURE_PHOTO);
+        } catch (ActivityNotFoundException e) {
+            pendingPhotoFilename = null;
+            pendingPhotoUri = null;
+            sendPhotoError("Nenhum aplicativo de câmera encontrado neste aparelho.");
+        } catch (Exception e) {
+            pendingPhotoFilename = null;
+            pendingPhotoUri = null;
+            sendPhotoError("Não foi possível abrir a câmera: " + e.getMessage());
+        }
+    }
+
+    private void processCapturedPhotoAsync(final String filename, final Bitmap fallbackExtraBitmap) {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                Bitmap decoded = null;
+                Bitmap normalized = null;
+                Bitmap thumb = null;
+                try {
+                    File photoFile = getSafePhotoFile(filename);
+                    if (photoFile == null) {
+                        sendPhotoError("Nome de arquivo de foto inválido.");
+                        return;
+                    }
+
+                    int rotationDegrees = 0;
+                    if (photoFile.exists() && photoFile.isFile() && photoFile.length() > 0L) {
+                        rotationDegrees = readExifRotationDegrees(photoFile.getAbsolutePath());
+                        decoded = decodeSampledBitmap(photoFile.getAbsolutePath(), PHOTO_MAX_DIMENSION_PX);
+                    } else if (fallbackExtraBitmap != null) {
+                        decoded = fallbackExtraBitmap;
+                    }
+
+                    if (decoded == null) {
+                        sendPhotoError("A foto capturada está vazia ou não pôde ser lida.");
+                        return;
+                    }
+
+                    normalized = rotateAndResizeBitmap(decoded, rotationDegrees, PHOTO_MAX_DIMENSION_PX);
+                    if (normalized == null) {
+                        sendPhotoError("Falha ao otimizar a foto capturada.");
+                        return;
+                    }
+
+                    File photosDir = getPhotosDir();
+                    if (!photosDir.exists() && !photosDir.mkdirs()) {
+                        sendPhotoError("Não foi possível salvar a foto otimizada.");
+                        return;
+                    }
+
+                    File tempFile = new File(photosDir, filename + ".tmp");
+                    FileOutputStream fos = null;
+                    try {
+                        fos = new FileOutputStream(tempFile);
+                        if (!normalized.compress(Bitmap.CompressFormat.JPEG, PHOTO_JPEG_QUALITY, fos)) {
+                            throw new IOException("Falha ao comprimir JPEG.");
+                        }
+                        fos.flush();
+                    } finally {
+                        if (fos != null) {
+                            try {
+                                fos.close();
+                            } catch (IOException ignored) {
+                            }
+                        }
+                    }
+
+                    if (photoFile.exists() && !photoFile.delete()) {
+                        //noinspection ResultOfMethodCallIgnored
+                        tempFile.delete();
+                        sendPhotoError("Não foi possível atualizar o arquivo da foto.");
+                        return;
+                    }
+                    if (!tempFile.renameTo(photoFile)) {
+                        //noinspection ResultOfMethodCallIgnored
+                        tempFile.delete();
+                        sendPhotoError("Não foi possível finalizar o arquivo da foto.");
+                        return;
+                    }
+
+                    thumb = rotateAndResizeBitmap(normalized, 0, THUMB_MAX_DIMENSION_PX);
+                    if (thumb == null) {
+                        sendPhotoError("Falha ao gerar miniatura da foto.");
+                        return;
+                    }
+                    ByteArrayOutputStream thumbOut = new ByteArrayOutputStream();
+                    thumb.compress(Bitmap.CompressFormat.JPEG, THUMB_JPEG_QUALITY, thumbOut);
+                    String base64 = Base64.encodeToString(thumbOut.toByteArray(), Base64.NO_WRAP);
+                    String thumbDataUri = "data:image/jpeg;base64," + base64;
+
+                    sendPhotoCaptured(photoFile.getName(), thumbDataUri);
+                } catch (OutOfMemoryError e) {
+                    sendPhotoError("Memória insuficiente para processar a foto. Tente novamente.");
+                } catch (Exception e) {
+                    sendPhotoError("Erro ao processar foto: " + (e.getMessage() != null ? e.getMessage() : "falha desconhecida"));
+                } finally {
+                    if (thumb != null && thumb != normalized && thumb != decoded && !thumb.isRecycled()) {
+                        thumb.recycle();
+                    }
+                    if (normalized != null && normalized != decoded && !normalized.isRecycled()) {
+                        normalized.recycle();
+                    }
+                    if (decoded != null && decoded != fallbackExtraBitmap && !decoded.isRecycled()) {
+                        decoded.recycle();
+                    }
+                }
+            }
+        }).start();
+    }
+
+    private static int readExifRotationDegrees(String filePath) {
+        try {
+            ExifInterface exif = new ExifInterface(filePath);
+            int orientation = exif.getAttributeInt(
+                    ExifInterface.TAG_ORIENTATION,
+                    ExifInterface.ORIENTATION_NORMAL
+            );
+            switch (orientation) {
+                case ExifInterface.ORIENTATION_ROTATE_90:
+                    return 90;
+                case ExifInterface.ORIENTATION_ROTATE_180:
+                    return 180;
+                case ExifInterface.ORIENTATION_ROTATE_270:
+                    return 270;
+                default:
+                    return 0;
+            }
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    private static Bitmap decodeSampledBitmap(String filePath, int maxDim) {
+        BitmapFactory.Options boundsOpts = new BitmapFactory.Options();
+        boundsOpts.inJustDecodeBounds = true;
+        BitmapFactory.decodeFile(filePath, boundsOpts);
+
+        int rawW = boundsOpts.outWidth;
+        int rawH = boundsOpts.outHeight;
+        if (rawW <= 0 || rawH <= 0) {
+            return null;
+        }
+
+        int inSampleSize = 1;
+        int maxRaw = Math.max(rawW, rawH);
+        while ((maxRaw / (inSampleSize * 2)) >= maxDim) {
+            inSampleSize *= 2;
+        }
+
+        BitmapFactory.Options decodeOpts = new BitmapFactory.Options();
+        decodeOpts.inSampleSize = inSampleSize;
+        decodeOpts.inPreferredConfig = Bitmap.Config.ARGB_8888;
+        return BitmapFactory.decodeFile(filePath, decodeOpts);
+    }
+
+    private static Bitmap rotateAndResizeBitmap(Bitmap source, int rotationDegrees, int maxDim) {
+        if (source == null) {
+            return null;
+        }
+        int width = source.getWidth();
+        int height = source.getHeight();
+        if (width <= 0 || height <= 0) {
+            return null;
+        }
+
+        int maxSide = Math.max(width, height);
+        float scale = (maxSide > maxDim) ? ((float) maxDim / (float) maxSide) : 1.0f;
+
+        if (rotationDegrees == 0 && scale >= 0.999f) {
+            return source;
+        }
+
+        Matrix matrix = new Matrix();
+        if (scale < 0.999f) {
+            matrix.postScale(scale, scale);
+        }
+        if (rotationDegrees != 0) {
+            matrix.postRotate(rotationDegrees);
+        }
+        return Bitmap.createBitmap(source, 0, 0, width, height, matrix, true);
+    }
+
+    private static String normalizeBrPhoneDigits(String phone) {
+        String digits = phone != null ? phone.replaceAll("[^0-9]", "") : "";
+        if (digits.length() == 10 || digits.length() == 11) {
+            digits = "55" + digits;
+        }
+        return digits;
+    }
+
+    private Intent buildWhatsAppPhotoIntent(Uri photoUri, String safeMessage, String digits, String packageName) {
+        Intent intent = new Intent(Intent.ACTION_SEND);
+        intent.setType("image/jpeg");
+        intent.putExtra(Intent.EXTRA_STREAM, photoUri);
+        intent.putExtra(Intent.EXTRA_TEXT, safeMessage);
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        intent.setClipData(ClipData.newRawUri("foto", photoUri));
+        if (!digits.isEmpty()) {
+            intent.putExtra("jid", digits + "@s.whatsapp.net");
+        }
+        if (packageName != null && !packageName.isEmpty()) {
+            intent.setPackage(packageName);
+        }
+        return intent;
     }
 
     private static boolean isSafeRepoToken(String token) {
@@ -1472,25 +2002,134 @@ public class MainActivity extends Activity {
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
                     try {
-                        String digits = phone != null ? phone.replaceAll("[^0-9]", "") : "";
-                        if ((digits.length() == 10 || digits.length() == 11) && !digits.startsWith("55")) {
-                            digits = "55" + digits;
-                        }
+                        String safeMessage = message != null ? message : "";
+                        String digits = normalizeBrPhoneDigits(phone);
 
-                        String encodedText = URLEncoder.encode(message != null ? message : "", "UTF-8");
-                        StringBuilder urlBuilder = new StringBuilder("https://api.whatsapp.com/send?");
                         if (!digits.isEmpty()) {
-                            urlBuilder.append("phone=").append(digits).append("&");
-                        }
-                        urlBuilder.append("text=").append(encodedText);
+                            String encodedText = URLEncoder.encode(safeMessage, "UTF-8").replace("+", "%20");
+                            Uri waUri = Uri.parse("whatsapp://send?phone=" + digits + "&text=" + encodedText);
 
-                        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(urlBuilder.toString()));
-                        startActivity(intent);
+                            try {
+                                Intent waIntent = new Intent(Intent.ACTION_VIEW, waUri);
+                                waIntent.setPackage("com.whatsapp");
+                                startActivity(waIntent);
+                                return;
+                            } catch (ActivityNotFoundException | SecurityException ignored) {
+                            }
+
+                            try {
+                                Intent waBusinessIntent = new Intent(Intent.ACTION_VIEW, waUri);
+                                waBusinessIntent.setPackage("com.whatsapp.w4b");
+                                startActivity(waBusinessIntent);
+                                return;
+                            } catch (ActivityNotFoundException | SecurityException ignored) {
+                            }
+
+                            Uri webUri = Uri.parse("https://api.whatsapp.com/send?phone=" + digits + "&text=" + encodedText);
+                            Intent webIntent = new Intent(Intent.ACTION_VIEW, webUri);
+                            startActivity(webIntent);
+                        } else {
+                            try {
+                                Intent waSend = new Intent(Intent.ACTION_SEND);
+                                waSend.setType("text/plain");
+                                waSend.putExtra(Intent.EXTRA_TEXT, safeMessage);
+                                waSend.setPackage("com.whatsapp");
+                                startActivity(waSend);
+                                return;
+                            } catch (ActivityNotFoundException | SecurityException ignored) {
+                            }
+
+                            try {
+                                Intent waBusinessSend = new Intent(Intent.ACTION_SEND);
+                                waBusinessSend.setType("text/plain");
+                                waBusinessSend.putExtra(Intent.EXTRA_TEXT, safeMessage);
+                                waBusinessSend.setPackage("com.whatsapp.w4b");
+                                startActivity(waBusinessSend);
+                                return;
+                            } catch (ActivityNotFoundException | SecurityException ignored) {
+                            }
+
+                            Intent fallbackSend = new Intent(Intent.ACTION_SEND);
+                            fallbackSend.setType("text/plain");
+                            fallbackSend.putExtra(Intent.EXTRA_TEXT, safeMessage);
+                            startActivity(Intent.createChooser(fallbackSend, "Enviar pedido via WhatsApp"));
+                        }
                     } catch (ActivityNotFoundException e) {
                         showToastOnUi("WhatsApp ou navegador não encontrado para abrir a mensagem.");
                     } catch (Exception e) {
                         showToastOnUi("Não foi possível abrir o WhatsApp: " + e.getMessage());
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void captureOrderPhoto() {
+            mainHandler.post(new Runnable() {
+                @Override
+                public void run() {
+                    launchCameraCapture();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void openWhatsAppWithPhoto(final String phone, final String message, final String photoFilename) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
+                    String trimmedPhoto = photoFilename != null ? photoFilename.trim() : "";
+                    File photoFile = ASSET_PIZZA_LOGO_TOKEN.equals(trimmedPhoto)
+                            ? ensureAssetPhotoInCache(ASSET_PIZZA_LOGO_FILENAME)
+                            : getSafePhotoFile(trimmedPhoto);
+                    if (photoFile == null || !photoFile.exists() || !photoFile.isFile() || photoFile.length() <= 0L) {
+                        openWhatsApp(phone, message);
+                        return;
+                    }
+
+                    try {
+                        String safeMessage = message != null ? message : "";
+                        String digits = normalizeBrPhoneDigits(phone);
+                        Uri photoUri = PdfShareProvider.getUriForPhoto(photoFile.getName());
+
+                        try {
+                            Intent waPhoto = buildWhatsAppPhotoIntent(photoUri, safeMessage, digits, "com.whatsapp");
+                            try {
+                                grantUriPermission("com.whatsapp", photoUri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                            } catch (Exception ignored) {
+                            }
+                            startActivity(waPhoto);
+                            return;
+                        } catch (ActivityNotFoundException | SecurityException ignored) {
+                        }
+
+                        try {
+                            Intent waBizPhoto = buildWhatsAppPhotoIntent(photoUri, safeMessage, digits, "com.whatsapp.w4b");
+                            try {
+                                grantUriPermission("com.whatsapp.w4b", photoUri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                            } catch (Exception ignored) {
+                            }
+                            startActivity(waBizPhoto);
+                            return;
+                        } catch (ActivityNotFoundException | SecurityException ignored) {
+                        }
+
+                        Intent baseIntent = buildWhatsAppPhotoIntent(photoUri, safeMessage, digits, null);
+                        Intent chooser = Intent.createChooser(baseIntent, "Enviar pedido com foto");
+                        chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        chooser.setClipData(ClipData.newRawUri("foto", photoUri));
+                        startActivity(chooser);
+                    } catch (ActivityNotFoundException e) {
+                        showToastOnUi("Nenhum aplicativo disponível para enviar a foto.");
+                    } catch (Exception e) {
+                        showToastOnUi("Não foi possível abrir o WhatsApp com a foto: " + e.getMessage());
                     }
                 }
             });
@@ -1781,6 +2420,9 @@ public class MainActivity extends Activity {
                         runOnUiThread(new Runnable() {
                             @Override
                             public void run() {
+                                if (isFinishing() || isDestroyed()) {
+                                    return;
+                                }
                                 try {
                                     Intent shareIntent = new Intent(Intent.ACTION_SEND);
                                     shareIntent.setType("application/pdf");
@@ -1792,6 +2434,7 @@ public class MainActivity extends Activity {
 
                                     Intent chooser = Intent.createChooser(shareIntent, "Compartilhar Relatório PDF");
                                     chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                                    chooser.setClipData(ClipData.newRawUri(safeName, contentUri));
                                     startActivity(chooser);
 
                                     dispatchJs("if (typeof window.onNativePdfResult === 'function') { window.onNativePdfResult(true, "
@@ -1842,7 +2485,7 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void startVoiceListening() {
+        public void startVoiceInput() {
             mainHandler.post(new Runnable() {
                 @Override
                 public void run() {
@@ -1852,13 +2495,23 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void stopVoiceListening() {
+        public void stopVoiceInput() {
             mainHandler.post(new Runnable() {
                 @Override
                 public void run() {
                     stopNativeVoiceRecognition();
                 }
             });
+        }
+
+        @JavascriptInterface
+        public void startVoiceListening() {
+            startVoiceInput();
+        }
+
+        @JavascriptInterface
+        public void stopVoiceListening() {
+            stopVoiceInput();
         }
 
         @JavascriptInterface
@@ -2461,6 +3114,9 @@ public class MainActivity extends Activity {
         }
 
         private static String formatBRL(double value) {
+            if (Double.isNaN(value) || Double.isInfinite(value)) {
+                value = 0.0;
+            }
             DecimalFormatSymbols symbols = new DecimalFormatSymbols(new Locale("pt", "BR"));
             symbols.setDecimalSeparator(',');
             symbols.setGroupingSeparator('.');
