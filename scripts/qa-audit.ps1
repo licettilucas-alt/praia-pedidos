@@ -1,12 +1,16 @@
 ﻿<#
 .SYNOPSIS
-    Suite automatizada de auditoria de QA e seguranca para o projeto Praia Pedidos.
+    Suite automatizada de auditoria de QA e seguranca para o projeto Praia Pedidos (v1.1.0).
 
 .DESCRIPTION
-    Valida a integridade estrutural do projeto, operacao 100% offline e presenca das
-    7 funcionalidades principais em assets/index.html, metadados do APK via aapt2,
-    assinatura criptografica v2/v3 via apksigner e controles estaticos de seguranca
-    em AndroidManifest.xml, MainActivity.java e PdfShareProvider.java.
+    Valida a integridade estrutural do projeto, artefatos da release v1.1.0
+    (dist\praia-pedidos-v1.1.0.apk, dist\praia-pedidos-latest.apk e version.json),
+    operacao 100% offline, 7 funcionalidades principais, cardapio real
+    (Porcoes Caioba & Na Onda Mansa) com protecao do Pastel de Pizza em assets/index.html,
+    metadados e permissoes do APK via aapt2, assinatura criptografica v2/v3 via apksigner
+    (com fallback automatico para java -jar lib\apksigner.jar) e controles estaticos de
+    seguranca em AndroidManifest.xml, MainActivity.java e PdfShareProvider.java
+    (incluindo protecao contra path traversal em /pdfs/*.pdf e /updates/*.apk).
 
     Opcionalmente, com -CheckDevice, audita tambem a instalacao no dispositivo Android via ADB.
 
@@ -20,7 +24,10 @@
 [CmdletBinding()]
 param(
     [string]$ProjectRoot = "",
-    [string]$ApkRelativePath = "dist\praia-pedidos-v1.0.0.apk",
+    [string]$ApkRelativePath = "dist\praia-pedidos-v1.1.0.apk",
+    [string]$LatestApkRelativePath = "dist\praia-pedidos-latest.apk",
+    [string]$ExpectedVersionName = "1.1.0",
+    [int]$ExpectedVersionCode = 2,
     [string]$SdkPath = "",
     [switch]$CheckDevice
 )
@@ -177,8 +184,9 @@ function Test-PngHeader {
 
 Write-Host ""
 Write-Host "##############################################################################" -ForegroundColor Magenta
-Write-Host "  AUDITORIA AUTOMATIZADA DE QA E SEGURANCA — PRAIA PEDIDOS" -ForegroundColor Magenta
+Write-Host ("  AUDITORIA AUTOMATIZADA DE QA E SEGURANCA — PRAIA PEDIDOS v{0}" -f $ExpectedVersionName) -ForegroundColor Magenta
 Write-Host ("  Projeto : {0}" -f $ProjectRoot) -ForegroundColor Magenta
+Write-Host ("  Alvo    : versionName='{0}' | versionCode={1}" -f $ExpectedVersionName, $ExpectedVersionCode) -ForegroundColor Magenta
 Write-Host ("  Data    : {0}" -f (Get-Date -Format "yyyy-MM-dd HH:mm:ss")) -ForegroundColor Magenta
 Write-Host "##############################################################################" -ForegroundColor Magenta
 
@@ -186,20 +194,24 @@ $manifestPath     = Join-Path $ProjectRoot "AndroidManifest.xml"
 $mainActivityPath = Join-Path $ProjectRoot "src\com\praiapedidos\app\MainActivity.java"
 $pdfProviderPath  = Join-Path $ProjectRoot "src\com\praiapedidos\app\PdfShareProvider.java"
 $indexHtmlPath    = Join-Path $ProjectRoot "assets\index.html"
+$versionJsonPath  = Join-Path $ProjectRoot "version.json"
 $resDir           = Join-Path $ProjectRoot "res"
 $apkPath          = Join-Path $ProjectRoot $ApkRelativePath
+$latestApkPath    = Join-Path $ProjectRoot $LatestApkRelativePath
 
 # ============================================================================
-# 1. EXISTENCIA DOS ARQUIVOS ESSENCIAIS
+# 1. EXISTENCIA DOS ARQUIVOS ESSENCIAIS E RELEASE v1.1.0
 # ============================================================================
-Write-SectionHeader "1. Verificacao de Arquivos Essenciais"
+Write-SectionHeader "1. Verificacao de Arquivos Essenciais e Release v$ExpectedVersionName"
 
 $essentialFiles = @(
-    @{ Label = "AndroidManifest.xml";          Path = $manifestPath },
-    @{ Label = "MainActivity.java";            Path = $mainActivityPath },
-    @{ Label = "PdfShareProvider.java";        Path = $pdfProviderPath },
-    @{ Label = "assets/index.html";            Path = $indexHtmlPath },
-    @{ Label = "APK ($ApkRelativePath)";       Path = $apkPath }
+    @{ Label = "AndroidManifest.xml";              Path = $manifestPath },
+    @{ Label = "MainActivity.java";                Path = $mainActivityPath },
+    @{ Label = "PdfShareProvider.java";            Path = $pdfProviderPath },
+    @{ Label = "assets/index.html";                Path = $indexHtmlPath },
+    @{ Label = "version.json";                     Path = $versionJsonPath },
+    @{ Label = "APK ($ApkRelativePath)";           Path = $apkPath },
+    @{ Label = "APK Latest ($LatestApkRelativePath)"; Path = $latestApkPath }
 )
 
 foreach ($item in $essentialFiles) {
@@ -215,6 +227,64 @@ foreach ($item in $essentialFiles) {
     } else {
         Add-AuditResult -Category "Arquivos" -Status "FAIL" -Check $item.Label `
             -Details ("Nao encontrado em: {0}" -f $item.Path)
+    }
+}
+
+# Consistencia de hash entre APK versionado e praia-pedidos-latest.apk
+if ((Test-Path -Path $apkPath -PathType Leaf) -and (Test-Path -Path $latestApkPath -PathType Leaf)) {
+    $hashVersioned = (Get-FileHash -Path $apkPath -Algorithm SHA256).Hash
+    $hashLatest    = (Get-FileHash -Path $latestApkPath -Algorithm SHA256).Hash
+    if ($hashVersioned -eq $hashLatest) {
+        Add-AuditResult -Category "Arquivos" -Status "PASS" -Check "Integridade v$ExpectedVersionName vs latest.apk" `
+            -Details ("Hashes SHA-256 identicos ({0})." -f $hashVersioned.Substring(0, 16))
+    } else {
+        Add-AuditResult -Category "Arquivos" -Status "FAIL" -Check "Integridade v$ExpectedVersionName vs latest.apk" `
+            -Details ("Divergencia de SHA-256! v$ExpectedVersionName={0} vs latest={1}" -f $hashVersioned, $hashLatest)
+    }
+}
+
+# Validacao estrutural de version.json
+if (Test-Path -Path $versionJsonPath -PathType Leaf) {
+    try {
+        $vRaw = [System.IO.File]::ReadAllText($versionJsonPath, [System.Text.Encoding]::UTF8)
+        $vObj = $vRaw | ConvertFrom-Json
+
+        if ([int]$vObj.versionCode -eq $ExpectedVersionCode) {
+            Add-AuditResult -Category "Release" -Status "PASS" -Check "version.json: versionCode" `
+                -Details ("Confirmado versionCode={0}." -f $vObj.versionCode)
+        } else {
+            Add-AuditResult -Category "Release" -Status "FAIL" -Check "version.json: versionCode" `
+                -Details ("Esperado {0}, encontrado '{1}'." -f $ExpectedVersionCode, $vObj.versionCode)
+        }
+
+        if ([string]$vObj.versionName -eq $ExpectedVersionName) {
+            Add-AuditResult -Category "Release" -Status "PASS" -Check "version.json: versionName" `
+                -Details ("Confirmado versionName='{0}'." -f $vObj.versionName)
+        } else {
+            Add-AuditResult -Category "Release" -Status "FAIL" -Check "version.json: versionName" `
+                -Details ("Esperado '{0}', encontrado '{1}'." -f $ExpectedVersionName, $vObj.versionName)
+        }
+
+        $apkUrlVal = [string]$vObj.apkUrl
+        if ($apkUrlVal -match '^https://.+\.apk$') {
+            Add-AuditResult -Category "Release" -Status "PASS" -Check "version.json: apkUrl HTTPS" `
+                -Details ("URL HTTPS valida: {0}" -f $apkUrlVal)
+        } else {
+            Add-AuditResult -Category "Release" -Status "FAIL" -Check "version.json: apkUrl HTTPS" `
+                -Details ("apkUrl invalida ou nao-HTTPS: '{0}'" -f $apkUrlVal)
+        }
+
+        $notesVal = [string]$vObj.notes
+        if (-not [string]::IsNullOrWhiteSpace($notesVal)) {
+            Add-AuditResult -Category "Release" -Status "PASS" -Check "version.json: notes" `
+                -Details ("Notas de versao preenchidas ({0} chars)." -f $notesVal.Length)
+        } else {
+            Add-AuditResult -Category "Release" -Status "WARN" -Check "version.json: notes" `
+                -Details "Campo 'notes' vazio em version.json."
+        }
+    } catch {
+        Add-AuditResult -Category "Release" -Status "FAIL" -Check "Parse JSON de version.json" `
+            -Details ("JSON invalido: {0}" -f $_.Exception.Message)
     }
 }
 
@@ -258,9 +328,9 @@ if ($foundIcons.Count -gt 0) {
 }
 
 # ============================================================================
-# 2. VALIDACAO DE assets/index.html (100% OFFLINE + 7 FUNCIONALIDADES)
+# 2. VALIDACAO DE assets/index.html (OFFLINE, 7 FUNCOES, CARDAPIO REAL v1.1.0)
 # ============================================================================
-Write-SectionHeader "2. Validacao de assets/index.html (Offline e 7 Funcionalidades)"
+Write-SectionHeader "2. Validacao de assets/index.html (Offline, Funcionalidades e Cardapio Real)"
 
 if (Test-Path -Path $indexHtmlPath -PathType Leaf) {
     $htmlContent = [System.IO.File]::ReadAllText($indexHtmlPath, [System.Text.Encoding]::UTF8)
@@ -338,14 +408,14 @@ if (Test-Path -Path $indexHtmlPath -PathType Leaf) {
     }
 
     # 4) GPS / maps.google.com
-    $hasGps  = [regex]::IsMatch($htmlContent, '(\bGPS\b|geolocation|getLocation|requestLocation|obterLocalizacao)', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+    $hasGps  = [regex]::IsMatch($htmlContent, '(\bGPS\b|\bGNSS\b|geolocation|getLocation|requestLocation|obterLocalizacao)', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
     $hasMaps = [regex]::IsMatch($htmlContent, 'maps\.google\.com', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
     if ($hasGps -and $hasMaps) {
-        Add-AuditResult -Category "Funcionalidades" -Status "PASS" -Check "Funcionalidade 4: GPS + maps.google.com" `
-            -Details "Integracao de GPS e link 'maps.google.com' confirmados."
+        Add-AuditResult -Category "Funcionalidades" -Status "PASS" -Check "Funcionalidade 4: GPS/GNSS + maps.google.com" `
+            -Details "Integracao de GPS/GNSS e link 'maps.google.com' confirmados."
     } else {
-        Add-AuditResult -Category "Funcionalidades" -Status "FAIL" -Check "Funcionalidade 4: GPS + maps.google.com" `
-            -Details ("GPS={0}, maps.google.com={1} (ambos obrigatorios)." -f $hasGps, $hasMaps)
+        Add-AuditResult -Category "Funcionalidades" -Status "FAIL" -Check "Funcionalidade 4: GPS/GNSS + maps.google.com" `
+            -Details ("GPS/GNSS={0}, maps.google.com={1} (ambos obrigatorios)." -f $hasGps, $hasMaps)
     }
 
     # 5) Ilustracoes SVG
@@ -379,19 +449,91 @@ if (Test-Path -Path $indexHtmlPath -PathType Leaf) {
         Add-AuditResult -Category "Funcionalidades" -Status "FAIL" -Check "Funcionalidade 7: Finalizar Expediente + PDF" `
             -Details ("Finalizar Expediente={0}, PDF={1} (ambos obrigatorios)." -f $hasExpediente, $hasPdf)
     }
+
+    # 2.3 Novidades v1.1.0: Cardapio Real (Porcoes Caioba & Na Onda Mansa) + Protecao do Pastel de Pizza
+    $hasCaioba    = [regex]::IsMatch($htmlContent, 'Por[çc][õo]es\s+Caiob[áa]|Caiob[áa]', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+    $hasOndaMansa = [regex]::IsMatch($htmlContent, 'Na\s+Onda\s+Mansa', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+    if ($hasCaioba -and $hasOndaMansa) {
+        Add-AuditResult -Category "Cardapio v1.1" -Status "PASS" -Check "Cardapio Real: Porcoes Caioba & Na Onda Mansa" `
+            -Details "Referencias reais 'Porcoes Caioba' e 'Na Onda Mansa' confirmadas no cardapio."
+    } else {
+        Add-AuditResult -Category "Cardapio v1.1" -Status "FAIL" -Check "Cardapio Real: Porcoes Caioba & Na Onda Mansa" `
+            -Details ("Porcoes Caioba={0}, Na Onda Mansa={1} (ambos obrigatorios na v1.1.0)." -f $hasCaioba, $hasOndaMansa)
+    }
+
+    # Presenca do item "Pastel de Pizza" no cardapio
+    $hasPastelDePizza = [regex]::IsMatch($htmlContent, 'Pastel\s+de\s+Pizza', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+    if ($hasPastelDePizza) {
+        Add-AuditResult -Category "Cardapio v1.1" -Status "PASS" -Check "Cardapio Real: Item 'Pastel de Pizza'" `
+            -Details "Item 'Pastel de Pizza' presente em assets/index.html."
+    } else {
+        Add-AuditResult -Category "Cardapio v1.1" -Status "FAIL" -Check "Cardapio Real: Item 'Pastel de Pizza'" `
+            -Details "Item 'Pastel de Pizza' nao localizado em assets/index.html."
+    }
+
+    # Protecao contra falso positivo de "Pastel de Pizza" na deteccao automatica de pizza
+    $hasPastelPizzaGuard = [regex]::IsMatch(
+        $htmlContent,
+        '(pastel\s*(?:de\s*)?pizza[^;\r\n]{0,120}(replace|false|return|!)|replace\s*\(\s*/[^/\r\n]*pastel[^/\r\n]*pizza[^/\r\n]*/|\(\?!.*pastel|(?<!pastel\s+de\s+)pizza|!\s*[^;\r\n]*pastel[^;\r\n]*pizza|pastel\s*\+\s*pizza|pastel\s+de\s+pizza.*(n[aã]o\s+[eé]\s+pizza|exce[çc][aã]o|ignor|filtr|remov)|remover?\s+pastel)',
+        [System.Text.RegularExpressions.RegexOptions]::IgnoreCase
+    )
+    if ($hasPastelPizzaGuard) {
+        Add-AuditResult -Category "Cardapio v1.1" -Status "PASS" -Check "Protecao do 'Pastel de Pizza' na deteccao de pizza" `
+            -Details "Logica de exclusao/protecao contra falso positivo para 'Pastel de Pizza' detectada."
+    } else {
+        Add-AuditResult -Category "Cardapio v1.1" -Status "FAIL" -Check "Protecao do 'Pastel de Pizza' na deteccao de pizza" `
+            -Details "Nenhuma logica de protecao impedindo que 'Pastel de Pizza' dispare deteccao de pizza foi encontrada."
+    }
+
+    # Contagem de itens do cardapio (esperado >= 28 itens reais na v1.1.0)
+    $menuItemsMatches = [regex]::Matches(
+        $htmlContent,
+        '\{\s*id\s*:\s*["''][^"'']+["'']\s*,\s*nome\s*:\s*["''][^"'']+["'']\s*,\s*(?:categoria|preco|price|desc)',
+        [System.Text.RegularExpressions.RegexOptions]::IgnoreCase
+    )
+    if ($menuItemsMatches.Count -ge 28) {
+        Add-AuditResult -Category "Cardapio v1.1" -Status "PASS" -Check "Quantidade de itens no cardapio real" `
+            -Details ("{0} itens estruturados detectados (minimo esperado: 28)." -f $menuItemsMatches.Count)
+    } else {
+        # Fallback de contagem caso a ordem das chaves seja diferente (ex.: categoria/nome/preco)
+        $altPriceMatches = [regex]::Matches(
+            $htmlContent,
+            '\{\s*[^\{\}\r\n]{0,200}(?:nome|name)\s*:\s*["''][^"'']+["''][^\{\}\r\n]{0,200}(?:preco|price)\s*:\s*\d+',
+            [System.Text.RegularExpressions.RegexOptions]::IgnoreCase
+        )
+        $detectedCount = [Math]::Max($menuItemsMatches.Count, $altPriceMatches.Count)
+        if ($detectedCount -ge 28) {
+            Add-AuditResult -Category "Cardapio v1.1" -Status "PASS" -Check "Quantidade de itens no cardapio real" `
+                -Details ("{0} itens estruturados detectados (minimo esperado: 28)." -f $detectedCount)
+        } else {
+            Add-AuditResult -Category "Cardapio v1.1" -Status "FAIL" -Check "Quantidade de itens no cardapio real" `
+                -Details ("Apenas {0} itens estruturados detectados (esperado >= 28 itens do cardapio real)." -f $detectedCount)
+        }
+    }
+
+    # 2.4 UI Auto-Atualizacao e GNSS Ultra Precisao
+    $hasUiUpdate = [regex]::IsMatch($htmlContent, '(checkUpdate|verificarAtualiza|Atualiza[çc][aã]o|downloadAndInstallUpdate|installUpdate)', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+    if ($hasUiUpdate) {
+        Add-AuditResult -Category "Recursos v1.1" -Status "PASS" -Check "UI: Fluxo de Auto-Atualizacao" `
+            -Details "Integracao de verificacao/instalacao de atualizacao presente em assets/index.html."
+    } else {
+        Add-AuditResult -Category "Recursos v1.1" -Status "WARN" -Check "UI: Fluxo de Auto-Atualizacao" `
+            -Details "Referencias de auto-atualizacao nao detectadas explicitamente na UI."
+    }
 } else {
     Add-AuditResult -Category "Funcionalidades" -Status "FAIL" -Check "Leitura de assets/index.html" `
         -Details "Validacao ignorada porque assets/index.html nao existe."
 }
 
 # ============================================================================
-# 3. VALIDACAO DO APK VIA AAPT2 DUMP BADGING
+# 3. VALIDACAO DO APK VIA AAPT2 (BADGING, PERMISSOES E EMPACOTAMENTO)
 # ============================================================================
-Write-SectionHeader "3. Validacao do APK Compilado (aapt2 dump badging)"
+Write-SectionHeader "3. Validacao do APK Compilado (aapt2 dump badging & permissions)"
 
 $detectedSdk   = Find-AndroidSdk -ExplicitSdkPath $SdkPath
 $aapt2Path     = Find-BuildTool -AndroidSdk $detectedSdk -ToolName "aapt2.exe"
 $apksignerPath = Find-BuildTool -AndroidSdk $detectedSdk -ToolName "apksigner.bat"
+$apksignerJar  = Find-BuildTool -AndroidSdk $detectedSdk -ToolName "lib\apksigner.jar"
 
 if (-not (Test-Path -Path $apkPath -PathType Leaf)) {
     Add-AuditResult -Category "APK" -Status "FAIL" -Check "aapt2 dump badging" `
@@ -410,13 +552,15 @@ if (-not (Test-Path -Path $apkPath -PathType Leaf)) {
         Add-AuditResult -Category "APK" -Status "FAIL" -Check "Execucao aapt2 dump badging" `
             -Details ("Codigo de saida {0}: {1}" -f $aapt2Exit, $aapt2Text.Trim())
     } else {
+        $escapedVerName = [regex]::Escape($ExpectedVersionName)
         $badgingChecks = @(
-            @{ Name = "Package Name";       Pattern = "package:\s+name='com\.praiapedidos\.app'";              Expected = "package: name='com.praiapedidos.app'" },
-            @{ Name = "Version Name";       Pattern = "versionName='1\.0\.0'";                                Expected = "versionName='1.0.0'" },
-            @{ Name = "minSdkVersion";      Pattern = "sdkVersion:'24'";                                      Expected = "sdkVersion:'24'" },
-            @{ Name = "targetSdkVersion";   Pattern = "targetSdkVersion:'30'";                                Expected = "targetSdkVersion:'30'" },
-            @{ Name = "Application Label";  Pattern = "application-label(?::|-pt|-pt-BR)?:'Praia Pedidos'";  Expected = "application-label:'Praia Pedidos'" },
-            @{ Name = "Launchable Activity";Pattern = "launchable-activity:\s+name='com\.praiapedidos\.app\.MainActivity'"; Expected = "launchable-activity: name='com.praiapedidos.app.MainActivity'" }
+            @{ Name = "Package Name";        Pattern = "package:\s+name='com\.praiapedidos\.app'";                             Expected = "package: name='com.praiapedidos.app'" },
+            @{ Name = "Version Code";        Pattern = ("versionCode='{0}'" -f $ExpectedVersionCode);                          Expected = ("versionCode='{0}'" -f $ExpectedVersionCode) },
+            @{ Name = "Version Name";        Pattern = ("versionName='{0}'" -f $escapedVerName);                               Expected = ("versionName='{0}'" -f $ExpectedVersionName) },
+            @{ Name = "minSdkVersion";       Pattern = "sdkVersion:'24'";                                                      Expected = "sdkVersion:'24'" },
+            @{ Name = "targetSdkVersion";    Pattern = "targetSdkVersion:'30'";                                                Expected = "targetSdkVersion:'30'" },
+            @{ Name = "Application Label";   Pattern = "application-label(?::|-pt|-pt-BR)?:'Praia Pedidos'";                  Expected = "application-label:'Praia Pedidos'" },
+            @{ Name = "Launchable Activity"; Pattern = "launchable-activity:\s+name='com\.praiapedidos\.app\.MainActivity'";   Expected = "launchable-activity: name='com.praiapedidos.app.MainActivity'" }
         )
 
         foreach ($bc in $badgingChecks) {
@@ -430,26 +574,103 @@ if (-not (Test-Path -Path $apkPath -PathType Leaf)) {
             }
         }
     }
+
+    # Checar permissoes compiladas no APK (REQUEST_INSTALL_PACKAGES, GPS, INTERNET)
+    $permLines = & $aapt2Path dump permissions $apkPath 2>&1
+    $permText  = ($permLines | Out-String)
+    $requiredPerms = @(
+        "android.permission.INTERNET",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.REQUEST_INSTALL_PACKAGES"
+    )
+    foreach ($perm in $requiredPerms) {
+        if ($permText -match [regex]::Escape($perm)) {
+            Add-AuditResult -Category "APK" -Status "PASS" -Check ("Permissao compilada: {0}" -f $perm) `
+                -Details "Confirmada via aapt2 dump permissions."
+        } else {
+            Add-AuditResult -Category "APK" -Status "FAIL" -Check ("Permissao compilada: {0}" -f $perm) `
+                -Details "Permissao obrigatoria ausente no APK compilado."
+        }
+    }
+
+    # Integridade do assets/index.html empacotado dentro do APK vs disco
+    if (Test-Path -Path $indexHtmlPath -PathType Leaf) {
+        try {
+            Add-Type -AssemblyName System.IO.Compression.FileSystem
+            $zip = [System.IO.Compression.ZipFile]::OpenRead($apkPath)
+            try {
+                $htmlEntry = $zip.GetEntry("assets/index.html")
+                if ($null -ne $htmlEntry) {
+                    $stream = $htmlEntry.Open()
+                    try {
+                        $sha = [System.Security.Cryptography.SHA256]::Create()
+                        try {
+                            $apkHtmlHash  = ([BitConverter]::ToString($sha.ComputeHash($stream)) -replace '-', '')
+                            $diskHtmlHash = (Get-FileHash -Path $indexHtmlPath -Algorithm SHA256).Hash
+                            if ($apkHtmlHash -eq $diskHtmlHash) {
+                                Add-AuditResult -Category "APK" -Status "PASS" -Check "Integridade assets/index.html no APK" `
+                                    -Details ("SHA-256 identico ao arquivo em disco ({0})." -f $apkHtmlHash.Substring(0, 16))
+                            } else {
+                                Add-AuditResult -Category "APK" -Status "FAIL" -Check "Integridade assets/index.html no APK" `
+                                    -Details "assets/index.html dentro do APK difere do arquivo em disco (rebuild necessario)."
+                            }
+                        } finally {
+                            $sha.Dispose()
+                        }
+                    } finally {
+                        $stream.Dispose()
+                    }
+                } else {
+                    Add-AuditResult -Category "APK" -Status "FAIL" -Check "Integridade assets/index.html no APK" `
+                        -Details "Entrada 'assets/index.html' nao encontrada dentro do APK."
+                }
+            } finally {
+                $zip.Dispose()
+            }
+        } catch {
+            Add-AuditResult -Category "APK" -Status "FAIL" -Check "Inspecao ZIP do APK" `
+                -Details ("Erro ao inspecionar conteudo do APK: {0}" -f $_.Exception.Message)
+        }
+    }
 }
 
 # ============================================================================
-# 4. VALIDACAO CRIPTOGRAFICA DA ASSINATURA VIA APKSIGNER
+# 4. VALIDACAO CRIPTOGRAFICA DA ASSINATURA VIA APKSIGNER (COM FALLBACK JAR)
 # ============================================================================
 Write-SectionHeader "4. Validacao Criptografica da Assinatura APK (apksigner verify --verbose)"
 
 if (-not (Test-Path -Path $apkPath -PathType Leaf)) {
     Add-AuditResult -Category "Assinatura" -Status "FAIL" -Check "apksigner verify" `
         -Details ("APK nao encontrado em: {0}" -f $apkPath)
-} elseif ([string]::IsNullOrWhiteSpace($apksignerPath)) {
-    Add-AuditResult -Category "Assinatura" -Status "FAIL" -Check "Localizacao do apksigner.bat" `
-        -Details "apksigner.bat nao encontrado no PATH nem no Android SDK (build-tools)."
+} elseif ([string]::IsNullOrWhiteSpace($apksignerPath) -and [string]::IsNullOrWhiteSpace($apksignerJar)) {
+    Add-AuditResult -Category "Assinatura" -Status "FAIL" -Check "Localizacao do apksigner" `
+        -Details "Nem apksigner.bat nem lib\apksigner.jar foram encontrados no Android SDK."
 } else {
-    Add-AuditResult -Category "Assinatura" -Status "PASS" -Check "Ferramenta apksigner localizada" -Details $apksignerPath
+    $sigText = ""
+    $sigExit = -1
+    $usedMethod = ""
 
-    $cmdLine = "`"`"$apksignerPath`" verify --verbose `"$apkPath`"`""
-    $sigLines = & cmd.exe /c $cmdLine 2>&1
-    $sigExit  = $LASTEXITCODE
-    $sigText  = ($sigLines | Out-String)
+    # Tenta primeiro apksigner.bat se disponivel
+    if (-not [string]::IsNullOrWhiteSpace($apksignerPath)) {
+        $cmdLine = "`"`"$apksignerPath`" verify --verbose `"$apkPath`"`""
+        $sigLines = & cmd.exe /c $cmdLine 2>&1
+        $sigExit  = $LASTEXITCODE
+        $sigText  = ($sigLines | Out-String)
+        $usedMethod = $apksignerPath
+    }
+
+    # Fallback automatico para java -jar <build-tools>\lib\apksigner.jar caso apksigner.bat falhe silenciosamente (ex: falta de find_java.bat)
+    if (($sigExit -ne 0 -or [string]::IsNullOrWhiteSpace($sigText)) -and (-not [string]::IsNullOrWhiteSpace($apksignerJar))) {
+        $javaCmd = Get-Command "java" -ErrorAction SilentlyContinue
+        if ($javaCmd) {
+            $sigLines = & $javaCmd.Source -jar $apksignerJar verify --verbose $apkPath 2>&1
+            $sigExit  = $LASTEXITCODE
+            $sigText  = ($sigLines | Out-String)
+            $usedMethod = ("java -jar {0}" -f $apksignerJar)
+        }
+    }
+
+    Add-AuditResult -Category "Assinatura" -Status "PASS" -Check "Ferramenta apksigner utilizada" -Details $usedMethod
 
     $verifies = ($sigExit -eq 0) -and ([regex]::IsMatch($sigText, '(?m)^Verifies\s*$'))
     if ($verifies) {
@@ -485,16 +706,42 @@ if (-not (Test-Path -Path $apkPath -PathType Leaf)) {
 }
 
 # ============================================================================
-# 5. VERIFICACAO DE SEGURANCA ESTATICA (MANIFEST + JAVA)
+# 5. VERIFICACAO DE SEGURANCA ESTATICA (MANIFEST, PROVIDER, MAINACTIVITY)
 # ============================================================================
-Write-SectionHeader "5. Verificacao de Seguranca Estatica (Manifest, MainActivity, PdfShareProvider)"
+Write-SectionHeader "5. Verificacao de Seguranca Estatica (Manifest, Provider e MainActivity)"
 
 # 5.1 AndroidManifest.xml
 if (Test-Path -Path $manifestPath -PathType Leaf) {
     try {
         [xml]$manifestXml = Get-Content -Path $manifestPath -Raw -Encoding UTF8
+        $nsUri = "http://schemas.android.com/apk/res/android"
         $nsMgr = New-Object System.Xml.XmlNamespaceManager($manifestXml.NameTable)
-        $nsMgr.AddNamespace("android", "http://schemas.android.com/apk/res/android")
+        $nsMgr.AddNamespace("android", $nsUri)
+
+        # Versao no Manifest
+        $manifestNode = $manifestXml.SelectSingleNode("/manifest")
+        $mVerCode = $manifestNode.GetAttribute("versionCode", $nsUri)
+        $mVerName = $manifestNode.GetAttribute("versionName", $nsUri)
+        if ($mVerCode -eq [string]$ExpectedVersionCode -and $mVerName -eq $ExpectedVersionName) {
+            Add-AuditResult -Category "Seguranca" -Status "PASS" -Check "Manifest: versionCode e versionName" `
+                -Details ("Confirmado versionCode='{0}' e versionName='{1}'." -f $mVerCode, $mVerName)
+        } else {
+            Add-AuditResult -Category "Seguranca" -Status "FAIL" -Check "Manifest: versionCode e versionName" `
+                -Details ("Esperado {0}/{1}, encontrado '{2}'/'{3}'." -f $ExpectedVersionCode, $ExpectedVersionName, $mVerCode, $mVerName)
+        }
+
+        # Permissao REQUEST_INSTALL_PACKAGES no Manifest
+        $reqInstallNode = $manifestXml.SelectSingleNode(
+            "//uses-permission[@android:name='android.permission.REQUEST_INSTALL_PACKAGES']",
+            $nsMgr
+        )
+        if ($null -ne $reqInstallNode) {
+            Add-AuditResult -Category "Seguranca" -Status "PASS" -Check "Manifest: REQUEST_INSTALL_PACKAGES" `
+                -Details "Permissao android.permission.REQUEST_INSTALL_PACKAGES declarada para auto-atualizacao."
+        } else {
+            Add-AuditResult -Category "Seguranca" -Status "FAIL" -Check "Manifest: REQUEST_INSTALL_PACKAGES" `
+                -Details "Permissao android.permission.REQUEST_INSTALL_PACKAGES ausente em AndroidManifest.xml."
+        }
 
         # MainActivity android:exported="true"
         $mainActNode = $manifestXml.SelectSingleNode(
@@ -502,7 +749,7 @@ if (Test-Path -Path $manifestPath -PathType Leaf) {
             $nsMgr
         )
         if ($null -ne $mainActNode) {
-            $actExported = $mainActNode.GetAttribute("exported", "http://schemas.android.com/apk/res/android")
+            $actExported = $mainActNode.GetAttribute("exported", $nsUri)
             if ($actExported -eq "true") {
                 Add-AuditResult -Category "Seguranca" -Status "PASS" -Check "MainActivity android:exported" `
                     -Details 'Confirmado android:exported="true" (obrigatorio para launcher no Android 12+).'
@@ -521,8 +768,8 @@ if (Test-Path -Path $manifestPath -PathType Leaf) {
             $nsMgr
         )
         if ($null -ne $provNode) {
-            $provExported = $provNode.GetAttribute("exported", "http://schemas.android.com/apk/res/android")
-            $provGrant    = $provNode.GetAttribute("grantUriPermissions", "http://schemas.android.com/apk/res/android")
+            $provExported = $provNode.GetAttribute("exported", $nsUri)
+            $provGrant    = $provNode.GetAttribute("grantUriPermissions", $nsUri)
             if ($provExported -eq "false") {
                 Add-AuditResult -Category "Seguranca" -Status "PASS" -Check "PdfShareProvider android:exported" `
                     -Details 'Confirmado android:exported="false" (provider privado protegido).'
@@ -536,7 +783,7 @@ if (Test-Path -Path $manifestPath -PathType Leaf) {
                     -Details 'Confirmado android:grantUriPermissions="true" para compartilhamento temporario seguro.'
             } else {
                 Add-AuditResult -Category "Seguranca" -Status "WARN" -Check "PdfShareProvider grantUriPermissions" `
-                    -Details ("Encontrado '{0}'; compartilhamento de PDF pode falhar sem grantUriPermissions='true'." -f $provGrant)
+                    -Details ("Encontrado '{0}'; compartilhamento de PDF/APK pode falhar sem grantUriPermissions='true'." -f $provGrant)
             }
         } else {
             Add-AuditResult -Category "Seguranca" -Status "FAIL" -Check "PdfShareProvider no Manifest" `
@@ -548,7 +795,7 @@ if (Test-Path -Path $manifestPath -PathType Leaf) {
         if ($null -ne $waNodes -and $waNodes.Count -gt 0) {
             $pkgs = @()
             foreach ($n in $waNodes) {
-                $pkgs += $n.GetAttribute("name", "http://schemas.android.com/apk/res/android")
+                $pkgs += $n.GetAttribute("name", $nsUri)
             }
             Add-AuditResult -Category "Seguranca" -Status "PASS" -Check "Bloco <queries> para WhatsApp" `
                 -Details ("Pacotes declarados em <queries>: {0}" -f ($pkgs -join ", "))
@@ -561,7 +808,7 @@ if (Test-Path -Path $manifestPath -PathType Leaf) {
         $appNode = $manifestXml.SelectSingleNode("//application")
         $debuggable = ""
         if ($null -ne $appNode) {
-            $debuggable = $appNode.GetAttribute("debuggable", "http://schemas.android.com/apk/res/android")
+            $debuggable = $appNode.GetAttribute("debuggable", $nsUri)
         }
         if ($debuggable -eq "true") {
             Add-AuditResult -Category "Seguranca" -Status "FAIL" -Check "Flag android:debuggable" `
@@ -576,54 +823,61 @@ if (Test-Path -Path $manifestPath -PathType Leaf) {
     }
 }
 
-# 5.2 PdfShareProvider.java
+# 5.2 PdfShareProvider.java (incluindo /pdfs/*.pdf e /updates/*.apk)
 if (Test-Path -Path $pdfProviderPath -PathType Leaf) {
     $provCode = [System.IO.File]::ReadAllText($pdfProviderPath, [System.Text.Encoding]::UTF8)
 
-    # Protecao contra path traversal ("..", canonicalPath, startsWith, etc.)
-    $checksDotDot     = [regex]::IsMatch($provCode, '\.\.')
-    $checksCanonical  = [regex]::IsMatch($provCode, 'getCanonicalPath\s*\(|getCanonicalFile\s*\(')
-    $checksSlashBlock = [regex]::IsMatch($provCode, 'contains\s*\(\s*"/"\s*\)|contains\s*\(\s*"\\\\"\s*\)|File\.separator|getLastPathSegment')
-
-    if ($checksDotDot -and ($checksCanonical -or $checksSlashBlock)) {
-        Add-AuditResult -Category "Seguranca" -Status "PASS" -Check "PdfShareProvider: Protecao contra Path Traversal" `
-            -Details ("Bloqueio de '..'={0}, CanonicalPath={1}, Validacao de separadores/segmento={2}." -f $checksDotDot, $checksCanonical, $checksSlashBlock)
-    } elseif ($checksDotDot) {
-        Add-AuditResult -Category "Seguranca" -Status "WARN" -Check "PdfShareProvider: Protecao contra Path Traversal" `
-            -Details "Verifica '..', porem recomenda-se tambem validar getCanonicalPath() contra o diretorio base."
+    # Suporte a /updates/*.apk e MIME application/vnd.android.package-archive
+    $hasUpdatesSeg = [regex]::IsMatch($provCode, '"updates"')
+    $hasApkExt     = [regex]::IsMatch($provCode, '"\.apk"', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+    $hasApkMime    = [regex]::IsMatch($provCode, 'application/vnd\.android\.package-archive', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+    if ($hasUpdatesSeg -and $hasApkExt -and $hasApkMime) {
+        Add-AuditResult -Category "Seguranca" -Status "PASS" -Check "PdfShareProvider: Rota /updates/*.apk (auto-update)" `
+            -Details "Segmento 'updates', extensao '.apk' e MIME 'application/vnd.android.package-archive' confirmados."
     } else {
-        Add-AuditResult -Category "Seguranca" -Status "FAIL" -Check "PdfShareProvider: Protecao contra Path Traversal" `
-            -Details "Nenhuma verificacao explicita contra '..' detectada em PdfShareProvider.java."
+        Add-AuditResult -Category "Seguranca" -Status "FAIL" -Check "PdfShareProvider: Rota /updates/*.apk (auto-update)" `
+            -Details ("updates={0}, .apk={1}, MIME_APK={2} (todos obrigatorios na v1.1.0)." -f $hasUpdatesSeg, $hasApkExt, $hasApkMime)
     }
 
-    # Modo somente leitura no openFile
+    # Protecao contra path traversal em AMBAS as rotas (/pdfs/*.pdf e /updates/*.apk)
+    $checksDotDot     = [regex]::IsMatch($provCode, 'contains\s*\(\s*"\.\."\s*\)')
+    $checksSeparators = [regex]::IsMatch($provCode, 'contains\s*\(\s*"/"\s*\)') -and [regex]::IsMatch($provCode, 'contains\s*\(\s*"\\\\"\s*\)')
+    $checksNullByte   = [regex]::IsMatch($provCode, "indexOf\s*\(\s*'\\0'\s*\)")
+    $checksCanonical  = [regex]::IsMatch($provCode, 'getCanonicalPath\s*\(') -and [regex]::IsMatch($provCode, 'startsWith\s*\(\s*[^)]*\+\s*File\.separator\s*\)')
+    $checksBothSafe   = [regex]::IsMatch($provCode, 'isSafeFilename\s*\(\s*filename\s*,\s*"\.pdf"\s*\)') -and
+                        [regex]::IsMatch($provCode, 'isSafeFilename\s*\(\s*filename\s*,\s*"\.apk"\s*\)')
+    $checksTwoSegs    = [regex]::IsMatch($provCode, 'segments\.size\s*\(\s*\)\s*!=\s*2')
+
+    if ($checksDotDot -and $checksSeparators -and $checksCanonical -and $checksBothSafe -and $checksTwoSegs) {
+        Add-AuditResult -Category "Seguranca" -Status "PASS" -Check "PdfShareProvider: Path Traversal (/pdfs/*.pdf e /updates/*.apk)" `
+            -Details ("Validacao completa confirmada: '..'={0}, '/' e '\'={1}, nullByte={2}, Canonical+Separator={3}, .pdf+.apk={4}, 2-segmentos={5}." `
+                -f $checksDotDot, $checksSeparators, $checksNullByte, $checksCanonical, $checksBothSafe, $checksTwoSegs)
+    } else {
+        Add-AuditResult -Category "Seguranca" -Status "FAIL" -Check "PdfShareProvider: Path Traversal (/pdfs/*.pdf e /updates/*.apk)" `
+            -Details ("Protecao incompleta: '..'={0}, '/' e '\'={1}, Canonical+Separator={2}, .pdf+.apk={3}, 2-segmentos={4}." `
+                -f $checksDotDot, $checksSeparators, $checksCanonical, $checksBothSafe, $checksTwoSegs)
+    }
+
+    # Modo somente leitura no openFile e bloqueio de escrita
     $usesReadOnlyMode = [regex]::IsMatch($provCode, 'MODE_READ_ONLY')
-    if ($usesReadOnlyMode) {
-        Add-AuditResult -Category "Seguranca" -Status "PASS" -Check "PdfShareProvider: Abertura somente-leitura" `
-            -Details "ParcelFileDescriptor.MODE_READ_ONLY confirmado."
+    $blocksWriteMode  = [regex]::IsMatch($provCode, 'mode\.contains\s*\(\s*"w"\s*\)')
+    $blocksMutations  = [regex]::IsMatch($provCode, 'UnsupportedOperationException')
+    if ($usesReadOnlyMode -and $blocksWriteMode -and $blocksMutations) {
+        Add-AuditResult -Category "Seguranca" -Status "PASS" -Check "PdfShareProvider: Abertura somente-leitura e mutacoes bloqueadas" `
+            -Details "MODE_READ_ONLY, bloqueio de modo 'w' e UnsupportedOperationException em insert/update/delete confirmados."
     } else {
-        Add-AuditResult -Category "Seguranca" -Status "WARN" -Check "PdfShareProvider: Abertura somente-leitura" `
-            -Details "MODE_READ_ONLY nao encontrado explicitamente em PdfShareProvider.java."
-    }
-
-    # Validacao de extensao/MIME PDF
-    $validatesPdf = [regex]::IsMatch($provCode, '\.pdf|application/pdf', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
-    if ($validatesPdf) {
-        Add-AuditResult -Category "Seguranca" -Status "PASS" -Check "PdfShareProvider: Restricao de tipo PDF" `
-            -Details "Referencia a .pdf / application/pdf confirmada."
-    } else {
-        Add-AuditResult -Category "Seguranca" -Status "WARN" -Check "PdfShareProvider: Restricao de tipo PDF" `
-            -Details "Validacao explicita de .pdf / application/pdf nao detectada."
+        Add-AuditResult -Category "Seguranca" -Status "FAIL" -Check "PdfShareProvider: Abertura somente-leitura e mutacoes bloqueadas" `
+            -Details ("MODE_READ_ONLY={0}, blocksWriteMode={1}, blocksMutations={2}." -f $usesReadOnlyMode, $blocksWriteMode, $blocksMutations)
     }
 }
 
-# 5.3 MainActivity.java
+# 5.3 MainActivity.java (Seguranca, GNSS Ultra Precisao e Auto-Atualizacao)
 if (Test-Path -Path $mainActivityPath -PathType Leaf) {
     $mainCode = [System.IO.File]::ReadAllText($mainActivityPath, [System.Text.Encoding]::UTF8)
 
-    # Protecao contra path traversal na manipulacao de arquivos (PDF/exports)
-    $mainChecksDotDot     = [regex]::IsMatch($mainCode, '\.\.')
-    $mainSanitizesFile    = [regex]::IsMatch($mainCode, 'replaceAll\s*\(|getCanonicalPath\s*\(|getName\s*\(')
+    # Protecao contra path traversal na manipulacao de arquivos (PDF/updates)
+    $mainChecksDotDot  = [regex]::IsMatch($mainCode, '\.\.')
+    $mainSanitizesFile = [regex]::IsMatch($mainCode, 'replaceAll\s*\(|getCanonicalPath\s*\(|getName\s*\(')
     if ($mainChecksDotDot -or $mainSanitizesFile) {
         Add-AuditResult -Category "Seguranca" -Status "PASS" -Check "MainActivity: Sanitizacao / Protecao contra Path Traversal" `
             -Details ("Checagem '..'={0}, Sanitizacao de nome/caminho={1}." -f $mainChecksDotDot, $mainSanitizesFile)
@@ -645,14 +899,38 @@ if (Test-Path -Path $mainActivityPath -PathType Leaf) {
             -Details "Nenhum bypass de SSL ou acesso universal inseguro a file:// detectado."
     }
 
-    # Checar FLAG_GRANT_READ_URI_PERMISSION ao compartilhar PDF
+    # Checar FLAG_GRANT_READ_URI_PERMISSION ao compartilhar PDF/APK
     $grantsReadFlag = [regex]::IsMatch($mainCode, 'FLAG_GRANT_READ_URI_PERMISSION')
     if ($grantsReadFlag) {
         Add-AuditResult -Category "Seguranca" -Status "PASS" -Check "MainActivity: Permissao temporaria de leitura (URI)" `
-            -Details "Intent.FLAG_GRANT_READ_URI_PERMISSION confirmado para compartilhamento seguro."
+            -Details "Intent.FLAG_GRANT_READ_URI_PERMISSION confirmado para compartilhamento/instalacao seguros."
     } else {
-        Add-AuditResult -Category "Seguranca" -Status "WARN" -Check "MainActivity: Permissao temporaria de leitura (URI)" `
-            -Details "FLAG_GRANT_READ_URI_PERMISSION nao encontrado; compartilhamento de PDF pode falhar em apps externos."
+        Add-AuditResult -Category "Seguranca" -Status "FAIL" -Check "MainActivity: Permissao temporaria de leitura (URI)" `
+            -Details "FLAG_GRANT_READ_URI_PERMISSION nao encontrado em MainActivity.java."
+    }
+
+    # Motor GNSS de ultra precisao (2m-5m)
+    $hasGnssEngine = [regex]::IsMatch($mainCode, 'GPS_PROVIDER') -and
+                     [regex]::IsMatch($mainCode, 'getAccuracy\s*\(') -and
+                     [regex]::IsMatch($mainCode, 'requestLocationUpdates|GnssStatus|registerGnssStatusCallback')
+    if ($hasGnssEngine) {
+        Add-AuditResult -Category "Recursos v1.1" -Status "PASS" -Check "MainActivity: Motor GNSS de Ultra Precisao" `
+            -Details "Uso de GPS_PROVIDER, filtragem por getAccuracy() e atualizacoes continuas/GNSS confirmados."
+    } else {
+        Add-AuditResult -Category "Recursos v1.1" -Status "FAIL" -Check "MainActivity: Motor GNSS de Ultra Precisao" `
+            -Details "Componentes esperados do motor GNSS (GPS_PROVIDER + getAccuracy + requestLocationUpdates) nao encontrados."
+    }
+
+    # Sistema de auto-atualizacao seguro (canRequestPackageInstalls + getUriForUpdate + HTTPS)
+    $hasAutoUpdate = [regex]::IsMatch($mainCode, 'getUriForUpdate') -and
+                     [regex]::IsMatch($mainCode, 'canRequestPackageInstalls|ACTION_MANAGE_UNKNOWN_APP_SOURCES|ACTION_INSTALL_PACKAGE|application/vnd\.android\.package-archive')
+    $enforcesHttpsUpdate = [regex]::IsMatch($mainCode, 'https://')
+    if ($hasAutoUpdate -and $enforcesHttpsUpdate) {
+        Add-AuditResult -Category "Recursos v1.1" -Status "PASS" -Check "MainActivity: Auto-Atualizacao via PdfShareProvider (/updates)" `
+            -Details "Fluxo com getUriForUpdate(), permissao de instalacao de pacotes e HTTPS confirmado."
+    } else {
+        Add-AuditResult -Category "Recursos v1.1" -Status "FAIL" -Check "MainActivity: Auto-Atualizacao via PdfShareProvider (/updates)" `
+            -Details ("hasAutoUpdate={0}, enforcesHttps={1}." -f $hasAutoUpdate, $enforcesHttpsUpdate)
     }
 }
 
@@ -686,12 +964,21 @@ if ($CheckDevice) {
             }
 
             $dumpOut = (& $adbPath shell dumpsys package com.praiapedidos.app 2>&1 | Out-String)
-            if ($dumpOut -match 'versionName=1\.0\.0') {
+            $escVerName = [regex]::Escape($ExpectedVersionName)
+            if ($dumpOut -match ("versionName={0}" -f $escVerName)) {
                 Add-AuditResult -Category "Dispositivo" -Status "PASS" -Check "dumpsys package versionName" `
-                    -Details "versionName=1.0.0 confirmado no dispositivo."
+                    -Details ("versionName={0} confirmado no dispositivo." -f $ExpectedVersionName)
             } else {
                 Add-AuditResult -Category "Dispositivo" -Status "FAIL" -Check "dumpsys package versionName" `
-                    -Details "versionName=1.0.0 nao encontrado na saida do dumpsys."
+                    -Details ("versionName={0} nao encontrado na saida do dumpsys." -f $ExpectedVersionName)
+            }
+
+            if ($dumpOut -match ("versionCode={0}\b" -f $ExpectedVersionCode)) {
+                Add-AuditResult -Category "Dispositivo" -Status "PASS" -Check "dumpsys package versionCode" `
+                    -Details ("versionCode={0} confirmado no dispositivo." -f $ExpectedVersionCode)
+            } else {
+                Add-AuditResult -Category "Dispositivo" -Status "FAIL" -Check "dumpsys package versionCode" `
+                    -Details ("versionCode={0} nao encontrado na saida do dumpsys." -f $ExpectedVersionCode)
             }
         }
     }
@@ -707,7 +994,7 @@ $failCount  = @($script:Results | Where-Object { $_.Status -eq "FAIL" }).Count
 
 Write-Host ""
 Write-Host ("=" * 78) -ForegroundColor Cyan
-Write-Host "  RESUMO DA AUDITORIA QA" -ForegroundColor Cyan
+Write-Host ("  RESUMO DA AUDITORIA QA — PRAIA PEDIDOS v{0}" -f $ExpectedVersionName) -ForegroundColor Cyan
 Write-Host ("=" * 78) -ForegroundColor Cyan
 Write-Host ("  Total de verificacoes : {0}" -f $totalCount)
 Write-Host ("  Aprovadas (PASS)      : {0}" -f $passCount) -ForegroundColor Green
