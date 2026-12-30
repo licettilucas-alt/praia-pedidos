@@ -1,15 +1,17 @@
 ﻿<#
 .SYNOPSIS
-    Publica o projeto Praia Pedidos no GitHub (repositorio privado) e cria/atualiza a Release com o APK assinado.
+    Publica o projeto Praia Pedidos no GitHub (repositorio privado) e cria/atualiza a Release com links diretos dos APKs no repositorio.
 
 .DESCRIPTION
     Usa o GitHub CLI (`gh`) autenticado na conta `licettilucas-alt`:
     1. Verifica se o repositorio `licettilucas-alt/praia-pedidos` existe; caso contrario, cria como privado.
     2. Se `git.exe` estiver disponivel (e -ForceApi nao for informado), faz commit e push na branch `main`.
        Caso `git.exe` nao esteja acessivel (ou o push falhe por restricao de ambiente), envia todos os arquivos-fonte
+       e os artefatos de distribuicao (`version.json`, `dist/praia-pedidos-v1.1.0.apk`, `dist/praia-pedidos-latest.apk`)
        diretamente via GitHub Contents API (`gh api -X PUT repos/.../contents/...`) em Base64, com verificacao de
        `sha` para idempotencia.
-    3. Cria ou atualiza a Release `v1.0.0` anexando `dist\praia-pedidos-v1.0.0.apk` (`--clobber` se ja existir).
+    3. Cria ou atualiza a Release `v1.1.0` via `api.github.com` (sem upload binario para `uploads.github.com`),
+       apontando nas notas os links diretos para `dist/praia-pedidos-v1.1.0.apk` e `dist/praia-pedidos-latest.apk`.
 
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File .\scripts\publish-github.ps1
@@ -19,10 +21,11 @@
 param(
     [string]$Repo = "licettilucas-alt/praia-pedidos",
     [string]$Branch = "main",
-    [string]$ReleaseTag = "v1.0.0",
-    [string]$ReleaseTitle = "Praia Pedidos v1.0.0",
-    [string]$ApkRelativePath = "dist\praia-pedidos-v1.0.0.apk",
-    [string]$CommitMessage = "chore: publicar Praia Pedidos v1.0.0",
+    [string]$ReleaseTag = "v1.1.0",
+    [string]$ReleaseTitle = "Praia Pedidos v1.1.0",
+    [string]$ApkRelativePath = "dist\praia-pedidos-v1.1.0.apk",
+    [string]$LatestApkRelativePath = "dist\praia-pedidos-latest.apk",
+    [string]$CommitMessage = "chore: publicar Praia Pedidos v1.1.0",
     [switch]$ForceApi
 )
 
@@ -143,12 +146,16 @@ function ConvertTo-JsonStringLiteral {
 }
 
 function Get-SourceFilesToPublish {
-    param([string]$RootDir)
+    param(
+        [string]$RootDir,
+        [string[]]$ExtraRelativeFiles = @()
+    )
 
     $rootFiles = @(
         "README.md",
         "AndroidManifest.xml",
         "build.ps1",
+        "version.json",
         ".gitignore"
     )
 
@@ -163,11 +170,15 @@ function Get-SourceFilesToPublish {
     $excludedNames = @(".DS_Store", "Thumbs.db", "desktop.ini", "unaligned.apk", "aligned.apk")
 
     $collected = New-Object System.Collections.Generic.List[System.IO.FileInfo]
+    $seenPaths = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
 
     foreach ($rel in $rootFiles) {
         $full = Join-Path $RootDir $rel
         if (Test-Path -LiteralPath $full -PathType Leaf) {
-            $collected.Add((Get-Item -LiteralPath $full -Force))
+            $fi = Get-Item -LiteralPath $full -Force
+            if ($seenPaths.Add($fi.FullName)) {
+                $collected.Add($fi)
+            }
         }
     }
 
@@ -183,7 +194,24 @@ function Get-SourceFilesToPublish {
             if ($excludedExtensions -contains $ext) { continue }
             if ($excludedNames -contains $item.Name) { continue }
             if ($item.Name.ToLowerInvariant().EndsWith(".unaligned.apk")) { continue }
-            $collected.Add($item)
+            if ($seenPaths.Add($item.FullName)) {
+                $collected.Add($item)
+            }
+        }
+    }
+
+    foreach ($extraRel in $ExtraRelativeFiles) {
+        if ([string]::IsNullOrWhiteSpace($extraRel)) { continue }
+        $extraFull = if ([System.IO.Path]::IsPathRooted($extraRel)) {
+            $extraRel
+        } else {
+            Join-Path $RootDir $extraRel
+        }
+        if (Test-Path -LiteralPath $extraFull -PathType Leaf) {
+            $fi = Get-Item -LiteralPath $extraFull -Force
+            if ($seenPaths.Add($fi.FullName)) {
+                $collected.Add($fi)
+            }
         }
     }
 
@@ -196,10 +224,11 @@ function Publish-ViaContentsApi {
         [string]$RepoName,
         [string]$TargetBranch,
         [string]$RootDir,
-        [string]$Message
+        [string]$Message,
+        [string[]]$ExtraRelativeFiles = @()
     )
 
-    $files = Get-SourceFilesToPublish -RootDir $RootDir
+    $files = Get-SourceFilesToPublish -RootDir $RootDir -ExtraRelativeFiles $ExtraRelativeFiles
     if ($files.Count -eq 0) {
         throw "Nenhum arquivo-fonte encontrado para publicacao via GitHub Contents API."
     }
@@ -402,14 +431,18 @@ if ($gitExe) {
 }
 
 if (-not $pushedWithGit) {
-    Publish-ViaContentsApi -GhExe $ghExe -RepoName $Repo -TargetBranch $Branch -RootDir $projectRoot -Message $CommitMessage
+    $distFiles = @(
+        $ApkRelativePath,
+        $LatestApkRelativePath
+    )
+    Publish-ViaContentsApi -GhExe $ghExe -RepoName $Repo -TargetBranch $Branch -RootDir $projectRoot -Message $CommitMessage -ExtraRelativeFiles $distFiles
 }
 
 # ---------------------------------------------------------------------------
-# 4. Criar ou atualizar Release com o APK assinado
+# 4. Criar ou atualizar Release (sem upload para uploads.github.com)
 # ---------------------------------------------------------------------------
 
-Write-Host "[4/4] Publicando Release '$ReleaseTag' com o APK assinado..." -ForegroundColor Yellow
+Write-Host "[4/4] Publicando Release '$ReleaseTag' (links diretos dos APKs no repositorio)..." -ForegroundColor Yellow
 
 $apkFullPath = if ([System.IO.Path]::IsPathRooted($ApkRelativePath)) {
     $ApkRelativePath
@@ -421,22 +454,48 @@ if (-not (Test-Path -LiteralPath $apkFullPath -PathType Leaf)) {
     throw "APK assinado nao encontrado em '$apkFullPath'. Execute .\build.ps1 antes de publicar a Release."
 }
 
+$latestApkFullPath = if ([System.IO.Path]::IsPathRooted($LatestApkRelativePath)) {
+    $LatestApkRelativePath
+} else {
+    Join-Path $projectRoot $LatestApkRelativePath
+}
+
 $apkItem = Get-Item -LiteralPath $apkFullPath
 $apkSizeKb = [Math]::Round($apkItem.Length / 1KB, 1)
 $apkHash = (Get-FileHash -LiteralPath $apkFullPath -Algorithm SHA256).Hash
 
+$apkPosixPath = $ApkRelativePath.Replace('\', '/').TrimStart('/')
+$latestApkPosixPath = $LatestApkRelativePath.Replace('\', '/').TrimStart('/')
+
+$apkBlobUrl = "https://github.com/$Repo/blob/$Branch/$apkPosixPath"
+$apkRawUrl = "https://github.com/$Repo/raw/$Branch/$apkPosixPath"
+$latestBlobUrl = "https://github.com/$Repo/blob/$Branch/$latestApkPosixPath"
+$latestRawUrl = "https://github.com/$Repo/raw/$Branch/$latestApkPosixPath"
+$versionJsonUrl = "https://github.com/$Repo/blob/$Branch/version.json"
+
+$latestStatusNote = if (Test-Path -LiteralPath $latestApkFullPath -PathType Leaf) {
+    "- **APK Latest (sempre atualizado):** [$latestApkPosixPath]($latestBlobUrl) ([Download direto]($latestRawUrl))"
+} else {
+    "- **APK Latest:** ``$latestApkPosixPath``"
+}
+
 $releaseNotes = @"
 ## Praia Pedidos $ReleaseTag
 
-Aplicativo Android nativo (WebView + ponte Java pura, Android SDK 30, sem dependencias externas) para gestao de pedidos, cardapio, WhatsApp, GPS, contatos e fechamento financeiro em PDF A4.
+Aplicativo Android nativo (WebView + ponte Java pura, Android SDK 30, sem dependencias externas) para gestao de pedidos, cardapio, WhatsApp, GPS, contatos, atualizacao OTA e fechamento financeiro em PDF A4.
 
-### Artefato
+### Download do APK Assinado (no repositorio)
+- **APK ${ReleaseTag}:** [$apkPosixPath]($apkBlobUrl) ([Download direto]($apkRawUrl))
+$latestStatusNote
+- **Manifesto de versao:** [version.json]($versionJsonUrl)
+
+### Integridade do Artefato
 - **Arquivo:** ``$($apkItem.Name)``
 - **Tamanho:** $apkSizeKb KB
 - **SHA-256:** ``$apkHash``
 
 ### Instalacao
-Baixe o APK assinado abaixo e instale no dispositivo Android (ou via ADB com ``adb install -r $($apkItem.Name)``).
+Baixe o APK assinado pelos links acima e instale no dispositivo Android (ou via ADB com ``adb install -r $($apkItem.Name)``).
 "@
 
 $utf8NoBomNotes = New-Object System.Text.UTF8Encoding($false)
@@ -451,13 +510,7 @@ try {
     )
 
     if ($releaseView.ExitCode -eq 0) {
-        Write-Host "  Release '$ReleaseTag' ja existe. Atualizando asset (--clobber) e notas..." -ForegroundColor Yellow
-        Invoke-Native -Executable $ghExe -Arguments @(
-            "release", "upload", $ReleaseTag, $apkFullPath,
-            "--repo", $Repo,
-            "--clobber"
-        ) -ThrowOnError | Out-Null
-
+        Write-Host "  Release '$ReleaseTag' ja existe. Atualizando titulo e notas..." -ForegroundColor Yellow
         Invoke-Native -Executable $ghExe -Arguments @(
             "release", "edit", $ReleaseTag,
             "--repo", $Repo,
@@ -470,7 +523,7 @@ try {
     } else {
         Write-Host "  Criando nova Release '$ReleaseTag'..." -ForegroundColor Yellow
         $createRes = Invoke-Native -Executable $ghExe -Arguments @(
-            "release", "create", $ReleaseTag, $apkFullPath,
+            "release", "create", $ReleaseTag,
             "--repo", $Repo,
             "--target", $Branch,
             "--title", $ReleaseTitle,
@@ -495,4 +548,7 @@ Write-Host "=================================================" -ForegroundColor 
 Write-Host "  PUBLICACAO NO GITHUB CONCLUIDA COM SUCESSO!" -ForegroundColor Green
 Write-Host ("  Repositorio: https://github.com/{0}" -f $Repo) -ForegroundColor Green
 Write-Host ("  Release:     {0}" -f $releaseUrl) -ForegroundColor Green
+Write-Host ("  APK {0}:  {1}" -f $ReleaseTag, $apkBlobUrl) -ForegroundColor Green
+Write-Host ("  APK Latest:  {0}" -f $latestBlobUrl) -ForegroundColor Green
 Write-Host "=================================================" -ForegroundColor Green
+exit 0
