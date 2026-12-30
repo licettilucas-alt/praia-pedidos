@@ -7,11 +7,11 @@ $projectRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $projectRoot
 
 Write-Host "==========================================" -ForegroundColor Cyan
-Write-Host "  Praia Pedidos - Build APK Android v1.3.0" -ForegroundColor Cyan
+Write-Host "  Praia Pedidos - Build APK Android v1.3.1" -ForegroundColor Cyan
 Write-Host "==========================================" -ForegroundColor Cyan
 
-$versionCode = 6
-$versionName = "1.3.0"
+$versionCode = 7
+$versionName = "1.3.1"
 
 # 1. Localizar Android SDK
 $sdkCandidates = @(
@@ -91,6 +91,34 @@ if (Test-Path $buildDir) {
 foreach ($d in @($compiledResDir, $genDir, $classesDir, $dexDir, $apkDir, $distDir)) {
     New-Item -ItemType Directory -Path $d -Force | Out-Null
 }
+
+# 4.5. Carimbo automático de data e hora do build (res\values\build_info.xml + version.json)
+$nowBuild = Get-Date
+$buildDate = "{0} {1}s {2}" -f $nowBuild.ToString("dd/MM/yyyy"), [char]0x00E0, $nowBuild.ToString("HH:mm")
+$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+
+$valuesDir = Join-Path $resDir "values"
+if (-not (Test-Path $valuesDir)) {
+    New-Item -ItemType Directory -Path $valuesDir -Force | Out-Null
+}
+$buildInfoXmlPath = Join-Path $valuesDir "build_info.xml"
+$buildInfoXml = "<?xml version=`"1.0`" encoding=`"utf-8`"?>`n<resources>`n    <string name=`"app_build_date`">$buildDate</string>`n</resources>`n"
+[System.IO.File]::WriteAllText($buildInfoXmlPath, $buildInfoXml, $utf8NoBom)
+
+$versionJsonPath = Join-Path $projectRoot "version.json"
+if (Test-Path $versionJsonPath) {
+    $vObj = [System.IO.File]::ReadAllText($versionJsonPath, $utf8NoBom) | ConvertFrom-Json
+    $orderedVersion = [ordered]@{
+        versionCode = $versionCode
+        versionName = $versionName
+        updatedAt   = $buildDate
+        apkUrl      = $vObj.apkUrl
+        notes       = $vObj.notes
+    }
+    $versionJsonOut = ($orderedVersion | ConvertTo-Json -Depth 4) + "`n"
+    [System.IO.File]::WriteAllText($versionJsonPath, $versionJsonOut, $utf8NoBom)
+}
+Write-Host ("Carimbo do build gravado: {0}" -f $buildDate) -ForegroundColor Cyan
 
 # 5. Compilar recursos com aapt2
 Write-Host "[1/8] Compilando recursos (aapt2 compile)..." -ForegroundColor Yellow
