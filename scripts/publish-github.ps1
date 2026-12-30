@@ -21,11 +21,11 @@
 param(
     [string]$Repo = "licettilucas-alt/praia-pedidos",
     [string]$Branch = "main",
-    [string]$ReleaseTag = "v1.3.3",
-    [string]$ReleaseTitle = "Praia Pedidos v1.3.3",
-    [string]$ApkRelativePath = "dist\praia-pedidos-v1.3.3.apk",
+    [string]$ReleaseTag = "v1.3.4",
+    [string]$ReleaseTitle = "Praia Pedidos v1.3.4",
+    [string]$ApkRelativePath = "dist\praia-pedidos-v1.3.4.apk",
     [string]$LatestApkRelativePath = "dist\praia-pedidos-latest.apk",
-    [string]$CommitMessage = "fix: Praia Pedidos v1.3.3 (corrigir AccessibilityService exported=true + setas de reordenacao)",
+    [string]$CommitMessage = "feat: Praia Pedidos v1.3.4 (pagamento A definir + edicao de pagamento pos-pedido)",
     [switch]$ForceApi
 )
 
