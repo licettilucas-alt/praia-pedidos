@@ -1172,29 +1172,37 @@
     .order-reorder-btns {
       display: inline-flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 4px;
       flex-shrink: 0;
     }
 
     .order-reorder-btn {
-      width: 24px;
-      height: 18px;
+      width: 34px;
+      height: 26px;
       padding: 0;
-      border: 1px solid var(--border);
-      border-radius: 5px;
-      background: #FFFFFF;
+      border: 1.5px solid var(--ocean-border);
+      border-radius: 6px;
+      background: var(--ocean-light);
       color: var(--ocean-dark);
-      font-size: 10px;
+      font-size: 12px;
       line-height: 1;
-      font-weight: 800;
+      font-weight: 900;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      touch-action: manipulation;
+    }
+
+    .order-reorder-btn:active {
+      background: var(--ocean);
+      color: #FFFFFF;
     }
 
     .order-reorder-btn:disabled {
       opacity: 0.35;
+      background: #F1F5F9;
+      border-color: var(--border);
       cursor: default;
     }
 
@@ -5280,9 +5288,12 @@
       }
 
       window.moveFinanceOrder = function (orderId, visualDelta) {
-        if (!Array.isArray(state.orders) || state.orders.length < 2) return;
+        if (!Array.isArray(state.orders) || state.orders.length < 2) {
+          Bridge.showToast('É preciso ter 2 ou mais pedidos para reorganizar.');
+          return;
+        }
         const visualList = state.orders.slice().reverse();
-        const fromIdx = visualList.findIndex(o => o.id === orderId);
+        const fromIdx = visualList.findIndex(o => String(o.id) === String(orderId));
         if (fromIdx === -1) return;
         const toIdx = fromIdx + visualDelta;
         if (toIdx < 0 || toIdx >= visualList.length) return;
