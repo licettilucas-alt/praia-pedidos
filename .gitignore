@@ -1,0 +1,20 @@
+# Artefatos temporarios de build Android
+build/
+*.unaligned.apk
+unaligned.apk
+aligned.apk
+
+# Assinatura e chaves locais (nunca versionar credenciais/keystores)
+*.keystore
+*.jks
+*.idsig
+
+# Logs e arquivos temporarios de sistema/editor
+*.tmp
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Nota: dist/, README.md, build.ps1, scripts/, src/, res/ e assets/ permanecem permitidos.
+!dist/
