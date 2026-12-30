@@ -1,16 +1,19 @@
 ﻿<#
 .SYNOPSIS
-    Suite automatizada de auditoria de QA e seguranca para o projeto Praia Pedidos (v1.1.0).
+    Suite automatizada de auditoria de QA e seguranca para o projeto Praia Pedidos (v1.2.0).
 
 .DESCRIPTION
-    Valida a integridade estrutural do projeto, artefatos da release v1.1.0
-    (dist\praia-pedidos-v1.1.0.apk, dist\praia-pedidos-latest.apk e version.json),
+    Valida a integridade estrutural do projeto, artefatos da release v1.2.0
+    (dist\praia-pedidos-v1.2.0.apk, dist\praia-pedidos-latest.apk e version.json),
     operacao 100% offline, 7 funcionalidades principais, cardapio real
-    (Porcoes Caioba & Na Onda Mansa) com protecao do Pastel de Pizza em assets/index.html,
-    metadados e permissoes do APK via aapt2, assinatura criptografica v2/v3 via apksigner
-    (com fallback automatico para java -jar lib\apksigner.jar) e controles estaticos de
-    seguranca em AndroidManifest.xml, MainActivity.java e PdfShareProvider.java
-    (incluindo protecao contra path traversal em /pdfs/*.pdf e /updates/*.apk).
+    (Porcoes Caioba & Na Onda Mansa) com protecao do Pastel de Pizza,
+    Parceiro IA em assets/index.html, metadados e permissoes do APK via aapt2
+    (incluindo REQUEST_INSTALL_PACKAGES e RECORD_AUDIO), assinatura criptografica
+    v2/v3 via apksigner (com fallback automatico para java -jar lib\apksigner.jar)
+    e controles estaticos de seguranca em AndroidManifest.xml, MainActivity.java e
+    PdfShareProvider.java (incluindo path traversal em /pdfs/*.pdf e /updates/*.apk,
+    <queries> para RecognitionService e TTS_SERVICE, e garantia de que a API key
+    nunca e logada nem hardcoded).
 
     Opcionalmente, com -CheckDevice, audita tambem a instalacao no dispositivo Android via ADB.
 
@@ -24,10 +27,10 @@
 [CmdletBinding()]
 param(
     [string]$ProjectRoot = "",
-    [string]$ApkRelativePath = "dist\praia-pedidos-v1.1.0.apk",
+    [string]$ApkRelativePath = "dist\praia-pedidos-v1.2.0.apk",
     [string]$LatestApkRelativePath = "dist\praia-pedidos-latest.apk",
-    [string]$ExpectedVersionName = "1.1.0",
-    [int]$ExpectedVersionCode = 2,
+    [string]$ExpectedVersionName = "1.2.0",
+    [int]$ExpectedVersionCode = 3,
     [string]$SdkPath = "",
     [switch]$CheckDevice
 )
@@ -511,7 +514,7 @@ if (Test-Path -Path $indexHtmlPath -PathType Leaf) {
         }
     }
 
-    # 2.4 UI Auto-Atualizacao e GNSS Ultra Precisao
+    # 2.4 UI Auto-Atualizacao e Parceiro IA (v1.2.0)
     $hasUiUpdate = [regex]::IsMatch($htmlContent, '(checkUpdate|verificarAtualiza|Atualiza[çc][aã]o|downloadAndInstallUpdate|installUpdate)', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
     if ($hasUiUpdate) {
         Add-AuditResult -Category "Recursos v1.1" -Status "PASS" -Check "UI: Fluxo de Auto-Atualizacao" `
@@ -519,6 +522,34 @@ if (Test-Path -Path $indexHtmlPath -PathType Leaf) {
     } else {
         Add-AuditResult -Category "Recursos v1.1" -Status "WARN" -Check "UI: Fluxo de Auto-Atualizacao" `
             -Details "Referencias de auto-atualizacao nao detectadas explicitamente na UI."
+    }
+
+    # 2.5 Parceiro IA em assets/index.html (v1.2.0)
+    $hasParceiroIa = [regex]::IsMatch($htmlContent, '(Parceiro\s+IA|parceiroIa|parceiro-ia|parceiro_ia)', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+    if ($hasParceiroIa) {
+        Add-AuditResult -Category "Parceiro IA v1.2" -Status "PASS" -Check "UI: Presenca do Parceiro IA" `
+            -Details "Modulo/interface 'Parceiro IA' localizado em assets/index.html."
+    } else {
+        Add-AuditResult -Category "Parceiro IA v1.2" -Status "FAIL" -Check "UI: Presenca do Parceiro IA" `
+            -Details "Referencias ao 'Parceiro IA' nao encontradas em assets/index.html."
+    }
+
+    $hasVoiceUi = [regex]::IsMatch($htmlContent, '(startVoice|stopVoice|startSpeech|speech|microfone|ouvir|falar|speak|tts|reconhecimento)', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+    if ($hasVoiceUi) {
+        Add-AuditResult -Category "Parceiro IA v1.2" -Status "PASS" -Check "UI: Integracao de Voz (Microfone / TTS)" `
+            -Details "Controles/bridge de reconhecimento de voz e sintese de fala localizados."
+    } else {
+        Add-AuditResult -Category "Parceiro IA v1.2" -Status "FAIL" -Check "UI: Integracao de Voz (Microfone / TTS)" `
+            -Details "Controles/bridge de voz (microfone/TTS) nao encontrados em assets/index.html."
+    }
+
+    $hardcodedHtmlKey = [regex]::IsMatch($htmlContent, '(AIzaSy[A-Za-z0-9_\-]{20,}|sk-[A-Za-z0-9]{20,}|gsk_[A-Za-z0-9]{20,})')
+    if (-not $hardcodedHtmlKey) {
+        Add-AuditResult -Category "Parceiro IA v1.2" -Status "PASS" -Check "HTML: Nenhuma API Key hardcoded" `
+            -Details "Nenhuma chave real de API (AIzaSy/sk-/gsk_) embutida em assets/index.html."
+    } else {
+        Add-AuditResult -Category "Parceiro IA v1.2" -Status "FAIL" -Check "HTML: Nenhuma API Key hardcoded" `
+            -Details "ALERTA CRITICO: possivel API key real hardcoded encontrada em assets/index.html!"
     }
 } else {
     Add-AuditResult -Category "Funcionalidades" -Status "FAIL" -Check "Leitura de assets/index.html" `
@@ -575,13 +606,14 @@ if (-not (Test-Path -Path $apkPath -PathType Leaf)) {
         }
     }
 
-    # Checar permissoes compiladas no APK (REQUEST_INSTALL_PACKAGES, GPS, INTERNET)
+    # Checar permissoes compiladas no APK (REQUEST_INSTALL_PACKAGES, RECORD_AUDIO, GPS, INTERNET)
     $permLines = & $aapt2Path dump permissions $apkPath 2>&1
     $permText  = ($permLines | Out-String)
     $requiredPerms = @(
         "android.permission.INTERNET",
         "android.permission.ACCESS_FINE_LOCATION",
-        "android.permission.REQUEST_INSTALL_PACKAGES"
+        "android.permission.REQUEST_INSTALL_PACKAGES",
+        "android.permission.RECORD_AUDIO"
     )
     foreach ($perm in $requiredPerms) {
         if ($permText -match [regex]::Escape($perm)) {
@@ -743,6 +775,19 @@ if (Test-Path -Path $manifestPath -PathType Leaf) {
                 -Details "Permissao android.permission.REQUEST_INSTALL_PACKAGES ausente em AndroidManifest.xml."
         }
 
+        # Permissao RECORD_AUDIO no Manifest (v1.2.0 Parceiro IA)
+        $recAudioNode = $manifestXml.SelectSingleNode(
+            "//uses-permission[@android:name='android.permission.RECORD_AUDIO']",
+            $nsMgr
+        )
+        if ($null -ne $recAudioNode) {
+            Add-AuditResult -Category "Seguranca" -Status "PASS" -Check "Manifest: RECORD_AUDIO" `
+                -Details "Permissao android.permission.RECORD_AUDIO declarada para comandos de voz do Parceiro IA."
+        } else {
+            Add-AuditResult -Category "Seguranca" -Status "FAIL" -Check "Manifest: RECORD_AUDIO" `
+                -Details "Permissao android.permission.RECORD_AUDIO ausente em AndroidManifest.xml."
+        }
+
         # MainActivity android:exported="true"
         $mainActNode = $manifestXml.SelectSingleNode(
             "//application/activity[@android:name='.MainActivity' or @android:name='com.praiapedidos.app.MainActivity']",
@@ -802,6 +847,31 @@ if (Test-Path -Path $manifestPath -PathType Leaf) {
         } else {
             Add-AuditResult -Category "Seguranca" -Status "FAIL" -Check "Bloco <queries> para WhatsApp" `
                 -Details "Pacote com.whatsapp nao declarado em <queries> (necessario no Android 11+)."
+        }
+
+        # <queries> para RecognitionService e TTS_SERVICE (v1.2.0 - Android 11+)
+        $recServiceNode = $manifestXml.SelectSingleNode(
+            "//queries/intent/action[@android:name='android.speech.RecognitionService']",
+            $nsMgr
+        )
+        if ($null -ne $recServiceNode) {
+            Add-AuditResult -Category "Seguranca" -Status "PASS" -Check "Bloco <queries> para RecognitionService" `
+                -Details "Intent action 'android.speech.RecognitionService' declarada em <queries>."
+        } else {
+            Add-AuditResult -Category "Seguranca" -Status "FAIL" -Check "Bloco <queries> para RecognitionService" `
+                -Details "Intent action 'android.speech.RecognitionService' ausente em <queries> (obrigatoria no Android 11+)."
+        }
+
+        $ttsServiceNode = $manifestXml.SelectSingleNode(
+            "//queries/intent/action[@android:name='android.intent.action.TTS_SERVICE']",
+            $nsMgr
+        )
+        if ($null -ne $ttsServiceNode) {
+            Add-AuditResult -Category "Seguranca" -Status "PASS" -Check "Bloco <queries> para TTS_SERVICE" `
+                -Details "Intent action 'android.intent.action.TTS_SERVICE' declarada em <queries>."
+        } else {
+            Add-AuditResult -Category "Seguranca" -Status "FAIL" -Check "Bloco <queries> para TTS_SERVICE" `
+                -Details "Intent action 'android.intent.action.TTS_SERVICE' ausente em <queries> (obrigatoria no Android 11+)."
         }
 
         # Checar debuggable="true"
@@ -931,6 +1001,54 @@ if (Test-Path -Path $mainActivityPath -PathType Leaf) {
     } else {
         Add-AuditResult -Category "Recursos v1.1" -Status "FAIL" -Check "MainActivity: Auto-Atualizacao via PdfShareProvider (/updates)" `
             -Details ("hasAutoUpdate={0}, enforcesHttps={1}." -f $hasAutoUpdate, $enforcesHttpsUpdate)
+    }
+
+    # Motor de Voz/TTS e permissao RECORD_AUDIO em runtime (v1.2.0 Parceiro IA)
+    $hasSpeechRec   = [regex]::IsMatch($mainCode, 'SpeechRecognizer|RecognizerIntent')
+    $hasTts         = [regex]::IsMatch($mainCode, 'TextToSpeech')
+    $hasRecAudioReq = [regex]::IsMatch($mainCode, 'RECORD_AUDIO')
+    if ($hasSpeechRec -and $hasTts -and $hasRecAudioReq) {
+        Add-AuditResult -Category "Parceiro IA v1.2" -Status "PASS" -Check "MainActivity: Motor de Voz (SpeechRecognizer + TTS + RECORD_AUDIO)" `
+            -Details "SpeechRecognizer/RecognizerIntent, TextToSpeech e checagem de RECORD_AUDIO confirmados."
+    } else {
+        Add-AuditResult -Category "Parceiro IA v1.2" -Status "FAIL" -Check "MainActivity: Motor de Voz (SpeechRecognizer + TTS + RECORD_AUDIO)" `
+            -Details ("SpeechRec={0}, TTS={1}, RECORD_AUDIO={2}." -f $hasSpeechRec, $hasTts, $hasRecAudioReq)
+    }
+
+    # Seguranca da API Key em MainActivity.java: nunca logada nem hardcoded
+    $apiKeyLeakLines = New-Object System.Collections.Generic.List[string]
+    $mainLines = $mainCode -split "`r?`n"
+    for ($ln = 0; $ln -lt $mainLines.Count; $ln++) {
+        $lineText = $mainLines[$ln]
+        $isLogCall = [regex]::IsMatch($lineText, '\b(Log\.[divwef]|Log\.wtf|System\.out\.print|System\.err\.print|println)\s*\(')
+        if ($isLogCall) {
+            # Verifica se a chamada de log referencia variaveis/cabecalhos sensiveis de API key
+            $leaksKey = [regex]::IsMatch(
+                $lineText,
+                '(\bapiKey\b|\bapi_key\b|\bapikey\b|\bgeminiKey\b|\bopenaiKey\b|\bgroqKey\b|x-goog-api-key|Authorization|\bBearer\b|key=)',
+                [System.Text.RegularExpressions.RegexOptions]::IgnoreCase
+            )
+            if ($leaksKey) {
+                $apiKeyLeakLines.Add(("L{0}: {1}" -f ($ln + 1), $lineText.Trim()))
+            }
+        }
+    }
+
+    if ($apiKeyLeakLines.Count -eq 0) {
+        Add-AuditResult -Category "Seguranca" -Status "PASS" -Check "MainActivity: API Key nunca logada" `
+            -Details "0 chamadas Log.*/System.out/System.err expondo variaveis ou headers de API key."
+    } else {
+        Add-AuditResult -Category "Seguranca" -Status "FAIL" -Check "MainActivity: API Key nunca logada" `
+            -Details ("VAZAMENTO DETECTADO em {0} linha(s): {1}" -f $apiKeyLeakLines.Count, ($apiKeyLeakLines -join " | "))
+    }
+
+    $hardcodedJavaKey = [regex]::IsMatch($mainCode, '(AIzaSy[A-Za-z0-9_\-]{20,}|sk-[A-Za-z0-9]{20,}|gsk_[A-Za-z0-9]{20,})')
+    if (-not $hardcodedJavaKey) {
+        Add-AuditResult -Category "Seguranca" -Status "PASS" -Check "MainActivity: Nenhuma API Key hardcoded" `
+            -Details "Nenhuma chave real de API (AIzaSy/sk-/gsk_) hardcoded em MainActivity.java."
+    } else {
+        Add-AuditResult -Category "Seguranca" -Status "FAIL" -Check "MainActivity: Nenhuma API Key hardcoded" `
+            -Details "ALERTA CRITICO: possivel API key real hardcoded encontrada em MainActivity.java!"
     }
 }
 
