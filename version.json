@@ -1,6 +1,6 @@
 {
-  "versionCode": 2,
-  "versionName": "1.1.0",
+  "versionCode": 3,
+  "versionName": "1.2.0",
   "apkUrl": "https://raw.githubusercontent.com/licettilucas-alt/praia-pedidos/main/dist/praia-pedidos-latest.apk",
-  "notes": "GPS Ultra Precisao (filtro satelite GNSS 2m-5m) + Sistema de Auto-Atualizacao pelo GitHub"
+  "notes": "Parceiro IA por Voz (ouve e fala em pt-BR, comandos offline + modo Gemini IA), GPS 2m-5m, Cardapio Oficial 28 itens, 10% Garcom e Finalizar Dia"
 }
