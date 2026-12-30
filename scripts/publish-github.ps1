@@ -7,11 +7,11 @@
     1. Verifica se o repositorio `licettilucas-alt/praia-pedidos` existe; caso contrario, cria como privado.
     2. Se `git.exe` estiver disponivel (e -ForceApi nao for informado), faz commit e push na branch `main`.
        Caso `git.exe` nao esteja acessivel (ou o push falhe por restricao de ambiente), envia todos os arquivos-fonte
-       e os artefatos de distribuicao (`version.json`, `dist/praia-pedidos-v1.1.0.apk`, `dist/praia-pedidos-latest.apk`)
+       e os artefatos de distribuicao (`version.json`, `dist/praia-pedidos-v1.2.0.apk`, `dist/praia-pedidos-latest.apk`)
        diretamente via GitHub Contents API (`gh api -X PUT repos/.../contents/...`) em Base64, com verificacao de
        `sha` para idempotencia.
-    3. Cria ou atualiza a Release `v1.1.0` via `api.github.com` (sem upload binario para `uploads.github.com`),
-       apontando nas notas os links diretos para `dist/praia-pedidos-v1.1.0.apk` e `dist/praia-pedidos-latest.apk`.
+    3. Cria ou atualiza a Release `v1.2.0` via `api.github.com` (sem upload binario para `uploads.github.com`),
+       apontando nas notas os links diretos para `dist/praia-pedidos-v1.2.0.apk` e `dist/praia-pedidos-latest.apk`.
 
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File .\scripts\publish-github.ps1
@@ -21,11 +21,11 @@
 param(
     [string]$Repo = "licettilucas-alt/praia-pedidos",
     [string]$Branch = "main",
-    [string]$ReleaseTag = "v1.1.0",
-    [string]$ReleaseTitle = "Praia Pedidos v1.1.0",
-    [string]$ApkRelativePath = "dist\praia-pedidos-v1.1.0.apk",
+    [string]$ReleaseTag = "v1.2.0",
+    [string]$ReleaseTitle = "Praia Pedidos v1.2.0",
+    [string]$ApkRelativePath = "dist\praia-pedidos-v1.2.0.apk",
     [string]$LatestApkRelativePath = "dist\praia-pedidos-latest.apk",
-    [string]$CommitMessage = "chore: publicar Praia Pedidos v1.1.0",
+    [string]$CommitMessage = "feat: publicar Praia Pedidos v1.2.0 com Parceiro IA por voz",
     [switch]$ForceApi
 )
 
@@ -482,7 +482,7 @@ $latestStatusNote = if (Test-Path -LiteralPath $latestApkFullPath -PathType Leaf
 $releaseNotes = @"
 ## Praia Pedidos $ReleaseTag
 
-Aplicativo Android nativo (WebView + ponte Java pura, Android SDK 30, sem dependencias externas) para gestao de pedidos, cardapio, WhatsApp, GPS, contatos, atualizacao OTA e fechamento financeiro em PDF A4.
+Aplicativo Android nativo (WebView + ponte Java pura, Android SDK 30, sem dependencias externas) para gestao de pedidos, cardapio, WhatsApp, GPS, contatos, Parceiro IA por voz, atualizacao OTA e fechamento financeiro em PDF A4.
 
 ### Download do APK Assinado (no repositorio)
 - **APK ${ReleaseTag}:** [$apkPosixPath]($apkBlobUrl) ([Download direto]($apkRawUrl))
