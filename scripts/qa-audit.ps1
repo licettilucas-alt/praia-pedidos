@@ -1,13 +1,14 @@
 ﻿<#
 .SYNOPSIS
-    Suite automatizada de auditoria de QA e seguranca para o projeto Praia Pedidos (v1.2.0).
+    Suite automatizada de auditoria de QA e seguranca para o projeto Praia Pedidos (v1.2.1).
 
 .DESCRIPTION
-    Valida a integridade estrutural do projeto, artefatos da release v1.2.0
-    (dist\praia-pedidos-v1.2.0.apk, dist\praia-pedidos-latest.apk e version.json),
+    Valida a integridade estrutural do projeto, artefatos da release v1.2.1
+    (dist\praia-pedidos-v1.2.1.apk, dist\praia-pedidos-latest.apk e version.json),
     operacao 100% offline, 7 funcionalidades principais, cardapio real
     (Porcoes Caioba & Na Onda Mansa) com protecao do Pastel de Pizza,
-    Parceiro IA em assets/index.html, metadados e permissoes do APK via aapt2
+    Parceiro IA, pagamentos Debito e Credito separados e copia para o Lucas (copyToOwner)
+    em assets/index.html, metadados e permissoes do APK via aapt2
     (incluindo REQUEST_INSTALL_PACKAGES e RECORD_AUDIO), assinatura criptografica
     v2/v3 via apksigner (com fallback automatico para java -jar lib\apksigner.jar)
     e controles estaticos de seguranca em AndroidManifest.xml, MainActivity.java e
@@ -27,10 +28,10 @@
 [CmdletBinding()]
 param(
     [string]$ProjectRoot = "",
-    [string]$ApkRelativePath = "dist\praia-pedidos-v1.2.0.apk",
+    [string]$ApkRelativePath = "dist\praia-pedidos-v1.2.1.apk",
     [string]$LatestApkRelativePath = "dist\praia-pedidos-latest.apk",
-    [string]$ExpectedVersionName = "1.2.0",
-    [int]$ExpectedVersionCode = 3,
+    [string]$ExpectedVersionName = "1.2.1",
+    [int]$ExpectedVersionCode = 4,
     [string]$SdkPath = "",
     [switch]$CheckDevice
 )
@@ -550,6 +551,26 @@ if (Test-Path -Path $indexHtmlPath -PathType Leaf) {
     } else {
         Add-AuditResult -Category "Parceiro IA v1.2" -Status "FAIL" -Check "HTML: Nenhuma API Key hardcoded" `
             -Details "ALERTA CRITICO: possivel API key real hardcoded encontrada em assets/index.html!"
+    }
+
+    # 2.6 Melhorias v1.2.1: Pagamento Debito e Credito separados + Copia para o Lucas (copyToOwner)
+    $hasDebito  = [regex]::IsMatch($htmlContent, '\bD[eé]bito\b', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+    $hasCredito = [regex]::IsMatch($htmlContent, '\bCr[eé]dito\b', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+    if ($hasDebito -and $hasCredito) {
+        Add-AuditResult -Category "Recursos v1.2.1" -Status "PASS" -Check "UI: Pagamentos Debito e Credito separados" `
+            -Details "Opcoes distintas 'Debito' e 'Credito' confirmadas em assets/index.html."
+    } else {
+        Add-AuditResult -Category "Recursos v1.2.1" -Status "FAIL" -Check "UI: Pagamentos Debito e Credito separados" `
+            -Details ("Debito={0}, Credito={1} (ambas obrigatorias separadamente na v1.2.1)." -f $hasDebito, $hasCredito)
+    }
+
+    $hasCopyToOwner = [regex]::IsMatch($htmlContent, '\bcopyToOwner\b')
+    if ($hasCopyToOwner) {
+        Add-AuditResult -Category "Recursos v1.2.1" -Status "PASS" -Check "UI: Copia para o proprio Lucas (copyToOwner)" `
+            -Details "Opcao/logica 'copyToOwner' localizada em assets/index.html."
+    } else {
+        Add-AuditResult -Category "Recursos v1.2.1" -Status "FAIL" -Check "UI: Copia para o proprio Lucas (copyToOwner)" `
+            -Details "Identificador 'copyToOwner' nao encontrado em assets/index.html."
     }
 } else {
     Add-AuditResult -Category "Funcionalidades" -Status "FAIL" -Check "Leitura de assets/index.html" `
