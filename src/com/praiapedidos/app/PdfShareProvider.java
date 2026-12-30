@@ -17,16 +17,19 @@ import java.util.Locale;
 
 /**
  * ContentProvider puro (sem AndroidX FileProvider) para servir arquivos com segurança:
- * - /pdfs/&lt;filename&gt;.pdf   -> &lt;cacheDir&gt;/pdfs/&lt;filename&gt;.pdf   (application/pdf)
- * - /updates/&lt;filename&gt;.apk -> &lt;cacheDir&gt;/updates/&lt;filename&gt;.apk (application/vnd.android.package-archive)
+ * - /pdfs/&lt;filename&gt;.pdf    -> &lt;cacheDir&gt;/pdfs/&lt;filename&gt;.pdf    (application/pdf, somente leitura)
+ * - /updates/&lt;filename&gt;.apk -> &lt;cacheDir&gt;/updates/&lt;filename&gt;.apk (application/vnd.android.package-archive, somente leitura)
+ * - /photos/&lt;filename&gt;.jpg  -> &lt;cacheDir&gt;/photos/&lt;filename&gt;.jpg  (image/jpeg, leitura e escrita para câmera)
  */
 public class PdfShareProvider extends ContentProvider {
 
     public static final String AUTHORITY = "com.praiapedidos.app.pdfprovider";
     private static final String PDF_PATH_SEGMENT = "pdfs";
     private static final String UPDATE_PATH_SEGMENT = "updates";
+    private static final String PHOTO_PATH_SEGMENT = "photos";
     private static final String MIME_PDF = "application/pdf";
     private static final String MIME_APK = "application/vnd.android.package-archive";
+    private static final String MIME_JPEG = "image/jpeg";
 
     public static Uri getUriForFile(String filename) {
         return new Uri.Builder()
@@ -46,6 +49,15 @@ public class PdfShareProvider extends ContentProvider {
                 .build();
     }
 
+    public static Uri getUriForPhoto(String filename) {
+        return new Uri.Builder()
+                .scheme("content")
+                .authority(AUTHORITY)
+                .appendPath(PHOTO_PATH_SEGMENT)
+                .appendPath(filename)
+                .build();
+    }
+
     @Override
     public boolean onCreate() {
         return true;
@@ -60,6 +72,9 @@ public class PdfShareProvider extends ContentProvider {
         if (PDF_PATH_SEGMENT.equals(category)) {
             return MIME_PDF;
         }
+        if (PHOTO_PATH_SEGMENT.equals(category)) {
+            return MIME_JPEG;
+        }
         return null;
     }
 
@@ -71,8 +86,9 @@ public class PdfShareProvider extends ContentProvider {
         }
         if (mimeTypeFilter == null
                 || "*/*".equals(mimeTypeFilter)
-                || "application/*".equals(mimeTypeFilter)
-                || mime.equals(mimeTypeFilter)) {
+                || mime.equals(mimeTypeFilter)
+                || ("application/*".equals(mimeTypeFilter) && mime.startsWith("application/"))
+                || ("image/*".equals(mimeTypeFilter) && mime.startsWith("image/"))) {
             return new String[]{mime};
         }
         return null;
@@ -80,7 +96,62 @@ public class PdfShareProvider extends ContentProvider {
 
     @Override
     public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
-        if (mode == null || mode.contains("w") || mode.contains("t")) {
+        String category = getCategorySegment(uri);
+        if (PHOTO_PATH_SEGMENT.equals(category)) {
+            File file = resolveSafeFile(uri);
+            if (file == null) {
+                throw new FileNotFoundException("Caminho de foto inválido: " + uri);
+            }
+            if (mode == null || mode.trim().isEmpty()) {
+                throw new SecurityException("Modo de acesso inválido.");
+            }
+            final int pfdMode;
+            try {
+                pfdMode = ParcelFileDescriptor.parseMode(mode);
+            } catch (IllegalArgumentException e) {
+                throw new FileNotFoundException("Modo inválido para foto: " + mode);
+            }
+
+            boolean wantsWrite = (pfdMode & (ParcelFileDescriptor.MODE_WRITE_ONLY
+                    | ParcelFileDescriptor.MODE_READ_WRITE
+                    | ParcelFileDescriptor.MODE_CREATE
+                    | ParcelFileDescriptor.MODE_TRUNCATE)) != 0;
+
+            if (wantsWrite) {
+                File photosDir = file.getParentFile();
+                if (photosDir == null || (!photosDir.exists() && !photosDir.mkdirs())) {
+                    throw new FileNotFoundException("Não foi possível preparar pasta de fotos.");
+                }
+                try {
+                    String dirCanonical = photosDir.getCanonicalPath();
+                    String fileCanonical = file.getCanonicalPath();
+                    if (!fileCanonical.startsWith(dirCanonical + File.separator)) {
+                        throw new SecurityException("Acesso fora do diretório de fotos bloqueado.");
+                    }
+                } catch (IOException e) {
+                    throw new FileNotFoundException("Falha ao validar caminho canônico da foto.");
+                }
+                int effectiveMode = file.exists() ? pfdMode : (pfdMode | ParcelFileDescriptor.MODE_CREATE);
+                return ParcelFileDescriptor.open(file, effectiveMode);
+            }
+
+            if (!file.exists() || !file.isFile()) {
+                throw new FileNotFoundException("Foto não encontrada: " + uri);
+            }
+            return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY);
+        }
+
+        // Para /pdfs/*.pdf e /updates/*.apk: estritamente somente leitura (MODE_READ_ONLY)
+        if (mode == null || mode.trim().isEmpty()) {
+            throw new SecurityException("Acesso somente leitura permitido.");
+        }
+        final int readOnlyMode;
+        try {
+            readOnlyMode = ParcelFileDescriptor.parseMode(mode);
+        } catch (IllegalArgumentException e) {
+            throw new SecurityException("Modo de acesso inválido para arquivo somente leitura.");
+        }
+        if (readOnlyMode != ParcelFileDescriptor.MODE_READ_ONLY) {
             throw new SecurityException("Acesso somente leitura permitido.");
         }
         File file = resolveSafeFile(uri);
@@ -166,6 +237,10 @@ public class PdfShareProvider extends ContentProvider {
             }
         } else if (UPDATE_PATH_SEGMENT.equals(category)) {
             if (!isSafeFilename(filename, ".apk")) {
+                return null;
+            }
+        } else if (PHOTO_PATH_SEGMENT.equals(category)) {
+            if (!isSafeFilename(filename, ".jpg")) {
                 return null;
             }
         } else {
