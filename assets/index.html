@@ -2684,11 +2684,11 @@
         <div class="cart-count-line" id="cart-bar-count">0 itens • Pix</div>
         <div class="cart-breakdown-line" id="cart-bar-breakdown"></div>
         <div class="cart-total-line" id="cart-bar-total">R$ 0,00</div>
-        <div class="cart-summary-hint">🧾 Toque aqui para ver o resumo</div>
+        <div class="cart-summary-hint">✏️ Toque para revisar e editar antes de enviar</div>
       </div>
       <div class="cart-actions">
         <button type="button" class="btn-clear-cart" onclick="event.stopPropagation(); clearCart()" title="Limpar itens">🗑️</button>
-        <button type="button" class="btn-send-order" onclick="event.stopPropagation(); submitOrder()">
+        <button type="button" class="btn-send-order" onclick="event.stopPropagation(); openCartSummaryModal()">
           <span>Enviar Pedido</span>
           <span>➤</span>
         </button>
@@ -3990,6 +3990,7 @@
         gpsError: '',
         gpsSampleCount: (state.gps && Number(state.gps.sampleCount)) || 0,
         contactPickTarget: null,
+        reviewCustomMessages: { main: null, porcoes: null, pizzas: null },
         activeModal: null,
         returnToQueueOnClose: false,
         queueState: null,
@@ -5381,13 +5382,111 @@
         });
       }
 
+      function syncMainFormToDraft() {
+        const nameEl = document.getElementById('input-customer-name');
+        const phoneEl = document.getElementById('input-customer-phone');
+        const refEl = document.getElementById('input-reference-point');
+        const notesEl = document.getElementById('input-notes');
+        const copyCustEl = document.getElementById('input-copy-customer');
+        const feeEl = document.getElementById('input-service-fee');
+        if (nameEl) ui.draft.customerName = nameEl.value;
+        if (phoneEl) ui.draft.customerPhone = phoneEl.value;
+        if (refEl) ui.draft.referencePoint = refEl.value;
+        if (notesEl) ui.draft.notes = notesEl.value;
+        if (copyCustEl) ui.draft.sendCopyToCustomer = !!copyCustEl.checked;
+        if (feeEl) ui.draft.hasServiceFee = !!feeEl.checked;
+      }
+
+      function buildDraftPreviewMessages() {
+        const { entries, subtotal, serviceFee, hasServiceFee, totalAmount } = getCartTotals();
+        const routing = analyzeItemsRouting(entries);
+        const isPizza = routing.mode === 'pizzas_acai' || routing.mode === 'mixed';
+        const targetPreset = routing.mode === 'pizzas_acai'
+          ? routing.pizzasAcaiPreset
+          : (routing.mode === 'porcoes' ? routing.porcoesPreset : routing.defaultPreset);
+        const gpsActive = !!(state.gps && state.gps.enabled && state.gps.lat != null && state.gps.lng != null);
+
+        const previewOrder = {
+          id: 'preview',
+          number: state.nextOrderNumber,
+          customer: (ui.draft.customerName || '').trim() || ('Cliente #' + state.nextOrderNumber),
+          customerPhone: (ui.draft.customerPhone || '').trim(),
+          sendCopyToCustomer: !!ui.draft.sendCopyToCustomer,
+          copyToOwner: state.copyToOwner !== false,
+          ownerPhone: getLucasOwnPhone(),
+          referencePoint: (ui.draft.referencePoint || '').trim(),
+          notes: (ui.draft.notes || '').trim(),
+          payment: ui.draft.payment || 'A definir',
+          items: entries,
+          subtotal: subtotal,
+          serviceFee: serviceFee,
+          hasServiceFee: hasServiceFee,
+          total: totalAmount,
+          time: getTimeNow(),
+          dateLabel: getDateLabel(),
+          presetId: targetPreset ? targetPreset.id : '',
+          routedToPizza: isPizza,
+          routeMode: routing.mode,
+          photoFilename: currentPhoto ? String(currentPhoto.filename || '') : '',
+          gps: gpsActive ? {
+            lat: state.gps.lat,
+            lng: state.gps.lng,
+            accuracy: state.gps.accuracy
+          } : null
+        };
+
+        if (routing.mode === 'mixed') {
+          const porcoesTotal = sumItemsSubtotal(routing.porcoesItems);
+          const pizzaTotal = sumItemsSubtotal(routing.pizzasAcaiItems);
+          return {
+            mode: 'mixed',
+            porcoes: buildOrderMessage(previewOrder, false, {
+              items: routing.porcoesItems,
+              total: porcoesTotal,
+              isPartial: true,
+              sectorLabel: '🍤 SETOR: PORÇÕES & PASTÉIS'
+            }),
+            pizzas: buildOrderMessage(previewOrder, false, {
+              items: routing.pizzasAcaiItems,
+              total: pizzaTotal,
+              isPartial: true,
+              sectorLabel: '🍕🍧 SETOR: PIZZAS & AÇAÍ (NA ONDA MANSA)'
+            })
+          };
+        }
+
+        const sectorLabel = routing.mode === 'pizzas_acai'
+          ? '🍕🍧 SETOR: PIZZAS & AÇAÍ (NA ONDA MANSA)'
+          : (routing.mode === 'porcoes' ? '🍤 SETOR: PORÇÕES & PASTÉIS' : '');
+
+        return {
+          mode: routing.mode,
+          main: buildOrderMessage(previewOrder, false, { sectorLabel: sectorLabel })
+        };
+      }
+
+      function refreshSummaryWaPreview() {
+        const autoMsgs = buildDraftPreviewMessages();
+        const custom = ui.reviewCustomMessages || { main: null, porcoes: null, pizzas: null };
+        if (autoMsgs.mode === 'mixed') {
+          const elP = document.getElementById('summary-wa-msg-porcoes');
+          const elZ = document.getElementById('summary-wa-msg-pizzas');
+          if (elP && custom.porcoes === null && document.activeElement !== elP) elP.value = autoMsgs.porcoes;
+          if (elZ && custom.pizzas === null && document.activeElement !== elZ) elZ.value = autoMsgs.pizzas;
+        } else {
+          const elM = document.getElementById('summary-wa-msg-main');
+          if (elM && custom.main === null && document.activeElement !== elM) elM.value = autoMsgs.main;
+        }
+      }
+
       window.openCartSummaryModal = function () {
         const { entries } = getCartTotals();
         if (!entries.length) {
-          Bridge.showToast('Adicione pelo menos 1 item para ver o resumo.');
+          Bridge.showToast('Adicione pelo menos 1 item para revisar e enviar.');
           return;
         }
-        openModal('cart-summary', '🧾 Resumo do Pedido #' + state.nextOrderNumber, renderCartSummaryModalHtml());
+        syncMainFormToDraft();
+        openModal('cart-summary', '✏️ Revisar e Editar Pedido #' + state.nextOrderNumber, renderCartSummaryModalHtml());
       };
 
       function renderCartSummaryModalHtml() {
@@ -5401,53 +5500,203 @@
         if (routing.mode === 'mixed') destText = '🔀 Envio Separado (Porções + Pizzas/Açaí)';
         else if (routing.mode === 'pizzas_acai') destText = '🍕🍧 Na Onda Mansa (Pizzas & Açaí)';
 
-        const nameInputEl = document.getElementById('input-customer-name');
-        const phoneInputEl = document.getElementById('input-customer-phone');
-        const refInputEl = document.getElementById('input-reference-point');
-        const notesInputEl = document.getElementById('input-notes');
-        const custName = ((nameInputEl ? nameInputEl.value : '') || ui.draft.customerName || '').trim();
-        const custPhone = ((phoneInputEl ? phoneInputEl.value : '') || ui.draft.customerPhone || '').trim();
-        const refPoint = ((refInputEl ? refInputEl.value : '') || ui.draft.referencePoint || '').trim();
-        const notesVal = ((notesInputEl ? notesInputEl.value : '') || ui.draft.notes || '').trim();
+        const custName = ui.draft.customerName || '';
+        const custPhone = ui.draft.customerPhone || '';
+        const refPoint = ui.draft.referencePoint || '';
+        const notesVal = ui.draft.notes || '';
+        const curPay = ui.draft.payment || 'A definir';
+        const copyCustChecked = !!ui.draft.sendCopyToCustomer;
+        const autoMsgs = buildDraftPreviewMessages();
+        const custom = ui.reviewCustomMessages || { main: null, porcoes: null, pizzas: null };
 
-        let html = '<div style="margin-bottom:10px; padding:10px 12px; background:var(--ocean-light); border:1.5px solid var(--ocean-border); border-radius:10px; font-size:13px;">' +
+        const payOptions = [
+          { val: 'A definir', label: '⏳ A definir' },
+          { val: 'Pix', label: '💠 Pix' },
+          { val: 'Dinheiro', label: '💵 Dinheiro' },
+          { val: 'Débito', label: '💳 Débito' },
+          { val: 'Crédito', label: '💳 Crédito' }
+        ];
+
+        let html = '<div style="margin-bottom:10px; padding:9px 12px; background:var(--ocean-light); border:1.5px solid var(--ocean-border); border-radius:10px; font-size:13px;">' +
           '<div style="font-weight:800; color:var(--ocean-dark);">Destino: ' + escapeHtml(destText) + '</div>' +
-          '<div style="margin-top:3px; color:var(--text-secondary);">Pagamento: <strong>' + escapeHtml(ui.draft.payment || 'Pix') + '</strong></div>' +
-          (custName ? '<div style="margin-top:2px;">👤 <strong>' + escapeHtml(custName) + '</strong>' + (custPhone ? (' • 📞 ' + escapeHtml(formatPhoneDisplay(custPhone))) : '') + '</div>' : '') +
-          (refPoint ? '<div style="margin-top:2px;">⛱️ ' + escapeHtml(refPoint) + '</div>' : '') +
-          (notesVal ? '<div style="margin-top:2px;">📝 ' + escapeHtml(notesVal) + '</div>' : '') +
+          '<div style="font-size:12px; color:var(--text-secondary); margin-top:2px;">Revise ou edite qualquer campo abaixo antes de confirmar o envio.</div>' +
         '</div>';
 
-        html += '<div style="display:flex; flex-direction:column; gap:8px; margin-bottom:12px;">' +
-          entries.map(it =>
-            '<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 10px; background:#fff; border:1px solid var(--border); border-radius:10px;">' +
-              '<div style="min-width:0; flex:1;">' +
-                '<div style="font-weight:800; font-size:14px; color:var(--text);">' + escapeHtml(it.name) + '</div>' +
-                '<div style="font-size:12px; color:var(--text-muted);">' + it.qty + ' × ' + formatMoney(it.price) + ' = <strong>' + formatMoney(it.subtotal) + '</strong></div>' +
-              '</div>' +
-              '<div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">' +
-                '<button type="button" class="btn btn-soft btn-sm" style="min-width:30px; padding:4px 8px;" onclick="changeSummaryItemQty(\'' + escapeHtml(it.id) + '\', -1)">−</button>' +
-                '<span style="min-width:20px; text-align:center; font-weight:800;">' + it.qty + '</span>' +
-                '<button type="button" class="btn btn-soft btn-sm" style="min-width:30px; padding:4px 8px;" onclick="changeSummaryItemQty(\'' + escapeHtml(it.id) + '\', 1)">+</button>' +
-                '<button type="button" class="btn btn-danger-soft btn-sm" style="padding:4px 7px;" onclick="removeSummaryItem(\'' + escapeHtml(it.id) + '\')" title="Remover">✕</button>' +
-              '</div>' +
-            '</div>'
-          ).join('') +
+        // 1. ITENS DO PEDIDO
+        html += '<div style="margin-bottom:12px;">' +
+          '<div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">' +
+            '<div style="font-size:12.5px; font-weight:800; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.4px;">🍽️ Itens do Pedido</div>' +
+            '<button type="button" class="btn btn-soft btn-sm" style="padding:4px 9px; font-size:12px;" onclick="closeModal()">+ Adicionar itens</button>' +
+          '</div>' +
+          '<div style="display:flex; flex-direction:column; gap:7px;">' +
+            entries.map(it =>
+              '<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; background:#fff; border:1px solid var(--border); border-radius:10px;">' +
+                '<div style="min-width:0; flex:1;">' +
+                  '<div style="font-weight:800; font-size:13.5px; color:var(--text);">' + escapeHtml(it.name) + '</div>' +
+                  '<div style="font-size:12px; color:var(--text-muted);">' + it.qty + ' × ' + formatMoney(it.price) + ' = <strong>' + formatMoney(it.subtotal) + '</strong></div>' +
+                '</div>' +
+                '<div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">' +
+                  '<button type="button" class="btn btn-soft btn-sm" style="min-width:30px; padding:4px 8px;" onclick="changeSummaryItemQty(\'' + escapeHtml(it.id) + '\', -1)">−</button>' +
+                  '<span style="min-width:20px; text-align:center; font-weight:800;">' + it.qty + '</span>' +
+                  '<button type="button" class="btn btn-soft btn-sm" style="min-width:30px; padding:4px 8px;" onclick="changeSummaryItemQty(\'' + escapeHtml(it.id) + '\', 1)">+</button>' +
+                  '<button type="button" class="btn btn-danger-soft btn-sm" style="padding:4px 7px;" onclick="removeSummaryItem(\'' + escapeHtml(it.id) + '\')" title="Remover">✕</button>' +
+                '</div>' +
+              '</div>'
+            ).join('') +
+          '</div>' +
         '</div>';
 
-        html += '<div style="padding:10px 12px; background:var(--bg-soft, #F8FAFC); border:1px solid var(--border); border-radius:10px; margin-bottom:12px;">' +
+        // 2. DADOS DO CLIENTE E ENTREGA (EDITÁVEIS)
+        html += '<div style="margin-bottom:12px; padding:10px 11px; background:#F8FAFC; border:1px solid var(--border); border-radius:10px; display:flex; flex-direction:column; gap:8px;">' +
+          '<div style="font-size:12.5px; font-weight:800; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.4px;">👤 Cliente, Referência & Observações</div>' +
+          '<div>' +
+            '<label style="display:block; font-size:11.5px; font-weight:700; color:var(--text-muted); margin-bottom:3px;">Nome do cliente</label>' +
+            '<input type="text" class="input" id="summary-input-name" placeholder="Ex.: João / Guarda-sol azul" value="' + escapeHtml(custName) + '" oninput="onSummaryDraftInput(\'customerName\', this.value)">' +
+          '</div>' +
+          '<div>' +
+            '<label style="display:block; font-size:11.5px; font-weight:700; color:var(--text-muted); margin-bottom:3px;">WhatsApp / Telefone</label>' +
+            '<input type="tel" class="input" id="summary-input-phone" placeholder="Ex.: (41) 99999-9999" value="' + escapeHtml(custPhone) + '" oninput="onSummaryDraftInput(\'customerPhone\', this.value)">' +
+          '</div>' +
+          '<label style="display:flex; align-items:center; gap:8px; font-size:12.5px; font-weight:700; color:var(--text-secondary); cursor:pointer;">' +
+            '<input type="checkbox" style="width:17px; height:17px;"' + (copyCustChecked ? ' checked' : '') + ' onchange="toggleSummaryCopyCustomer(this.checked)">' +
+            '<span>Enviar cópia do pedido no WhatsApp do cliente</span>' +
+          '</label>' +
+          '<div>' +
+            '<label style="display:block; font-size:11.5px; font-weight:700; color:var(--text-muted); margin-bottom:3px;">⛱️ Ponto de referência</label>' +
+            '<input type="text" class="input" id="summary-input-ref" placeholder="Ex.: Guarda-sol verde, perto do posto 2" value="' + escapeHtml(refPoint) + '" oninput="onSummaryDraftInput(\'referencePoint\', this.value)">' +
+          '</div>' +
+          '<div>' +
+            '<label style="display:block; font-size:11.5px; font-weight:700; color:var(--text-muted); margin-bottom:3px;">📝 Observações</label>' +
+            '<textarea class="textarea" id="summary-input-notes" rows="2" style="min-height:54px;" placeholder="Ex.: Sem cebola, molho à parte, bem passado..." oninput="onSummaryDraftInput(\'notes\', this.value)">' + escapeHtml(notesVal) + '</textarea>' +
+          '</div>' +
+        '</div>';
+
+        // 3. PAGAMENTO & 10% GARÇOM
+        html += '<div style="margin-bottom:12px; padding:10px 11px; background:#F8FAFC; border:1px solid var(--border); border-radius:10px;">' +
+          '<div style="font-size:12.5px; font-weight:800; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.4px; margin-bottom:7px;">💳 Forma de Pagamento</div>' +
+          '<div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;">' +
+            payOptions.map(opt => {
+              const active = curPay === opt.val;
+              return '<button type="button" class="btn btn-sm ' + (active ? 'btn-primary' : 'btn-outline') + '" style="flex:1 1 auto; padding:7px 9px; font-size:12.5px;" onclick="selectSummaryPayment(\'' + opt.val + '\')">' +
+                opt.label + (active ? ' ✓' : '') +
+              '</button>';
+            }).join('') +
+          '</div>' +
+          '<label style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; background:' + (hasServiceFee ? 'var(--success-bg)' : '#fff') + '; border:1.5px solid ' + (hasServiceFee ? 'var(--success)' : 'var(--border)') + '; border-radius:9px; cursor:pointer; margin-bottom:10px;">' +
+            '<span style="display:flex; align-items:center; gap:8px; font-size:13px; font-weight:800; color:var(--text);">' +
+              '<input type="checkbox" style="width:18px; height:18px;"' + (hasServiceFee ? ' checked' : '') + ' onchange="toggleSummaryServiceFee(this.checked)">' +
+              '<span>🍽️ Incluir 10% Garçom</span>' +
+            '</span>' +
+            '<strong style="font-size:13px; color:var(--success-dark);">+ ' + formatMoney(round2(subtotal * 0.10)) + '</strong>' +
+          '</label>' +
           '<div style="display:flex; justify-content:space-between; font-size:13.5px; margin-bottom:4px;"><span>Subtotal</span><strong>' + formatMoney(subtotal) + '</strong></div>' +
           (hasServiceFee ? '<div style="display:flex; justify-content:space-between; font-size:13.5px; color:var(--success-dark); margin-bottom:4px;"><span>🍽️ 10% Garçom</span><strong>+ ' + formatMoney(serviceFee) + '</strong></div>' : '') +
           '<div style="display:flex; justify-content:space-between; font-size:17px; font-weight:900; color:var(--ocean-dark); border-top:1px dashed var(--border); padding-top:6px; margin-top:4px;"><span>TOTAL</span><span>' + formatMoney(totalAmount) + '</span></div>' +
         '</div>';
 
+        // 4. TEXTO FINAL DO WHATSAPP (EDITÁVEL)
+        html += '<div style="margin-bottom:14px; padding:10px 11px; background:#F0FDF4; border:1.5px solid #86EFAC; border-radius:10px;">' +
+          '<div style="font-size:12.5px; font-weight:800; color:#166534; text-transform:uppercase; letter-spacing:0.4px; margin-bottom:6px;">💬 Mensagem do WhatsApp (Editável)</div>';
+
+        if (autoMsgs.mode === 'mixed') {
+          const valPorcoes = custom.porcoes !== null ? custom.porcoes : autoMsgs.porcoes;
+          const valPizzas = custom.pizzas !== null ? custom.pizzas : autoMsgs.pizzas;
+          html += '<div style="margin-bottom:8px;">' +
+            '<div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:4px;">' +
+              '<label style="font-size:12px; font-weight:800; color:var(--text);">🍤 Porções & Pastéis (Dona Silvia)</label>' +
+              (custom.porcoes !== null
+                ? '<button type="button" class="btn btn-soft btn-sm" style="padding:2px 7px; font-size:11px;" onclick="resetSummaryWaMsg(\'porcoes\')">↺ Restaurar</button>'
+                : '<span style="font-size:11px; color:#15803D; font-weight:700;">Automático</span>') +
+            '</div>' +
+            '<textarea class="textarea" id="summary-wa-msg-porcoes" rows="6" style="font-size:12.5px; line-height:1.35; background:#fff;" oninput="onSummaryWaMsgInput(\'porcoes\', this.value)">' + escapeHtml(valPorcoes) + '</textarea>' +
+          '</div>' +
+          '<div>' +
+            '<div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:4px;">' +
+              '<label style="font-size:12px; font-weight:800; color:var(--text);">🍕🍧 Pizzas & Açaí (Na Onda Mansa)</label>' +
+              (custom.pizzas !== null
+                ? '<button type="button" class="btn btn-soft btn-sm" style="padding:2px 7px; font-size:11px;" onclick="resetSummaryWaMsg(\'pizzas\')">↺ Restaurar</button>'
+                : '<span style="font-size:11px; color:#15803D; font-weight:700;">Automático</span>') +
+            '</div>' +
+            '<textarea class="textarea" id="summary-wa-msg-pizzas" rows="6" style="font-size:12.5px; line-height:1.35; background:#fff;" oninput="onSummaryWaMsgInput(\'pizzas\', this.value)">' + escapeHtml(valPizzas) + '</textarea>' +
+          '</div>';
+        } else {
+          const valMain = custom.main !== null ? custom.main : autoMsgs.main;
+          html += '<div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:4px;">' +
+            '<span style="font-size:11.5px; color:#166534;">Você pode ajustar livremente o texto antes de enviar:</span>' +
+            (custom.main !== null
+              ? '<button type="button" class="btn btn-soft btn-sm" style="padding:2px 7px; font-size:11px; flex-shrink:0;" onclick="resetSummaryWaMsg(\'main\')">↺ Restaurar</button>'
+              : '') +
+          '</div>' +
+          '<textarea class="textarea" id="summary-wa-msg-main" rows="7" style="font-size:12.5px; line-height:1.35; background:#fff;" oninput="onSummaryWaMsgInput(\'main\', this.value)">' + escapeHtml(valMain) + '</textarea>';
+        }
+        html += '</div>';
+
         html += '<div style="display:flex; gap:8px;">' +
-          '<button type="button" class="btn btn-outline" style="flex:1;" onclick="closeModal()">✏️ Continuar</button>' +
-          '<button type="button" class="btn btn-wa" style="flex:1.3;" onclick="submitOrderFromSummary()">➤ Enviar Pedido</button>' +
+          '<button type="button" class="btn btn-outline" style="flex:1;" onclick="closeModal()">← Voltar</button>' +
+          '<button type="button" class="btn btn-wa" style="flex:1.4; font-size:14.5px;" onclick="submitOrderFromSummary()">✅ Confirmar e Enviar</button>' +
         '</div>';
 
         return html;
       }
+
+      window.onSummaryDraftInput = function (key, value) {
+        ui.draft[key] = value;
+        syncDraftInputs();
+        refreshSummaryWaPreview();
+      };
+
+      window.toggleSummaryCopyCustomer = function (checked) {
+        ui.draft.sendCopyToCustomer = !!checked;
+        syncDraftInputs();
+        refreshSummaryWaPreview();
+      };
+
+      window.selectSummaryPayment = function (pay) {
+        window.selectPayment(pay);
+        const bodyEl = document.getElementById('modal-body');
+        if (bodyEl && ui.activeModal === 'cart-summary') {
+          bodyEl.innerHTML = renderCartSummaryModalHtml();
+        }
+      };
+
+      window.toggleSummaryServiceFee = function (enabled) {
+        window.toggleServiceFee(enabled);
+        const bodyEl = document.getElementById('modal-body');
+        if (bodyEl && ui.activeModal === 'cart-summary') {
+          bodyEl.innerHTML = renderCartSummaryModalHtml();
+        }
+      };
+
+      window.onSummaryWaMsgInput = function (slot, value) {
+        if (!ui.reviewCustomMessages) ui.reviewCustomMessages = { main: null, porcoes: null, pizzas: null };
+        const hadCustom = ui.reviewCustomMessages[slot] !== null;
+        ui.reviewCustomMessages[slot] = value;
+        if (!hadCustom) {
+          // Mostra botão restaurar sem recriar o textarea em foco
+          const ta = document.getElementById('summary-wa-msg-' + slot);
+          if (ta && ta.previousElementSibling && !ta.previousElementSibling.querySelector('button')) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn btn-soft btn-sm';
+            btn.style.cssText = 'padding:2px 7px; font-size:11px; flex-shrink:0;';
+            btn.textContent = '↺ Restaurar';
+            btn.onclick = function () { window.resetSummaryWaMsg(slot); };
+            const autoTag = ta.previousElementSibling.querySelector('span[style*="15803D"]');
+            if (autoTag) autoTag.replaceWith(btn);
+            else ta.previousElementSibling.appendChild(btn);
+          }
+        }
+      };
+
+      window.resetSummaryWaMsg = function (slot) {
+        if (!ui.reviewCustomMessages) ui.reviewCustomMessages = { main: null, porcoes: null, pizzas: null };
+        ui.reviewCustomMessages[slot] = null;
+        const bodyEl = document.getElementById('modal-body');
+        if (bodyEl && ui.activeModal === 'cart-summary') {
+          bodyEl.innerHTML = renderCartSummaryModalHtml();
+        }
+        Bridge.showToast('Texto automático restaurado.');
+      };
 
       window.changeSummaryItemQty = function (itemId, delta) {
         if (typeof window.changeCartQty === 'function') {
@@ -5475,8 +5724,13 @@
       };
 
       window.submitOrderFromSummary = function () {
+        const custom = ui.reviewCustomMessages || { main: null, porcoes: null, pizzas: null };
+        const overrides = {};
+        if (custom.main !== null) overrides.main = custom.main;
+        if (custom.porcoes !== null) overrides.porcoes = custom.porcoes;
+        if (custom.pizzas !== null) overrides.pizzas = custom.pizzas;
         closeModal();
-        window.submitOrder();
+        window.submitOrder(Object.keys(overrides).length ? overrides : null);
       };
 
       window.openChangeOrderPaymentModal = function (orderId) {
@@ -5679,6 +5933,7 @@
 
       window.clearCart = function () {
         ui.cart = {};
+        ui.reviewCustomMessages = { main: null, porcoes: null, pizzas: null };
         renderOrderMenuList();
         renderOrderPresetsAndPizza();
         renderCartBar();
@@ -5763,7 +6018,7 @@
         showPhotoModal('📸 Foto — Pedido #' + ord.number, ord.photoThumb || '', !!returnToQueue);
       };
 
-      window.submitOrder = function () {
+      window.submitOrder = function (customMessages) {
         const { entries, subtotal, serviceFee, hasServiceFee, totalAmount } = getCartTotals();
         if (entries.length === 0) {
           Bridge.showToast('Adicione pelo menos 1 item ao pedido.');
@@ -5786,6 +6041,14 @@
         const finalCustomerPhone = ((phoneInputEl ? phoneInputEl.value : '') || ui.draft.customerPhone || '').trim();
         const finalRefPoint = ((refInputEl ? refInputEl.value : '') || ui.draft.referencePoint || '').trim();
         const finalNotes = ((notesInputEl ? notesInputEl.value : '') || ui.draft.notes || '').trim();
+
+        const cleanCustomMessages = {};
+        if (customMessages && typeof customMessages === 'object') {
+          if (typeof customMessages.main === 'string' && customMessages.main.trim()) cleanCustomMessages.main = customMessages.main.trim();
+          if (typeof customMessages.porcoes === 'string' && customMessages.porcoes.trim()) cleanCustomMessages.porcoes = customMessages.porcoes.trim();
+          if (typeof customMessages.pizzas === 'string' && customMessages.pizzas.trim()) cleanCustomMessages.pizzas = customMessages.pizzas.trim();
+        }
+        const hasCustomMessages = Object.keys(cleanCustomMessages).length > 0;
 
         const order = {
           id: uid('ord'),
@@ -5811,6 +6074,7 @@
             : (targetPreset ? (targetPreset.icon + ' ' + targetPreset.name) : ''),
           routedToPizza: isPizza,
           routeMode: routing.mode,
+          customMessages: hasCustomMessages ? cleanCustomMessages : null,
           photoFilename: currentPhoto ? String(currentPhoto.filename || '') : '',
           photoThumb: currentPhoto ? String(currentPhoto.thumb || '') : '',
           gps: gpsActive ? {
@@ -5833,6 +6097,7 @@
         const photoFileEl = document.getElementById('input-photo-fallback');
         if (photoFileEl) photoFileEl.value = '';
         ui.cart = {};
+        ui.reviewCustomMessages = { main: null, porcoes: null, pizzas: null };
         ui.draft = {
           customerName: '',
           customerPhone: '',
@@ -5896,15 +6161,18 @@
         const routing = analyzeItemsRouting(allOrderItems);
         const orderHasPizza = allOrderItems.some(it => getItemRouteGroup(it) === 'pizzas_acai');
         const ondaSectorHasPizza = (routing.pizzasAcaiItems || []).length > 0;
+        const customMsgs = (order && order.customMessages) ? order.customMessages : null;
 
         if (routing.mode === 'mixed') {
           const porcoesTotal = sumItemsSubtotal(routing.porcoesItems);
-          const porcoesMsg = buildOrderMessage(order, false, {
-            items: routing.porcoesItems,
-            total: porcoesTotal,
-            isPartial: true,
-            sectorLabel: '🍤 SETOR: PORÇÕES & PASTÉIS'
-          });
+          const porcoesMsg = (customMsgs && customMsgs.porcoes)
+            ? customMsgs.porcoes
+            : buildOrderMessage(order, false, {
+                items: routing.porcoesItems,
+                total: porcoesTotal,
+                isPartial: true,
+                sectorLabel: '🍤 SETOR: PORÇÕES & PASTÉIS'
+              });
           pushPresetTargets(
             targets,
             routing.porcoesPreset,
@@ -5915,12 +6183,14 @@
           );
 
           const pizzaTotal = sumItemsSubtotal(routing.pizzasAcaiItems);
-          const pizzaMsg = buildOrderMessage(order, false, {
-            items: routing.pizzasAcaiItems,
-            total: pizzaTotal,
-            isPartial: true,
-            sectorLabel: '🍕🍧 SETOR: PIZZAS & AÇAÍ (NA ONDA MANSA)'
-          });
+          const pizzaMsg = (customMsgs && customMsgs.pizzas)
+            ? customMsgs.pizzas
+            : buildOrderMessage(order, false, {
+                items: routing.pizzasAcaiItems,
+                total: pizzaTotal,
+                isPartial: true,
+                sectorLabel: '🍕🍧 SETOR: PIZZAS & AÇAÍ (NA ONDA MANSA)'
+              });
           pushPresetTargets(
             targets,
             routing.pizzasAcaiPreset,
@@ -5930,18 +6200,24 @@
             ondaSectorHasPizza
           );
         } else if (routing.mode === 'pizzas_acai') {
-          const pizzaMsg = buildOrderMessage(order, false, {
-            sectorLabel: '🍕🍧 SETOR: PIZZAS & AÇAÍ (NA ONDA MANSA)'
-          });
+          const pizzaMsg = (customMsgs && customMsgs.main)
+            ? customMsgs.main
+            : buildOrderMessage(order, false, {
+                sectorLabel: '🍕🍧 SETOR: PIZZAS & AÇAÍ (NA ONDA MANSA)'
+              });
           pushPresetTargets(targets, routing.pizzasAcaiPreset, pizzaMsg, '', false, ondaSectorHasPizza);
         } else if (routing.mode === 'porcoes') {
-          const porcoesMsg = buildOrderMessage(order, false, {
-            sectorLabel: '🍤 SETOR: PORÇÕES & PASTÉIS'
-          });
+          const porcoesMsg = (customMsgs && customMsgs.main)
+            ? customMsgs.main
+            : buildOrderMessage(order, false, {
+                sectorLabel: '🍤 SETOR: PORÇÕES & PASTÉIS'
+              });
           pushPresetTargets(targets, routing.porcoesPreset, porcoesMsg, '', false, false);
         } else {
           const fallbackPreset = state.presets.find(p => p.id === order.presetId) || routing.defaultPreset;
-          const mainMsg = buildOrderMessage(order, false, { sectorLabel: '' });
+          const mainMsg = (customMsgs && customMsgs.main)
+            ? customMsgs.main
+            : buildOrderMessage(order, false, { sectorLabel: '' });
           pushPresetTargets(targets, fallbackPreset, mainMsg, '', false, orderHasPizza);
         }
 
@@ -5972,6 +6248,10 @@
             else if (routing.mode === 'porcoes') ownerSectorLabel = '🍤 SETOR: PORÇÕES & PASTÉIS — CÓPIA (LUCAS)';
             else ownerSectorLabel = '📲 CÓPIA COMPLETA (LUCAS)';
 
+            const ownerMessage = (routing.mode !== 'mixed' && customMsgs && customMsgs.main)
+              ? customMsgs.main
+              : buildOrderMessage(order, false, { sectorLabel: ownerSectorLabel });
+
             targets.push({
               id: uid('tgt'),
               presetId: '',
@@ -5979,7 +6259,7 @@
               name: 'Minha Cópia (Lucas)',
               phone: ownerPhoneRaw,
               role: '📲 Minha Cópia (Lucas) — Pedido Completo',
-              message: buildOrderMessage(order, false, { sectorLabel: ownerSectorLabel }),
+              message: ownerMessage,
               isPartial: false,
               hasPizza: orderHasPizza,
               sent: false
@@ -6155,7 +6435,20 @@
 
       window.copyQueueOrderMessage = function () {
         if (!ui.queueState) return;
-        Bridge.copyToClipboard(buildOrderMessage(ui.queueState.order, false), 'Texto do pedido copiado!');
+        const ord = ui.queueState.order;
+        const cm = ord && ord.customMessages ? ord.customMessages : null;
+        let text = '';
+        if (cm && cm.main) {
+          text = cm.main;
+        } else if (cm && (cm.porcoes || cm.pizzas)) {
+          const parts = [];
+          if (cm.porcoes) parts.push(cm.porcoes);
+          if (cm.pizzas) parts.push(cm.pizzas);
+          text = parts.join('\n\n');
+        } else {
+          text = buildOrderMessage(ord, false);
+        }
+        Bridge.copyToClipboard(text, 'Texto do pedido copiado!');
       };
 
       // =========================================================================

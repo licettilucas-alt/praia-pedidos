@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     Suite automatizada de auditoria de QA e seguranca para o projeto Praia Pedidos (v1.3.1).
 
@@ -31,10 +31,10 @@
 [CmdletBinding()]
 param(
     [string]$ProjectRoot = "",
-    [string]$ApkRelativePath = "dist\praia-pedidos-v1.3.4.apk",
+    [string]$ApkRelativePath = "dist\praia-pedidos-v1.3.5.apk",
     [string]$LatestApkRelativePath = "dist\praia-pedidos-latest.apk",
-    [string]$ExpectedVersionName = "1.3.4",
-    [int]$ExpectedVersionCode = 10,
+    [string]$ExpectedVersionName = "1.3.5",
+    [int]$ExpectedVersionCode = 11,
     [string]$SdkPath = "",
     [switch]$CheckDevice
 )
