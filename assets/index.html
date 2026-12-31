@@ -2296,6 +2296,91 @@
       .modal-backdrop { position: static; background: none; }
       .modal-sheet { max-height: none; box-shadow: none; }
     }
+    .edit-order-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      background: linear-gradient(135deg, #FFFBEB 0%, #FEF3C7 100%);
+      border: 2px solid #F59E0B;
+      border-radius: 14px;
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.16);
+    }
+    .edit-order-banner.visible {
+      display: flex;
+    }
+    .edit-order-banner-info {
+      min-width: 0;
+      flex: 1;
+    }
+    .edit-order-banner-title {
+      font-size: 14.5px;
+      font-weight: 900;
+      color: #92400E;
+    }
+    .edit-order-banner-sub {
+      font-size: 12px;
+      font-weight: 600;
+      color: #B45309;
+      margin-top: 2px;
+    }
+    .cart-bar.editing-mode {
+      background: linear-gradient(135deg, #B45309 0%, #D97706 100%);
+      box-shadow: 0 -4px 20px rgba(180, 83, 9, 0.32);
+    }
+    .cart-bar.editing-mode .btn-send-order {
+      background: #FFFBEB;
+      color: #92400E;
+    }
+    .order-total-col {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .order-edit-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1.5px solid #F59E0B;
+      background: #FFFBEB;
+      color: #92400E;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+      line-height: 1.1;
+    }
+    .order-edit-pill:active {
+      transform: scale(0.96);
+    }
+    .summary-price-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 4px;
+      flex-wrap: wrap;
+    }
+    .summary-price-input {
+      width: 78px;
+      padding: 4px 6px;
+      border: 1.5px solid var(--ocean-border);
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--ocean-dark);
+      background: #F8FAFC;
+      text-align: right;
+    }
+    .summary-price-input:focus {
+      outline: none;
+      border-color: var(--ocean);
+      background: #fff;
+    }
   </style>
 </head>
 <body>
@@ -2323,6 +2408,15 @@
 
     <!-- ==================== ABA 1: PEDIDO ==================== -->
     <section class="tab-view active" id="view-pedido">
+
+      <!-- Banner Modo de Edição de Pedido -->
+      <div class="edit-order-banner" id="edit-order-banner">
+        <div class="edit-order-banner-info">
+          <div class="edit-order-banner-title" id="edit-order-banner-title">✏️ Editando Pedido</div>
+          <div class="edit-order-banner-sub" id="edit-order-banner-sub">Altere itens, quantidades, cliente ou pagamento e salve.</div>
+        </div>
+        <button type="button" class="btn btn-danger-soft btn-sm" onclick="cancelEditOrder()">✕ Cancelar</button>
+      </div>
 
       <!-- Destino Fixo + Alerta Pizza -->
       <div class="card">
@@ -2409,22 +2503,20 @@
             <input type="tel" id="input-customer-phone" class="input" placeholder="(00) 99999-9999" oninput="updateDraft('customerPhone', this.value)">
             <button type="button" class="btn btn-soft" style="flex-shrink:0;" onclick="pickContactForCustomer()" title="Importar da agenda">📒 Agenda</button>
           </div>
-          <div class="switch-row" style="padding: 8px 0 0;">
-            <span class="switch-label" style="font-size: 13px;">Enviar cópia do pedido para o cliente</span>
-            <label class="switch">
-              <input type="checkbox" id="input-copy-customer" onchange="updateDraft('sendCopyToCustomer', this.checked)">
-              <span class="slider"></span>
-            </label>
-          </div>
-          <div class="switch-row" style="padding: 8px 0 0; border-top: 1px dashed var(--border-soft); margin-top: 6px;">
-            <div>
-              <span class="switch-label" style="font-size: 13px;">📲 Enviar cópia pra mim (Lucas)</span>
-              <span class="switch-sub" id="copy-owner-sub">Cópia completa para (41) 99551-2051</span>
-            </div>
-            <label class="switch">
-              <input type="checkbox" id="input-copy-owner" checked onchange="toggleCopyToOwner(this.checked)">
-              <span class="slider"></span>
-            </label>
+        </div>
+
+        <div class="field">
+          <span class="field-label">🏖️ Praia (opcional)</span>
+          <div id="beach-selector" style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <button type="button" class="pay-btn" data-beach="Praia Brava" onclick="toggleBeachLocation('Praia Brava')">
+              <span>🏖️ Praia Brava</span>
+            </button>
+            <button type="button" class="pay-btn" data-beach="Praia dos Namorados" onclick="toggleBeachLocation('Praia dos Namorados')">
+              <span>🏖️ Praia dos Namorados</span>
+            </button>
+            <button type="button" class="pay-btn" data-beach="Praia Mansa" onclick="toggleBeachLocation('Praia Mansa')" style="grid-column: 1 / -1;">
+              <span>🏖️ Praia Mansa</span>
+            </button>
           </div>
         </div>
 
@@ -2495,7 +2587,7 @@
                 <span class="switch-sub" id="service-fee-sub">Opcional por pedido — calcula automaticamente</span>
               </div>
               <label class="switch">
-                <input type="checkbox" id="input-service-fee" onchange="toggleServiceFee(this.checked)">
+                <input type="checkbox" id="input-service-fee" checked onchange="toggleServiceFee(this.checked)">
                 <span class="slider"></span>
               </label>
             </div>
@@ -2545,11 +2637,6 @@
           <input type="text" id="input-pix-key" class="input" placeholder="Ex.: 11999998888 ou pix@quiosque.com.br" oninput="updateStoreField('pixKey', this.value)">
         </div>
 
-        <div class="field">
-          <label class="field-label" for="input-owner-phone">📲 Meu WhatsApp (Lucas — cópia dos pedidos e fechamento)</label>
-          <input type="tel" id="input-owner-phone" class="input" placeholder="(41) 99551-2051" oninput="updateOwnerPhone(this.value)">
-        </div>
-
         <div class="grid-2" style="margin-top: 10px;">
           <button type="button" class="btn btn-wa" onclick="sendMenuAndPixWhatsApp()">📲 Enviar Cardápio + Pix</button>
           <button type="button" class="btn btn-outline" onclick="copyMenuAndPix()">📋 Copiar Cardápio + Pix</button>
@@ -2596,10 +2683,6 @@
         <p style="font-size: 13px; color: var(--text-secondary); font-weight: 500;">
           Pedidos de <strong>Porções, Combos e Pastéis 🍤</strong> vão automaticamente para <strong>Dona Silvia</strong>, e pedidos de <strong>Pizzas e Açaí 🍕🍧</strong> vão automaticamente para <strong>Na Onda Mansa</strong> (Erick + Maylin). Em pedidos mistos, o app separa as mensagens automaticamente!
         </p>
-        <div class="field" style="margin-top: 10px; background: #FFFFFF; padding: 10px; border-radius: 10px; border: 1px solid var(--ocean-border);">
-          <label class="field-label" for="input-owner-phone-contacts">📲 Meu WhatsApp (Lucas — cópia automática dos pedidos)</label>
-          <input type="tel" id="input-owner-phone-contacts" class="input" placeholder="(41) 99551-2051" oninput="updateOwnerPhone(this.value)">
-        </div>
         <div style="margin-top: 10px;">
           <button type="button" class="btn btn-primary btn-block" onclick="openPresetModal(null)">+ Criar Nova Pré-definição</button>
         </div>
@@ -2632,6 +2715,20 @@
         <button type="button" class="btn btn-danger-soft" onclick="confirmNewShift()">🔄 Novo Dia</button>
       </div>
 
+      <!-- Seletor de Período: Hoje / Mês / Ano -->
+      <div class="card" style="padding:10px 12px;">
+        <div class="seg-tabs" style="margin-bottom:0;" id="finance-period-tabs">
+          <button type="button" class="seg-btn active" data-period="hoje" onclick="setFinancePeriod('hoje')">📅 Hoje</button>
+          <button type="button" class="seg-btn" data-period="mes" onclick="setFinancePeriod('mes')">📆 Mês</button>
+          <button type="button" class="seg-btn" data-period="ano" onclick="setFinancePeriod('ano')">📊 Ano</button>
+        </div>
+      </div>
+
+      <!-- Visão Consolidada: Mês / Ano -->
+      <div id="finance-history-view" style="display:none;"></div>
+
+      <!-- Visão do Expediente de Hoje -->
+      <div id="finance-today-sections">
       <!-- KPIs -->
       <div class="kpi-grid" id="finance-kpis"></div>
 
@@ -2672,6 +2769,7 @@
         </div>
         <div id="finance-orders-list"></div>
       </div>
+      </div>
 
     </section>
 
@@ -2684,13 +2782,13 @@
         <div class="cart-count-line" id="cart-bar-count">0 itens • Pix</div>
         <div class="cart-breakdown-line" id="cart-bar-breakdown"></div>
         <div class="cart-total-line" id="cart-bar-total">R$ 0,00</div>
-        <div class="cart-summary-hint">✏️ Toque para revisar e editar antes de enviar</div>
+        <div class="cart-summary-hint">🧾 Toque aqui para ver o resumo</div>
       </div>
       <div class="cart-actions">
         <button type="button" class="btn-clear-cart" onclick="event.stopPropagation(); clearCart()" title="Limpar itens">🗑️</button>
-        <button type="button" class="btn-send-order" onclick="event.stopPropagation(); openCartSummaryModal()">
-          <span>Enviar Pedido</span>
-          <span>➤</span>
+        <button type="button" class="btn-send-order" id="btn-cart-submit" onclick="event.stopPropagation(); submitOrder()">
+          <span id="btn-cart-submit-label">Enviar Pedido</span>
+          <span id="btn-cart-submit-icon">➤</span>
         </button>
       </div>
     </div>
@@ -2839,7 +2937,7 @@
       const DEFAULT_STORE_NAME = 'Porções Caiobá & Na Onda Mansa';
       const LEGACY_DEMO_STORE_NAME = 'Quiosque Praia Sol';
       const MENU_SEED_VERSION = 3;
-      const APP_FALLBACK_VERSION = '1.3.1';
+      const APP_FALLBACK_VERSION = '1.3.7';
       const DEFAULT_OWNER_PHONE = '41995512051';
       const AI_KEY_STORAGE_KEY = 'praia_pedidos_ai_key_v1';
       const UPDATE_REPO_OWNER = 'licettilucas-alt';
@@ -3845,16 +3943,6 @@
               { id: 'c_erick', name: 'Erick Onda da Pizza', phone: '41985132202' },
               { id: 'c_maylin', name: 'Maylin Lopes', phone: '' }
             ]
-          },
-          {
-            id: 'lucas_geral',
-            name: 'Lucas — Pedidos Gerais',
-            icon: '🏖️',
-            autoRoute: 'none',
-            isPizzaDefault: false,
-            contacts: [
-              { id: 'c_lucas', name: 'Lucas — Pedidos', phone: '41995512051' }
-            ]
           }
         ];
       }
@@ -3866,7 +3954,7 @@
           storeName: DEFAULT_STORE_NAME,
           pixKey: '',
           ownerPhone: DEFAULT_OWNER_PHONE,
-          copyToOwner: true,
+          copyToOwner: false,
           nextOrderNumber: 1,
           selectedPresetId: 'porcoes_silvia',
           gps: {
@@ -3881,7 +3969,8 @@
           presets: createOfficialPresets(),
           menu: createOfficialMenu(),
           orders: [],
-          expenses: []
+          expenses: [],
+          history: {}
         };
       }
 
@@ -3909,14 +3998,17 @@
             storeName: typeof parsed.storeName === 'string' && parsed.storeName.trim() ? parsed.storeName : def.storeName,
             pixKey: typeof parsed.pixKey === 'string' ? parsed.pixKey : '',
             ownerPhone: typeof parsed.ownerPhone === 'string' && parsed.ownerPhone.trim() ? parsed.ownerPhone.trim() : DEFAULT_OWNER_PHONE,
-            copyToOwner: typeof parsed.copyToOwner === 'boolean' ? parsed.copyToOwner : true,
+            copyToOwner: false,
             nextOrderNumber: computedNextNum,
             selectedPresetId: typeof parsed.selectedPresetId === 'string' ? parsed.selectedPresetId : def.selectedPresetId,
             gps: Object.assign({}, def.gps, parsed.gps && typeof parsed.gps === 'object' ? parsed.gps : {}),
-            presets: Array.isArray(parsed.presets) && parsed.presets.length ? parsed.presets : def.presets,
+            presets: (Array.isArray(parsed.presets) && parsed.presets.length
+              ? parsed.presets.filter(p => p && p.id !== 'lucas_geral')
+              : def.presets),
             menu: Array.isArray(parsed.menu) ? parsed.menu : def.menu,
             orders: parsedOrders,
-            expenses: Array.isArray(parsed.expenses) ? parsed.expenses : []
+            expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
+            history: (parsed.history && typeof parsed.history === 'object' && !Array.isArray(parsed.history)) ? parsed.history : {}
           };
 
           // Migração automática preservando pedidos, finanças, Pix e GPS
@@ -3977,24 +4069,30 @@
         orderSearch: '',
         manageCatFilter: 'Todos',
         cart: {},
+        cartPriceOverrides: {},
+        editingOrderId: null,
+        editingFallbackItems: {},
         draft: {
           customerName: '',
           customerPhone: '',
           sendCopyToCustomer: false,
+          beachLocation: '',
           referencePoint: '',
           notes: '',
           payment: 'A definir',
-          hasServiceFee: false
+          hasServiceFee: true
         },
         gpsStatus: state.gps && state.gps.lat != null ? 'locked' : 'idle',
         gpsError: '',
         gpsSampleCount: (state.gps && Number(state.gps.sampleCount)) || 0,
         contactPickTarget: null,
-        reviewCustomMessages: { main: null, porcoes: null, pizzas: null },
         activeModal: null,
         returnToQueueOnClose: false,
         queueState: null,
         closingTab: 'extrato',
+        financePeriod: 'hoje',
+        financeMonth: '',
+        financeYear: '',
         pdfBusy: false,
         pdfFeedback: null,
         pendingConfirm: null,
@@ -4037,15 +4135,28 @@
         Object.keys(ui.cart).forEach((itemId) => {
           const qty = ui.cart[itemId];
           if (qty > 0) {
-            const item = state.menu.find(m => m.id === itemId);
+            const menuItem = state.menu.find(m => m.id === itemId);
+            const fallbackItem = ui.editingOrderId && ui.editingFallbackItems ? ui.editingFallbackItems[itemId] : null;
+            const item = menuItem || fallbackItem;
             if (item) {
+              const basePrice = menuItem
+                ? (Number(menuItem.price) || 0)
+                : (Number(fallbackItem.originalPrice != null ? fallbackItem.originalPrice : fallbackItem.price) || 0);
+              const hasOverride = ui.cartPriceOverrides && Object.prototype.hasOwnProperty.call(ui.cartPriceOverrides, itemId);
+              const unitPrice = hasOverride
+                ? Math.max(0, round2(Number(ui.cartPriceOverrides[itemId]) || 0))
+                : round2(basePrice);
+              const discount = round2(Math.max(0, basePrice - unitPrice) * qty);
               entries.push({
                 id: item.id,
                 name: item.name,
                 category: item.category,
-                price: Number(item.price) || 0,
+                originalPrice: round2(basePrice),
+                price: unitPrice,
+                priceEdited: Math.abs(unitPrice - round2(basePrice)) >= 0.005,
+                discount: discount,
                 qty: qty,
-                subtotal: round2((Number(item.price) || 0) * qty)
+                subtotal: round2(unitPrice * qty)
               });
             }
           }
@@ -4057,11 +4168,15 @@
         const entries = getCartEntries();
         let totalQty = 0;
         let subtotal = 0;
+        let originalSubtotal = 0;
         entries.forEach(e => {
           totalQty += e.qty;
           subtotal += e.subtotal;
+          originalSubtotal += round2((Number(e.originalPrice != null ? e.originalPrice : e.price) || 0) * e.qty);
         });
         subtotal = round2(subtotal);
+        originalSubtotal = round2(originalSubtotal);
+        const totalDiscount = round2(Math.max(0, originalSubtotal - subtotal));
         const hasServiceFee = !!ui.draft.hasServiceFee;
         const serviceFee = hasServiceFee ? Math.round(subtotal * 0.10 * 100) / 100 : 0;
         const totalAmount = round2(subtotal + serviceFee);
@@ -4069,6 +4184,8 @@
           entries: entries,
           totalQty: totalQty,
           subtotal: subtotal,
+          originalSubtotal: originalSubtotal,
+          totalDiscount: totalDiscount,
           serviceFee: serviceFee,
           hasServiceFee: hasServiceFee,
           totalAmount: totalAmount
@@ -4226,6 +4343,9 @@
             lines.push('💬 *WhatsApp do cliente:* https://wa.me/' + cleanCustPhone);
           }
         }
+        if (order.beachLocation) {
+          lines.push('🏖️ *Praia:* ' + order.beachLocation);
+        }
         if (order.referencePoint) {
           lines.push('⛱️ *Referência:* ' + order.referencePoint);
         }
@@ -4234,7 +4354,10 @@
         lines.push('🍽️ *ITENS:*');
 
         itemsToUse.forEach(it => {
-          lines.push('• ' + it.qty + 'x ' + it.name + ' — ' + formatMoney(it.subtotal));
+          const origSub = it.originalPrice != null ? round2(Number(it.originalPrice) * (Number(it.qty) || 1)) : null;
+          const hasDisc = origSub != null && (origSub - round2(it.subtotal)) >= 0.005;
+          const discNote = hasDisc ? (' _(desc. de ' + formatMoney(origSub) + ')_') : '';
+          lines.push('• ' + it.qty + 'x ' + it.name + ' — ' + formatMoney(it.subtotal) + discNote);
         });
 
         const cleanOrderNotes = String(order.notes || '').trim();
@@ -4247,6 +4370,11 @@
         const hasFee = !!(order.hasServiceFee && Number(order.serviceFee) > 0);
         const ordSubtotal = (order.subtotal != null) ? round2(order.subtotal) : round2(order.total);
         const ordFee = hasFee ? round2(order.serviceFee) : 0;
+        const ordDiscount = Number(order.totalDiscount) > 0 ? round2(order.totalDiscount) : 0;
+
+        if (!isPartial && ordDiscount > 0) {
+          lines.push('💸 *Desconto aplicado:* −' + formatMoney(ordDiscount));
+        }
 
         if (isPartial) {
           lines.push('💰 *SUBTOTAL DO SETOR: ' + formatMoney(totalToUse) + '*');
@@ -4271,7 +4399,7 @@
           const lngStr = Number(order.gps.lng).toFixed(6);
           const accFmt = order.gps.accuracy != null ? formatAccuracyMeters(order.gps.accuracy) : '';
           const accStr = accFmt ? (' (±' + accFmt + ')') : '';
-          lines.push('📍 *Localização' + accStr + ':* https://maps.google.com/?q=' + latStr + ',' + lngStr);
+          lines.push('📍 *Localização' + accStr + ':* https://www.google.com/maps/search/?api=1&query=' + latStr + ',' + lngStr);
         }
 
         if (order.photoFilename) {
@@ -4792,18 +4920,27 @@
           return true;
         });
 
-        if (filtered.length === 0) {
+        const legacyInCart = [];
+        if (ui.editingOrderId && ui.editingFallbackItems) {
+          Object.keys(ui.cart).forEach(itemId => {
+            if ((ui.cart[itemId] || 0) > 0 && !state.menu.some(m => m.id === itemId) && ui.editingFallbackItems[itemId]) {
+              legacyInCart.push(ui.editingFallbackItems[itemId]);
+            }
+          });
+        }
+
+        if (filtered.length === 0 && legacyInCart.length === 0) {
           listEl.innerHTML = '<div class="empty-state">Nenhum item encontrado com esse filtro.</div>';
           return;
         }
 
-        listEl.innerHTML = filtered.map(item => {
+        const renderItemCard = (item, isLegacy) => {
           const qty = ui.cart[item.id] || 0;
           const isPizza = isPizzaItem(item);
           const cardCls = 'food-card' + (qty > 0 ? ' in-cart' : '') + (item.soldOut ? ' sold-out' : '');
 
           let rightCtrl = '';
-          if (item.soldOut) {
+          if (item.soldOut && qty === 0) {
             rightCtrl = '<span class="badge badge-soldout">Esgotado</span>';
           } else {
             rightCtrl = '<div class="qty-control">' +
@@ -4822,11 +4959,17 @@
               '<div class="food-meta">' +
                 '<span class="food-price">' + formatMoney(item.price) + '</span>' +
                 '<span class="badge' + (isPizza ? ' badge-pizza' : '') + '">' + (isPizza ? '🍕 ' : '') + escapeHtml(item.category) + '</span>' +
+                (isLegacy ? '<span class="badge badge-sand">📦 Do pedido</span>' : '') +
+                (item.soldOut && qty > 0 ? '<span class="badge badge-soldout">Esgotado</span>' : '') +
               '</div>' +
             '</div>' +
             rightCtrl +
           '</div>';
-        }).join('');
+        };
+
+        listEl.innerHTML =
+          legacyInCart.map(item => renderItemCard(item, true)).join('') +
+          filtered.map(item => renderItemCard(item, false)).join('');
       }
 
       function renderServiceFeeBox() {
@@ -4858,6 +5001,23 @@
         }
       }
 
+      function renderEditOrderBanner() {
+        const banner = document.getElementById('edit-order-banner');
+        const titleEl = document.getElementById('edit-order-banner-title');
+        const subEl = document.getElementById('edit-order-banner-sub');
+        if (!banner) return;
+        const ord = ui.editingOrderId
+          ? (state.orders || []).find(o => String(o.id) === String(ui.editingOrderId))
+          : null;
+        if (ord) {
+          banner.classList.add('visible');
+          if (titleEl) titleEl.textContent = '✏️ Editando ' + ord.number + 'º Pedido';
+          if (subEl) subEl.textContent = (ord.customer || 'Cliente') + (ord.time ? (' • Lançado às ' + ord.time) : '') + ' — altere e toque em Salvar Alterações.';
+        } else {
+          banner.classList.remove('visible');
+        }
+      }
+
       function renderCartBar() {
         const { totalQty, subtotal, serviceFee, hasServiceFee, totalAmount } = getCartTotals();
         const bar = document.getElementById('cart-floating-bar');
@@ -4865,9 +5025,16 @@
         const navBadge = document.getElementById('nav-cart-badge');
         const countBadge = document.getElementById('order-cart-count-badge');
         const breakdownEl = document.getElementById('cart-bar-breakdown');
+        const submitLabelEl = document.getElementById('btn-cart-submit-label');
+        const submitIconEl = document.getElementById('btn-cart-submit-icon');
+        const isEditing = !!ui.editingOrderId;
 
         countBadge.textContent = totalQty + (totalQty === 1 ? ' item' : ' itens');
         renderServiceFeeBox();
+
+        if (bar) bar.classList.toggle('editing-mode', isEditing);
+        if (submitLabelEl) submitLabelEl.textContent = isEditing ? 'Salvar Alterações' : 'Enviar Pedido';
+        if (submitIconEl) submitIconEl.textContent = isEditing ? '💾' : '➤';
 
         if (totalQty > 0) {
           navBadge.textContent = totalQty;
@@ -4953,7 +5120,8 @@
       function syncDraftInputs() {
         document.getElementById('input-customer-name').value = ui.draft.customerName;
         document.getElementById('input-customer-phone').value = ui.draft.customerPhone;
-        document.getElementById('input-copy-customer').checked = !!ui.draft.sendCopyToCustomer;
+        const copyCustEl = document.getElementById('input-copy-customer');
+        if (copyCustEl) copyCustEl.checked = !!ui.draft.sendCopyToCustomer;
         document.getElementById('input-reference-point').value = ui.draft.referencePoint;
         document.getElementById('input-notes').value = ui.draft.notes;
         const feeChk = document.getElementById('input-service-fee');
@@ -4961,6 +5129,9 @@
 
         document.querySelectorAll('#payment-selector .pay-btn').forEach(btn => {
           btn.classList.toggle('active', btn.getAttribute('data-pay') === ui.draft.payment);
+        });
+        document.querySelectorAll('#beach-selector .pay-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.getAttribute('data-beach') === (ui.draft.beachLocation || ''));
         });
         renderServiceFeeBox();
         syncOwnerCopyUi();
@@ -5153,9 +5324,227 @@
         bodyEl.innerHTML = html;
       }
 
+      // ----- HISTÓRICO MENSAL / ANUAL (PERSISTENTE) -----
+      function getTodayIsoKey() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return y + '-' + m + '-' + day;
+      }
+
+      function formatIsoKeyBr(isoKey) {
+        const parts = String(isoKey || '').split('-');
+        return parts.length === 3 ? (parts[2] + '/' + parts[1] + '/' + parts[0]) : String(isoKey || '');
+      }
+
+      function formatMonthLabelBr(ym) {
+        const months = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+        const parts = String(ym || '').split('-');
+        if (parts.length !== 2) return String(ym || '');
+        const mIdx = Math.max(0, Math.min(11, (parseInt(parts[1], 10) || 1) - 1));
+        return months[mIdx] + ' / ' + parts[0];
+      }
+
+      function buildDaySnapshotFromCurrentShift() {
+        const rep = computeFinanceReport();
+        const payMap = {};
+        (rep.payments || []).forEach(p => {
+          payMap[p.label] = { count: Number(p.count) || 0, amount: round2(Number(p.amount) || 0) };
+        });
+        return {
+          grossRevenue: round2(rep.grossRevenue),
+          totalServiceFee: round2(rep.totalServiceFee),
+          totalExpenses: round2(rep.totalExpenses),
+          netProfit: round2(rep.netProfit),
+          orderCount: Number(rep.orderCount) || 0,
+          totalItemsSold: Number(rep.totalItemsSold) || 0,
+          payments: payMap
+        };
+      }
+
+      function mergeDaySnapshots(a, b) {
+        const base = a || { grossRevenue: 0, totalServiceFee: 0, totalExpenses: 0, netProfit: 0, orderCount: 0, totalItemsSold: 0, payments: {} };
+        const add = b || { grossRevenue: 0, totalServiceFee: 0, totalExpenses: 0, netProfit: 0, orderCount: 0, totalItemsSold: 0, payments: {} };
+        const payMerged = {};
+        const keys = new Set(Object.keys(base.payments || {}).concat(Object.keys(add.payments || {})));
+        keys.forEach(k => {
+          const pa = (base.payments && base.payments[k]) || { count: 0, amount: 0 };
+          const pb = (add.payments && add.payments[k]) || { count: 0, amount: 0 };
+          payMerged[k] = {
+            count: (Number(pa.count) || 0) + (Number(pb.count) || 0),
+            amount: round2((Number(pa.amount) || 0) + (Number(pb.amount) || 0))
+          };
+        });
+        const gross = round2((Number(base.grossRevenue) || 0) + (Number(add.grossRevenue) || 0));
+        const exp = round2((Number(base.totalExpenses) || 0) + (Number(add.totalExpenses) || 0));
+        return {
+          grossRevenue: gross,
+          totalServiceFee: round2((Number(base.totalServiceFee) || 0) + (Number(add.totalServiceFee) || 0)),
+          totalExpenses: exp,
+          netProfit: round2(gross - exp),
+          orderCount: (Number(base.orderCount) || 0) + (Number(add.orderCount) || 0),
+          totalItemsSold: (Number(base.totalItemsSold) || 0) + (Number(add.totalItemsSold) || 0),
+          payments: payMerged
+        };
+      }
+
+      function archiveCurrentShiftToHistory() {
+        if ((!state.orders || !state.orders.length) && (!state.expenses || !state.expenses.length)) return;
+        if (!state.history || typeof state.history !== 'object') state.history = {};
+        const key = getTodayIsoKey();
+        const snap = buildDaySnapshotFromCurrentShift();
+        state.history[key] = mergeDaySnapshots(state.history[key], snap);
+      }
+
+      function getCombinedHistoryMap() {
+        const map = {};
+        const hist = (state.history && typeof state.history === 'object') ? state.history : {};
+        Object.keys(hist).forEach(k => {
+          if (hist[k]) map[k] = mergeDaySnapshots(null, hist[k]);
+        });
+        if ((state.orders && state.orders.length) || (state.expenses && state.expenses.length)) {
+          const todayKey = getTodayIsoKey();
+          map[todayKey] = mergeDaySnapshots(map[todayKey], buildDaySnapshotFromCurrentShift());
+        }
+        return map;
+      }
+
+      window.setFinancePeriod = function (period) {
+        ui.financePeriod = period || 'hoje';
+        const today = getTodayIsoKey();
+        if (!ui.financeMonth) ui.financeMonth = today.slice(0, 7);
+        if (!ui.financeYear) ui.financeYear = today.slice(0, 4);
+        renderFinancasTab();
+      };
+
+      window.stepFinancePeriod = function (delta) {
+        const today = getTodayIsoKey();
+        if (ui.financePeriod === 'mes') {
+          const cur = (ui.financeMonth || today.slice(0, 7)).split('-');
+          const d = new Date(parseInt(cur[0], 10) || new Date().getFullYear(), (parseInt(cur[1], 10) || 1) - 1 + delta, 1);
+          ui.financeMonth = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+        } else if (ui.financePeriod === 'ano') {
+          const y = (parseInt(ui.financeYear || today.slice(0, 4), 10) || new Date().getFullYear()) + delta;
+          ui.financeYear = String(y);
+        }
+        renderFinancasTab();
+      };
+
+      function renderFinanceHistoryView() {
+        const el = document.getElementById('finance-history-view');
+        if (!el) return;
+        const today = getTodayIsoKey();
+        if (!ui.financeMonth) ui.financeMonth = today.slice(0, 7);
+        if (!ui.financeYear) ui.financeYear = today.slice(0, 4);
+
+        const isMonth = ui.financePeriod === 'mes';
+        const targetPrefix = isMonth ? ui.financeMonth : ui.financeYear;
+        const titleLabel = isMonth ? formatMonthLabelBr(ui.financeMonth) : ('Ano de ' + ui.financeYear);
+
+        const allDays = getCombinedHistoryMap();
+        const matchedKeys = Object.keys(allDays).filter(k => k.indexOf(targetPrefix) === 0).sort().reverse();
+
+        let agg = mergeDaySnapshots(null, null);
+        matchedKeys.forEach(k => { agg = mergeDaySnapshots(agg, allDays[k]); });
+
+        const payOrder = ['Pix', 'Dinheiro', 'Débito', 'Crédito', 'A definir', 'Cartão (anterior)'];
+        const payColors = { 'Pix': '#0E7490', 'Dinheiro': '#059669', 'Débito': '#2563EB', 'Crédito': '#F59E0B', 'A definir': '#94A3B8', 'Cartão (anterior)': '#64748B' };
+        const payIcons = { 'Pix': '💠', 'Dinheiro': '💵', 'Débito': '💳', 'Crédito': '💳', 'A definir': '⏳', 'Cartão (anterior)': '💳' };
+        const baseRev = agg.grossRevenue > 0 ? agg.grossRevenue : 1;
+
+        const payHtml = payOrder
+          .map(lbl => ({ label: lbl, count: (agg.payments[lbl] && agg.payments[lbl].count) || 0, amount: (agg.payments[lbl] && agg.payments[lbl].amount) || 0 }))
+          .filter(p => p.count > 0 || p.amount > 0 || ['Pix', 'Dinheiro', 'Débito', 'Crédito'].indexOf(p.label) !== -1)
+          .map(p => {
+            const pct = agg.grossRevenue > 0 ? Math.round((p.amount / baseRev) * 100) : 0;
+            return '<div class="pay-bar-item">' +
+              '<div class="pay-bar-head">' +
+                '<span>' + (payIcons[p.label] || '') + ' ' + escapeHtml(p.label) + ' <span style="color:var(--text-muted); font-weight:600;">(' + p.count + ')</span></span>' +
+                '<span>' + formatMoney(p.amount) + ' <span style="color:var(--text-muted); font-weight:600;">(' + pct + '%)</span></span>' +
+              '</div>' +
+              '<div class="pay-bar-track"><div class="pay-bar-fill" style="width:' + pct + '%; background:' + (payColors[p.label] || '#0E7490') + ';"></div></div>' +
+            '</div>';
+          }).join('');
+
+        // Breakdown por dia (no modo Mês) ou por mês (no modo Ano)
+        let breakdownRowsHtml = '';
+        if (matchedKeys.length === 0) {
+          breakdownRowsHtml = '<div class="empty-state">Nenhum movimento registrado neste período ainda.</div>';
+        } else if (isMonth) {
+          breakdownRowsHtml = matchedKeys.map(k => {
+            const d = allDays[k];
+            const isTodayRow = k === today;
+            return '<div class="contact-item" style="margin-bottom:6px;">' +
+              '<div>' +
+                '<div class="contact-name">📅 ' + escapeHtml(formatIsoKeyBr(k)) + (isTodayRow ? ' <span class="badge badge-success">Hoje</span>' : '') + '</div>' +
+                '<div class="contact-phone">' + d.orderCount + ' pedido' + (d.orderCount === 1 ? '' : 's') + ' • 10%: ' + formatMoney(d.totalServiceFee) + (d.totalExpenses > 0 ? (' • Desp.: ' + formatMoney(d.totalExpenses)) : '') + '</div>' +
+              '</div>' +
+              '<div style="text-align:right;">' +
+                '<div style="font-weight:900; color:var(--ocean-dark);">' + formatMoney(d.grossRevenue) + '</div>' +
+                '<div style="font-size:11.5px; font-weight:700; color:' + (d.netProfit >= 0 ? 'var(--success-dark)' : 'var(--danger)') + ';">Líq. ' + formatMoney(d.netProfit) + '</div>' +
+              '</div>' +
+            '</div>';
+          }).join('');
+        } else {
+          const byMonth = {};
+          matchedKeys.forEach(k => {
+            const ym = k.slice(0, 7);
+            byMonth[ym] = mergeDaySnapshots(byMonth[ym], allDays[k]);
+          });
+          breakdownRowsHtml = Object.keys(byMonth).sort().reverse().map(ym => {
+            const m = byMonth[ym];
+            return '<div class="contact-item" style="margin-bottom:6px;">' +
+              '<div>' +
+                '<div class="contact-name">📆 ' + escapeHtml(formatMonthLabelBr(ym)) + '</div>' +
+                '<div class="contact-phone">' + m.orderCount + ' pedido' + (m.orderCount === 1 ? '' : 's') + ' • 10%: ' + formatMoney(m.totalServiceFee) + (m.totalExpenses > 0 ? (' • Desp.: ' + formatMoney(m.totalExpenses)) : '') + '</div>' +
+              '</div>' +
+              '<div style="text-align:right;">' +
+                '<div style="font-weight:900; color:var(--ocean-dark);">' + formatMoney(m.grossRevenue) + '</div>' +
+                '<div style="font-size:11.5px; font-weight:700; color:' + (m.netProfit >= 0 ? 'var(--success-dark)' : 'var(--danger)') + ';">Líq. ' + formatMoney(m.netProfit) + '</div>' +
+              '</div>' +
+            '</div>';
+          }).join('');
+        }
+
+        const profitClass = agg.netProfit >= 0 ? 'positive' : 'negative';
+        el.innerHTML =
+          '<div class="card" style="padding:10px 12px; display:flex; align-items:center; justify-content:space-between; gap:8px;">' +
+            '<button type="button" class="btn btn-soft btn-sm" onclick="stepFinancePeriod(-1)">◀</button>' +
+            '<div style="font-weight:900; font-size:15px; color:var(--ocean-dark); text-align:center;">' + escapeHtml(titleLabel) + '</div>' +
+            '<button type="button" class="btn btn-soft btn-sm" onclick="stepFinancePeriod(1)">▶</button>' +
+          '</div>' +
+          '<div class="kpi-grid">' +
+            '<div class="kpi-card kpi-wide">' +
+              '<div class="kpi-label">Lucro Líquido (' + escapeHtml(titleLabel) + ')</div>' +
+              '<div class="kpi-val ' + profitClass + '">' + formatMoney(agg.netProfit) + '</div>' +
+            '</div>' +
+            '<div class="kpi-card"><div class="kpi-label">Faturamento Total</div><div class="kpi-val">' + formatMoney(agg.grossRevenue) + '</div></div>' +
+            '<div class="kpi-card"><div class="kpi-label">Pedidos / Itens</div><div class="kpi-val">' + agg.orderCount + ' <span style="font-size:13px; color:var(--text-muted); font-weight:700;">(' + agg.totalItemsSold + ' un.)</span></div></div>' +
+            '<div class="kpi-card"><div class="kpi-label">🍽️ 10% Garçom</div><div class="kpi-val positive">' + formatMoney(agg.totalServiceFee) + '</div></div>' +
+            '<div class="kpi-card"><div class="kpi-label">Despesas</div><div class="kpi-val negative">' + formatMoney(agg.totalExpenses) + '</div></div>' +
+          '</div>' +
+          '<div class="card"><div class="card-header"><div class="card-title">💳 Pagamentos (' + escapeHtml(titleLabel) + ')</div></div>' + payHtml + '</div>' +
+          '<div class="card"><div class="card-header"><div class="card-title">' + (isMonth ? '📅 Resumo por Dia' : '📆 Resumo por Mês') + '</div></div>' + breakdownRowsHtml + '</div>';
+      }
+
       // ----- ABA FINANÇAS -----
       function renderFinancasTab() {
         renderAppUpdateCard();
+        document.querySelectorAll('#finance-period-tabs .seg-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.getAttribute('data-period') === (ui.financePeriod || 'hoje'));
+        });
+        const histEl = document.getElementById('finance-history-view');
+        const todayEl = document.getElementById('finance-today-sections');
+        if (ui.financePeriod === 'mes' || ui.financePeriod === 'ano') {
+          if (histEl) histEl.style.display = 'block';
+          if (todayEl) todayEl.style.display = 'none';
+          renderFinanceHistoryView();
+          return;
+        }
+        if (histEl) histEl.style.display = 'none';
+        if (todayEl) todayEl.style.display = 'block';
+
         const rep = computeFinanceReport();
 
         // KPIs
@@ -5259,10 +5648,16 @@
                     : '') +
                   '<div style="font-weight:900; color:var(--ocean-dark); min-width:0;">' + ord.number + 'º Pedido • ' + escapeHtml(ord.customer || 'Cliente') + '</div>' +
                 '</div>' +
-                '<div style="font-weight:900; color:var(--text); flex-shrink:0;">' + formatMoney(ord.total) + '</div>' +
+                '<div class="order-total-col">' +
+                  '<button type="button" class="order-edit-pill" onclick="startEditOrder(\'' + escapeHtml(ord.id) + '\')" title="Editar pedido">✏️ Editar</button>' +
+                  '<div style="font-weight:900; color:var(--text);">' + formatMoney(ord.total) + '</div>' +
+                '</div>' +
               '</div>' +
               '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:4px;">' +
                 '<span class="badge">' + escapeHtml(ord.time || '') + '</span>' +
+                (ord.beachLocation ? '<span class="badge">🏖️ ' + escapeHtml(ord.beachLocation) + '</span>' : '') +
+                (ord.editedAt ? '<span class="badge badge-sand">✏️ Editado ' + escapeHtml(ord.editedAt) + '</span>' : '') +
+                (Number(ord.totalDiscount) > 0 ? '<span class="badge badge-success">💸 Desc. −' + formatMoney(ord.totalDiscount) + '</span>' : '') +
                 '<button type="button" class="badge ' + ((ord.payment === 'A definir') ? 'badge-pizza' : 'badge-sand') + '" style="cursor:pointer; border:none;" onclick="openChangeOrderPaymentModal(\'' + escapeHtml(ord.id) + '\')" title="Toque para alterar a forma de pagamento">' +
                   ((ord.payment === 'A definir') ? '⏳ ' : '💳 ') + escapeHtml(ord.payment || 'A definir') + ' ✏️' +
                 '</button>' +
@@ -5273,7 +5668,7 @@
               '<div class="order-history-items">' + escapeHtml(itemsSummary) + '</div>' +
               '<div style="display:flex; gap:6px;">' +
                 '<button type="button" class="btn btn-wa btn-sm" style="flex:1;" onclick="resendOrder(\'' + escapeHtml(ord.id) + '\')">📲 Reenviar WhatsApp</button>' +
-                '<button type="button" class="btn btn-danger-soft btn-sm" onclick="confirmDeleteOrder(\'' + escapeHtml(ord.id) + '\')">🗑️</button>' +
+                '<button type="button" class="btn btn-danger-soft btn-sm" onclick="confirmDeleteOrder(\'' + escapeHtml(ord.id) + '\')" title="Excluir pedido">🗑️</button>' +
               '</div>' +
             '</div>';
           }).join('');
@@ -5382,115 +5777,23 @@
         });
       }
 
-      function syncMainFormToDraft() {
-        const nameEl = document.getElementById('input-customer-name');
-        const phoneEl = document.getElementById('input-customer-phone');
-        const refEl = document.getElementById('input-reference-point');
-        const notesEl = document.getElementById('input-notes');
-        const copyCustEl = document.getElementById('input-copy-customer');
-        const feeEl = document.getElementById('input-service-fee');
-        if (nameEl) ui.draft.customerName = nameEl.value;
-        if (phoneEl) ui.draft.customerPhone = phoneEl.value;
-        if (refEl) ui.draft.referencePoint = refEl.value;
-        if (notesEl) ui.draft.notes = notesEl.value;
-        if (copyCustEl) ui.draft.sendCopyToCustomer = !!copyCustEl.checked;
-        if (feeEl) ui.draft.hasServiceFee = !!feeEl.checked;
-      }
-
-      function buildDraftPreviewMessages() {
-        const { entries, subtotal, serviceFee, hasServiceFee, totalAmount } = getCartTotals();
-        const routing = analyzeItemsRouting(entries);
-        const isPizza = routing.mode === 'pizzas_acai' || routing.mode === 'mixed';
-        const targetPreset = routing.mode === 'pizzas_acai'
-          ? routing.pizzasAcaiPreset
-          : (routing.mode === 'porcoes' ? routing.porcoesPreset : routing.defaultPreset);
-        const gpsActive = !!(state.gps && state.gps.enabled && state.gps.lat != null && state.gps.lng != null);
-
-        const previewOrder = {
-          id: 'preview',
-          number: state.nextOrderNumber,
-          customer: (ui.draft.customerName || '').trim() || ('Cliente #' + state.nextOrderNumber),
-          customerPhone: (ui.draft.customerPhone || '').trim(),
-          sendCopyToCustomer: !!ui.draft.sendCopyToCustomer,
-          copyToOwner: state.copyToOwner !== false,
-          ownerPhone: getLucasOwnPhone(),
-          referencePoint: (ui.draft.referencePoint || '').trim(),
-          notes: (ui.draft.notes || '').trim(),
-          payment: ui.draft.payment || 'A definir',
-          items: entries,
-          subtotal: subtotal,
-          serviceFee: serviceFee,
-          hasServiceFee: hasServiceFee,
-          total: totalAmount,
-          time: getTimeNow(),
-          dateLabel: getDateLabel(),
-          presetId: targetPreset ? targetPreset.id : '',
-          routedToPizza: isPizza,
-          routeMode: routing.mode,
-          photoFilename: currentPhoto ? String(currentPhoto.filename || '') : '',
-          gps: gpsActive ? {
-            lat: state.gps.lat,
-            lng: state.gps.lng,
-            accuracy: state.gps.accuracy
-          } : null
-        };
-
-        if (routing.mode === 'mixed') {
-          const porcoesTotal = sumItemsSubtotal(routing.porcoesItems);
-          const pizzaTotal = sumItemsSubtotal(routing.pizzasAcaiItems);
-          return {
-            mode: 'mixed',
-            porcoes: buildOrderMessage(previewOrder, false, {
-              items: routing.porcoesItems,
-              total: porcoesTotal,
-              isPartial: true,
-              sectorLabel: '🍤 SETOR: PORÇÕES & PASTÉIS'
-            }),
-            pizzas: buildOrderMessage(previewOrder, false, {
-              items: routing.pizzasAcaiItems,
-              total: pizzaTotal,
-              isPartial: true,
-              sectorLabel: '🍕🍧 SETOR: PIZZAS & AÇAÍ (NA ONDA MANSA)'
-            })
-          };
-        }
-
-        const sectorLabel = routing.mode === 'pizzas_acai'
-          ? '🍕🍧 SETOR: PIZZAS & AÇAÍ (NA ONDA MANSA)'
-          : (routing.mode === 'porcoes' ? '🍤 SETOR: PORÇÕES & PASTÉIS' : '');
-
-        return {
-          mode: routing.mode,
-          main: buildOrderMessage(previewOrder, false, { sectorLabel: sectorLabel })
-        };
-      }
-
-      function refreshSummaryWaPreview() {
-        const autoMsgs = buildDraftPreviewMessages();
-        const custom = ui.reviewCustomMessages || { main: null, porcoes: null, pizzas: null };
-        if (autoMsgs.mode === 'mixed') {
-          const elP = document.getElementById('summary-wa-msg-porcoes');
-          const elZ = document.getElementById('summary-wa-msg-pizzas');
-          if (elP && custom.porcoes === null && document.activeElement !== elP) elP.value = autoMsgs.porcoes;
-          if (elZ && custom.pizzas === null && document.activeElement !== elZ) elZ.value = autoMsgs.pizzas;
-        } else {
-          const elM = document.getElementById('summary-wa-msg-main');
-          if (elM && custom.main === null && document.activeElement !== elM) elM.value = autoMsgs.main;
-        }
-      }
-
       window.openCartSummaryModal = function () {
         const { entries } = getCartTotals();
         if (!entries.length) {
-          Bridge.showToast('Adicione pelo menos 1 item para revisar e enviar.');
+          Bridge.showToast('Adicione pelo menos 1 item para ver o resumo.');
           return;
         }
-        syncMainFormToDraft();
-        openModal('cart-summary', '✏️ Revisar e Editar Pedido #' + state.nextOrderNumber, renderCartSummaryModalHtml());
+        const editingOrd = ui.editingOrderId
+          ? (state.orders || []).find(o => String(o.id) === String(ui.editingOrderId))
+          : null;
+        const modalTitle = editingOrd
+          ? ('✏️ Editando Pedido #' + editingOrd.number)
+          : ('🧾 Resumo do Pedido #' + state.nextOrderNumber);
+        openModal('cart-summary', modalTitle, renderCartSummaryModalHtml());
       };
 
       function renderCartSummaryModalHtml() {
-        const { entries, subtotal, serviceFee, hasServiceFee, totalAmount } = getCartTotals();
+        const { entries, subtotal, totalDiscount, serviceFee, hasServiceFee, totalAmount } = getCartTotals();
         if (!entries.length) {
           return '<div class="empty-state">Nenhum item no carrinho.</div>' +
             '<button type="button" class="btn btn-primary btn-block" onclick="closeModal()">Voltar ao Cardápio</button>';
@@ -5500,203 +5803,76 @@
         if (routing.mode === 'mixed') destText = '🔀 Envio Separado (Porções + Pizzas/Açaí)';
         else if (routing.mode === 'pizzas_acai') destText = '🍕🍧 Na Onda Mansa (Pizzas & Açaí)';
 
-        const custName = ui.draft.customerName || '';
-        const custPhone = ui.draft.customerPhone || '';
-        const refPoint = ui.draft.referencePoint || '';
-        const notesVal = ui.draft.notes || '';
-        const curPay = ui.draft.payment || 'A definir';
-        const copyCustChecked = !!ui.draft.sendCopyToCustomer;
-        const autoMsgs = buildDraftPreviewMessages();
-        const custom = ui.reviewCustomMessages || { main: null, porcoes: null, pizzas: null };
+        const nameInputEl = document.getElementById('input-customer-name');
+        const phoneInputEl = document.getElementById('input-customer-phone');
+        const refInputEl = document.getElementById('input-reference-point');
+        const notesInputEl = document.getElementById('input-notes');
+        const custName = ((nameInputEl ? nameInputEl.value : '') || ui.draft.customerName || '').trim();
+        const custPhone = ((phoneInputEl ? phoneInputEl.value : '') || ui.draft.customerPhone || '').trim();
+        const refPoint = ((refInputEl ? refInputEl.value : '') || ui.draft.referencePoint || '').trim();
+        const notesVal = ((notesInputEl ? notesInputEl.value : '') || ui.draft.notes || '').trim();
 
-        const payOptions = [
-          { val: 'A definir', label: '⏳ A definir' },
-          { val: 'Pix', label: '💠 Pix' },
-          { val: 'Dinheiro', label: '💵 Dinheiro' },
-          { val: 'Débito', label: '💳 Débito' },
-          { val: 'Crédito', label: '💳 Crédito' }
-        ];
-
-        let html = '<div style="margin-bottom:10px; padding:9px 12px; background:var(--ocean-light); border:1.5px solid var(--ocean-border); border-radius:10px; font-size:13px;">' +
+        let html = '<div style="margin-bottom:10px; padding:10px 12px; background:var(--ocean-light); border:1.5px solid var(--ocean-border); border-radius:10px; font-size:13px;">' +
           '<div style="font-weight:800; color:var(--ocean-dark);">Destino: ' + escapeHtml(destText) + '</div>' +
-          '<div style="font-size:12px; color:var(--text-secondary); margin-top:2px;">Revise ou edite qualquer campo abaixo antes de confirmar o envio.</div>' +
+          '<div style="margin-top:3px; color:var(--text-secondary);">Pagamento: <strong>' + escapeHtml(ui.draft.payment || 'Pix') + '</strong></div>' +
+          (custName ? '<div style="margin-top:2px;">👤 <strong>' + escapeHtml(custName) + '</strong>' + (custPhone ? (' • 📞 ' + escapeHtml(formatPhoneDisplay(custPhone))) : '') + '</div>' : '') +
+          (ui.draft.beachLocation ? '<div style="margin-top:2px;">🏖️ <strong>' + escapeHtml(ui.draft.beachLocation) + '</strong></div>' : '') +
+          (refPoint ? '<div style="margin-top:2px;">⛱️ ' + escapeHtml(refPoint) + '</div>' : '') +
+          (notesVal ? '<div style="margin-top:2px;">📝 ' + escapeHtml(notesVal) + '</div>' : '') +
         '</div>';
 
-        // 1. ITENS DO PEDIDO
-        html += '<div style="margin-bottom:12px;">' +
-          '<div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">' +
-            '<div style="font-size:12.5px; font-weight:800; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.4px;">🍽️ Itens do Pedido</div>' +
-            '<button type="button" class="btn btn-soft btn-sm" style="padding:4px 9px; font-size:12px;" onclick="closeModal()">+ Adicionar itens</button>' +
-          '</div>' +
-          '<div style="display:flex; flex-direction:column; gap:7px;">' +
-            entries.map(it =>
-              '<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; background:#fff; border:1px solid var(--border); border-radius:10px;">' +
-                '<div style="min-width:0; flex:1;">' +
-                  '<div style="font-weight:800; font-size:13.5px; color:var(--text);">' + escapeHtml(it.name) + '</div>' +
-                  '<div style="font-size:12px; color:var(--text-muted);">' + it.qty + ' × ' + formatMoney(it.price) + ' = <strong>' + formatMoney(it.subtotal) + '</strong></div>' +
+        html += '<div style="display:flex; flex-direction:column; gap:8px; margin-bottom:12px;">' +
+          entries.map(it => {
+            const unitStr = (Number(it.price) || 0).toFixed(2);
+            const origPrice = Number(it.originalPrice != null ? it.originalPrice : it.price) || 0;
+            const isEdited = !!it.priceEdited;
+            return '<div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px; padding:9px 10px; background:#fff; border:1px solid var(--border); border-radius:10px;">' +
+              '<div style="min-width:0; flex:1;">' +
+                '<div style="font-weight:800; font-size:14px; color:var(--text);">' + escapeHtml(it.name) + '</div>' +
+                '<div class="summary-price-row">' +
+                  '<span style="font-size:12px; color:var(--text-muted); font-weight:700;">Unit. R$</span>' +
+                  '<input type="number" inputmode="decimal" step="0.50" min="0" class="summary-price-input" value="' + unitStr + '" onchange="setSummaryItemPrice(\'' + escapeHtml(it.id) + '\', this.value)" aria-label="Valor unitário de ' + escapeHtml(it.name) + '">' +
+                  (isEdited
+                    ? '<span style="font-size:11.5px; color:var(--text-muted); text-decoration:line-through;">' + formatMoney(origPrice) + '</span>' +
+                      '<button type="button" class="btn btn-soft btn-sm" style="padding:2px 6px; font-size:11px;" onclick="resetSummaryItemPrice(\'' + escapeHtml(it.id) + '\')" title="Restaurar preço do cardápio">↺</button>'
+                    : '') +
                 '</div>' +
-                '<div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">' +
-                  '<button type="button" class="btn btn-soft btn-sm" style="min-width:30px; padding:4px 8px;" onclick="changeSummaryItemQty(\'' + escapeHtml(it.id) + '\', -1)">−</button>' +
-                  '<span style="min-width:20px; text-align:center; font-weight:800;">' + it.qty + '</span>' +
-                  '<button type="button" class="btn btn-soft btn-sm" style="min-width:30px; padding:4px 8px;" onclick="changeSummaryItemQty(\'' + escapeHtml(it.id) + '\', 1)">+</button>' +
-                  '<button type="button" class="btn btn-danger-soft btn-sm" style="padding:4px 7px;" onclick="removeSummaryItem(\'' + escapeHtml(it.id) + '\')" title="Remover">✕</button>' +
+                '<div style="font-size:12px; color:var(--text-muted); margin-top:3px;">' + it.qty + ' × ' + formatMoney(it.price) + ' = <strong>' + formatMoney(it.subtotal) + '</strong>' +
+                  (it.discount > 0 ? ' <span style="color:var(--success-dark); font-weight:700;">(−' + formatMoney(it.discount) + ')</span>' : '') +
                 '</div>' +
-              '</div>'
-            ).join('') +
-          '</div>' +
+              '</div>' +
+              '<div style="display:flex; align-items:center; gap:4px; flex-shrink:0; margin-top:2px;">' +
+                '<button type="button" class="btn btn-soft btn-sm" style="min-width:30px; padding:4px 8px;" onclick="changeSummaryItemQty(\'' + escapeHtml(it.id) + '\', -1)">−</button>' +
+                '<span style="min-width:20px; text-align:center; font-weight:800;">' + it.qty + '</span>' +
+                '<button type="button" class="btn btn-soft btn-sm" style="min-width:30px; padding:4px 8px;" onclick="changeSummaryItemQty(\'' + escapeHtml(it.id) + '\', 1)">+</button>' +
+                '<button type="button" class="btn btn-danger-soft btn-sm" style="padding:4px 7px;" onclick="removeSummaryItem(\'' + escapeHtml(it.id) + '\')" title="Remover">✕</button>' +
+              '</div>' +
+            '</div>';
+          }).join('') +
         '</div>';
 
-        // 2. DADOS DO CLIENTE E ENTREGA (EDITÁVEIS)
-        html += '<div style="margin-bottom:12px; padding:10px 11px; background:#F8FAFC; border:1px solid var(--border); border-radius:10px; display:flex; flex-direction:column; gap:8px;">' +
-          '<div style="font-size:12.5px; font-weight:800; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.4px;">👤 Cliente, Referência & Observações</div>' +
-          '<div>' +
-            '<label style="display:block; font-size:11.5px; font-weight:700; color:var(--text-muted); margin-bottom:3px;">Nome do cliente</label>' +
-            '<input type="text" class="input" id="summary-input-name" placeholder="Ex.: João / Guarda-sol azul" value="' + escapeHtml(custName) + '" oninput="onSummaryDraftInput(\'customerName\', this.value)">' +
-          '</div>' +
-          '<div>' +
-            '<label style="display:block; font-size:11.5px; font-weight:700; color:var(--text-muted); margin-bottom:3px;">WhatsApp / Telefone</label>' +
-            '<input type="tel" class="input" id="summary-input-phone" placeholder="Ex.: (41) 99999-9999" value="' + escapeHtml(custPhone) + '" oninput="onSummaryDraftInput(\'customerPhone\', this.value)">' +
-          '</div>' +
-          '<label style="display:flex; align-items:center; gap:8px; font-size:12.5px; font-weight:700; color:var(--text-secondary); cursor:pointer;">' +
-            '<input type="checkbox" style="width:17px; height:17px;"' + (copyCustChecked ? ' checked' : '') + ' onchange="toggleSummaryCopyCustomer(this.checked)">' +
-            '<span>Enviar cópia do pedido no WhatsApp do cliente</span>' +
-          '</label>' +
-          '<div>' +
-            '<label style="display:block; font-size:11.5px; font-weight:700; color:var(--text-muted); margin-bottom:3px;">⛱️ Ponto de referência</label>' +
-            '<input type="text" class="input" id="summary-input-ref" placeholder="Ex.: Guarda-sol verde, perto do posto 2" value="' + escapeHtml(refPoint) + '" oninput="onSummaryDraftInput(\'referencePoint\', this.value)">' +
-          '</div>' +
-          '<div>' +
-            '<label style="display:block; font-size:11.5px; font-weight:700; color:var(--text-muted); margin-bottom:3px;">📝 Observações</label>' +
-            '<textarea class="textarea" id="summary-input-notes" rows="2" style="min-height:54px;" placeholder="Ex.: Sem cebola, molho à parte, bem passado..." oninput="onSummaryDraftInput(\'notes\', this.value)">' + escapeHtml(notesVal) + '</textarea>' +
-          '</div>' +
-        '</div>';
-
-        // 3. PAGAMENTO & 10% GARÇOM
-        html += '<div style="margin-bottom:12px; padding:10px 11px; background:#F8FAFC; border:1px solid var(--border); border-radius:10px;">' +
-          '<div style="font-size:12.5px; font-weight:800; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.4px; margin-bottom:7px;">💳 Forma de Pagamento</div>' +
-          '<div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;">' +
-            payOptions.map(opt => {
-              const active = curPay === opt.val;
-              return '<button type="button" class="btn btn-sm ' + (active ? 'btn-primary' : 'btn-outline') + '" style="flex:1 1 auto; padding:7px 9px; font-size:12.5px;" onclick="selectSummaryPayment(\'' + opt.val + '\')">' +
-                opt.label + (active ? ' ✓' : '') +
-              '</button>';
-            }).join('') +
-          '</div>' +
-          '<label style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; background:' + (hasServiceFee ? 'var(--success-bg)' : '#fff') + '; border:1.5px solid ' + (hasServiceFee ? 'var(--success)' : 'var(--border)') + '; border-radius:9px; cursor:pointer; margin-bottom:10px;">' +
-            '<span style="display:flex; align-items:center; gap:8px; font-size:13px; font-weight:800; color:var(--text);">' +
-              '<input type="checkbox" style="width:18px; height:18px;"' + (hasServiceFee ? ' checked' : '') + ' onchange="toggleSummaryServiceFee(this.checked)">' +
-              '<span>🍽️ Incluir 10% Garçom</span>' +
-            '</span>' +
-            '<strong style="font-size:13px; color:var(--success-dark);">+ ' + formatMoney(round2(subtotal * 0.10)) + '</strong>' +
-          '</label>' +
+        html += '<div style="padding:10px 12px; background:var(--bg-soft, #F8FAFC); border:1px solid var(--border); border-radius:10px; margin-bottom:12px;">' +
+          (totalDiscount > 0 ? '<div style="display:flex; justify-content:space-between; font-size:13.5px; color:var(--success-dark); margin-bottom:4px;"><span>💸 Desconto aplicado</span><strong>− ' + formatMoney(totalDiscount) + '</strong></div>' : '') +
           '<div style="display:flex; justify-content:space-between; font-size:13.5px; margin-bottom:4px;"><span>Subtotal</span><strong>' + formatMoney(subtotal) + '</strong></div>' +
           (hasServiceFee ? '<div style="display:flex; justify-content:space-between; font-size:13.5px; color:var(--success-dark); margin-bottom:4px;"><span>🍽️ 10% Garçom</span><strong>+ ' + formatMoney(serviceFee) + '</strong></div>' : '') +
           '<div style="display:flex; justify-content:space-between; font-size:17px; font-weight:900; color:var(--ocean-dark); border-top:1px dashed var(--border); padding-top:6px; margin-top:4px;"><span>TOTAL</span><span>' + formatMoney(totalAmount) + '</span></div>' +
         '</div>';
 
-        // 4. TEXTO FINAL DO WHATSAPP (EDITÁVEL)
-        html += '<div style="margin-bottom:14px; padding:10px 11px; background:#F0FDF4; border:1.5px solid #86EFAC; border-radius:10px;">' +
-          '<div style="font-size:12.5px; font-weight:800; color:#166534; text-transform:uppercase; letter-spacing:0.4px; margin-bottom:6px;">💬 Mensagem do WhatsApp (Editável)</div>';
-
-        if (autoMsgs.mode === 'mixed') {
-          const valPorcoes = custom.porcoes !== null ? custom.porcoes : autoMsgs.porcoes;
-          const valPizzas = custom.pizzas !== null ? custom.pizzas : autoMsgs.pizzas;
-          html += '<div style="margin-bottom:8px;">' +
-            '<div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:4px;">' +
-              '<label style="font-size:12px; font-weight:800; color:var(--text);">🍤 Porções & Pastéis (Dona Silvia)</label>' +
-              (custom.porcoes !== null
-                ? '<button type="button" class="btn btn-soft btn-sm" style="padding:2px 7px; font-size:11px;" onclick="resetSummaryWaMsg(\'porcoes\')">↺ Restaurar</button>'
-                : '<span style="font-size:11px; color:#15803D; font-weight:700;">Automático</span>') +
-            '</div>' +
-            '<textarea class="textarea" id="summary-wa-msg-porcoes" rows="6" style="font-size:12.5px; line-height:1.35; background:#fff;" oninput="onSummaryWaMsgInput(\'porcoes\', this.value)">' + escapeHtml(valPorcoes) + '</textarea>' +
+        if (ui.editingOrderId) {
+          html += '<div style="display:flex; gap:8px; margin-bottom:8px;">' +
+            '<button type="button" class="btn btn-outline" style="flex:1;" onclick="closeModal()">✏️ Continuar</button>' +
+            '<button type="button" class="btn btn-primary" style="flex:1.3;" onclick="submitOrderFromSummary(false)">💾 Salvar Alterações</button>' +
           '</div>' +
-          '<div>' +
-            '<div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:4px;">' +
-              '<label style="font-size:12px; font-weight:800; color:var(--text);">🍕🍧 Pizzas & Açaí (Na Onda Mansa)</label>' +
-              (custom.pizzas !== null
-                ? '<button type="button" class="btn btn-soft btn-sm" style="padding:2px 7px; font-size:11px;" onclick="resetSummaryWaMsg(\'pizzas\')">↺ Restaurar</button>'
-                : '<span style="font-size:11px; color:#15803D; font-weight:700;">Automático</span>') +
-            '</div>' +
-            '<textarea class="textarea" id="summary-wa-msg-pizzas" rows="6" style="font-size:12.5px; line-height:1.35; background:#fff;" oninput="onSummaryWaMsgInput(\'pizzas\', this.value)">' + escapeHtml(valPizzas) + '</textarea>' +
-          '</div>';
+          '<button type="button" class="btn btn-wa btn-block" onclick="submitOrderFromSummary(true)">📲 Salvar e Reenviar WhatsApp</button>';
         } else {
-          const valMain = custom.main !== null ? custom.main : autoMsgs.main;
-          html += '<div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:4px;">' +
-            '<span style="font-size:11.5px; color:#166534;">Você pode ajustar livremente o texto antes de enviar:</span>' +
-            (custom.main !== null
-              ? '<button type="button" class="btn btn-soft btn-sm" style="padding:2px 7px; font-size:11px; flex-shrink:0;" onclick="resetSummaryWaMsg(\'main\')">↺ Restaurar</button>'
-              : '') +
-          '</div>' +
-          '<textarea class="textarea" id="summary-wa-msg-main" rows="7" style="font-size:12.5px; line-height:1.35; background:#fff;" oninput="onSummaryWaMsgInput(\'main\', this.value)">' + escapeHtml(valMain) + '</textarea>';
+          html += '<div style="display:flex; gap:8px;">' +
+            '<button type="button" class="btn btn-outline" style="flex:1;" onclick="closeModal()">✏️ Continuar</button>' +
+            '<button type="button" class="btn btn-wa" style="flex:1.3;" onclick="submitOrderFromSummary(false)">➤ Enviar Pedido</button>' +
+          '</div>';
         }
-        html += '</div>';
-
-        html += '<div style="display:flex; gap:8px;">' +
-          '<button type="button" class="btn btn-outline" style="flex:1;" onclick="closeModal()">← Voltar</button>' +
-          '<button type="button" class="btn btn-wa" style="flex:1.4; font-size:14.5px;" onclick="submitOrderFromSummary()">✅ Confirmar e Enviar</button>' +
-        '</div>';
 
         return html;
       }
-
-      window.onSummaryDraftInput = function (key, value) {
-        ui.draft[key] = value;
-        syncDraftInputs();
-        refreshSummaryWaPreview();
-      };
-
-      window.toggleSummaryCopyCustomer = function (checked) {
-        ui.draft.sendCopyToCustomer = !!checked;
-        syncDraftInputs();
-        refreshSummaryWaPreview();
-      };
-
-      window.selectSummaryPayment = function (pay) {
-        window.selectPayment(pay);
-        const bodyEl = document.getElementById('modal-body');
-        if (bodyEl && ui.activeModal === 'cart-summary') {
-          bodyEl.innerHTML = renderCartSummaryModalHtml();
-        }
-      };
-
-      window.toggleSummaryServiceFee = function (enabled) {
-        window.toggleServiceFee(enabled);
-        const bodyEl = document.getElementById('modal-body');
-        if (bodyEl && ui.activeModal === 'cart-summary') {
-          bodyEl.innerHTML = renderCartSummaryModalHtml();
-        }
-      };
-
-      window.onSummaryWaMsgInput = function (slot, value) {
-        if (!ui.reviewCustomMessages) ui.reviewCustomMessages = { main: null, porcoes: null, pizzas: null };
-        const hadCustom = ui.reviewCustomMessages[slot] !== null;
-        ui.reviewCustomMessages[slot] = value;
-        if (!hadCustom) {
-          // Mostra botão restaurar sem recriar o textarea em foco
-          const ta = document.getElementById('summary-wa-msg-' + slot);
-          if (ta && ta.previousElementSibling && !ta.previousElementSibling.querySelector('button')) {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'btn btn-soft btn-sm';
-            btn.style.cssText = 'padding:2px 7px; font-size:11px; flex-shrink:0;';
-            btn.textContent = '↺ Restaurar';
-            btn.onclick = function () { window.resetSummaryWaMsg(slot); };
-            const autoTag = ta.previousElementSibling.querySelector('span[style*="15803D"]');
-            if (autoTag) autoTag.replaceWith(btn);
-            else ta.previousElementSibling.appendChild(btn);
-          }
-        }
-      };
-
-      window.resetSummaryWaMsg = function (slot) {
-        if (!ui.reviewCustomMessages) ui.reviewCustomMessages = { main: null, porcoes: null, pizzas: null };
-        ui.reviewCustomMessages[slot] = null;
-        const bodyEl = document.getElementById('modal-body');
-        if (bodyEl && ui.activeModal === 'cart-summary') {
-          bodyEl.innerHTML = renderCartSummaryModalHtml();
-        }
-        Bridge.showToast('Texto automático restaurado.');
-      };
 
       window.changeSummaryItemQty = function (itemId, delta) {
         if (typeof window.changeCartQty === 'function') {
@@ -5714,8 +5890,43 @@
         }
       };
 
+      window.setSummaryItemPrice = function (itemId, rawVal) {
+        const cleaned = String(rawVal == null ? '' : rawVal).replace(',', '.').trim();
+        const parsed = parseFloat(cleaned);
+        if (!Number.isFinite(parsed) || parsed < 0) {
+          Bridge.showToast('Informe um valor válido.');
+        } else {
+          const val = round2(parsed);
+          const menuItem = state.menu.find(m => m.id === itemId);
+          const fallbackItem = ui.editingOrderId && ui.editingFallbackItems ? ui.editingFallbackItems[itemId] : null;
+          const basePrice = menuItem
+            ? round2(Number(menuItem.price) || 0)
+            : round2(Number(fallbackItem && fallbackItem.originalPrice != null ? fallbackItem.originalPrice : (fallbackItem ? fallbackItem.price : 0)) || 0);
+          if (Math.abs(val - basePrice) < 0.005) {
+            delete ui.cartPriceOverrides[itemId];
+          } else {
+            ui.cartPriceOverrides[itemId] = val;
+          }
+          renderCartBar();
+        }
+        const bodyEl = document.getElementById('modal-body');
+        if (bodyEl && ui.activeModal === 'cart-summary') {
+          bodyEl.innerHTML = renderCartSummaryModalHtml();
+        }
+      };
+
+      window.resetSummaryItemPrice = function (itemId) {
+        if (ui.cartPriceOverrides) delete ui.cartPriceOverrides[itemId];
+        renderCartBar();
+        const bodyEl = document.getElementById('modal-body');
+        if (bodyEl && ui.activeModal === 'cart-summary') {
+          bodyEl.innerHTML = renderCartSummaryModalHtml();
+        }
+      };
+
       window.removeSummaryItem = function (itemId) {
         delete ui.cart[itemId];
+        if (ui.cartPriceOverrides) delete ui.cartPriceOverrides[itemId];
         renderAll();
         const bodyEl = document.getElementById('modal-body');
         if (bodyEl && ui.activeModal === 'cart-summary') {
@@ -5723,14 +5934,119 @@
         }
       };
 
-      window.submitOrderFromSummary = function () {
-        const custom = ui.reviewCustomMessages || { main: null, porcoes: null, pizzas: null };
-        const overrides = {};
-        if (custom.main !== null) overrides.main = custom.main;
-        if (custom.porcoes !== null) overrides.porcoes = custom.porcoes;
-        if (custom.pizzas !== null) overrides.pizzas = custom.pizzas;
+      window.submitOrderFromSummary = function (resendAfterSave) {
         closeModal();
-        window.submitOrder(Object.keys(overrides).length ? overrides : null);
+        window.submitOrder({ resendAfterSave: !!resendAfterSave });
+      };
+
+      window.toggleBeachLocation = function (beach) {
+        ui.draft.beachLocation = (ui.draft.beachLocation === beach) ? '' : beach;
+        document.querySelectorAll('#beach-selector .pay-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.getAttribute('data-beach') === ui.draft.beachLocation);
+        });
+      };
+
+      function loadOrderIntoEditor(order) {
+        if (!order) return;
+        ui.editingOrderId = order.id;
+        ui.editingFallbackItems = {};
+        ui.cart = {};
+        ui.cartPriceOverrides = {};
+
+        (order.items || []).forEach((it, idx) => {
+          const itemId = it.id || ('legacy_' + order.id + '_' + idx);
+          const qty = Math.max(1, Number(it.qty) || 1);
+          const itemPrice = round2(Number(it.price) || 0);
+          const origPrice = it.originalPrice != null ? round2(Number(it.originalPrice) || 0) : itemPrice;
+          ui.cart[itemId] = (ui.cart[itemId] || 0) + qty;
+          ui.editingFallbackItems[itemId] = {
+            id: itemId,
+            name: it.name || 'Item',
+            category: it.category || 'Porções',
+            price: itemPrice,
+            originalPrice: origPrice
+          };
+          const menuItem = state.menu.find(m => m.id === itemId);
+          const refBase = menuItem ? round2(Number(menuItem.price) || 0) : origPrice;
+          if (Math.abs(itemPrice - refBase) >= 0.005) {
+            ui.cartPriceOverrides[itemId] = itemPrice;
+          }
+        });
+
+        ui.draft = {
+          customerName: order.customer || '',
+          customerPhone: order.customerPhone || '',
+          sendCopyToCustomer: !!order.sendCopyToCustomer,
+          beachLocation: order.beachLocation || '',
+          referencePoint: order.referencePoint || '',
+          notes: order.notes || '',
+          payment: order.payment || 'A definir',
+          hasServiceFee: !!order.hasServiceFee
+        };
+
+        if (order.photoFilename || order.photoThumb) {
+          currentPhoto = {
+            filename: String(order.photoFilename || ''),
+            thumb: String(order.photoThumb || '')
+          };
+        } else {
+          currentPhoto = null;
+        }
+        const photoFileEl = document.getElementById('input-photo-fallback');
+        if (photoFileEl) photoFileEl.value = '';
+
+        ui.orderCatFilter = 'Todos';
+        ui.orderSearch = '';
+        const searchEl = document.getElementById('order-search-input');
+        if (searchEl) searchEl.value = '';
+
+        syncDraftInputs();
+        switchTab('pedido');
+        try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
+        Bridge.showToast('Editando ' + order.number + 'º Pedido. Altere e salve!');
+      }
+
+      window.startEditOrder = function (orderId) {
+        const ord = (state.orders || []).find(o => String(o.id) === String(orderId));
+        if (!ord) return;
+        const hasCartItems = Object.keys(ui.cart || {}).some(k => Number(ui.cart[k]) > 0);
+        if (hasCartItems && String(ui.editingOrderId || '') !== String(ord.id)) {
+          openConfirmModal(
+            'Editar ' + ord.number + 'º Pedido',
+            'Você já tem itens no carrinho atual. Deseja substituí-los para editar o <strong>' + ord.number + 'º Pedido</strong> (' + escapeHtml(ord.customer || 'Cliente') + ')?',
+            'Sim, editar',
+            () => loadOrderIntoEditor(ord)
+          );
+          return;
+        }
+        loadOrderIntoEditor(ord);
+      };
+
+      window.cancelEditOrder = function (silent) {
+        ui.editingOrderId = null;
+        ui.editingFallbackItems = {};
+        currentPhoto = null;
+        const photoFileEl = document.getElementById('input-photo-fallback');
+        if (photoFileEl) photoFileEl.value = '';
+        ui.cart = {};
+        ui.cartPriceOverrides = {};
+        ui.draft = {
+          customerName: '',
+          customerPhone: '',
+          sendCopyToCustomer: false,
+          beachLocation: '',
+          referencePoint: '',
+          notes: '',
+          payment: 'A definir',
+          hasServiceFee: true
+        };
+        syncDraftInputs();
+        if (!silent) {
+          switchTab('financas');
+          Bridge.showToast('Edição cancelada. Pedido mantido sem alterações.');
+        } else {
+          renderAll();
+        }
       };
 
       window.openChangeOrderPaymentModal = function (orderId) {
@@ -5768,6 +6084,7 @@
       function renderAll() {
         renderHeader();
         if (ui.activeTab === 'pedido') {
+          renderEditOrderBanner();
           renderOrderPresetsAndPizza();
           renderGpsCard();
           renderOrderCategories();
@@ -5923,6 +6240,7 @@
         const next = Math.max(0, cur + delta);
         if (next === 0) {
           delete ui.cart[itemId];
+          if (ui.cartPriceOverrides) delete ui.cartPriceOverrides[itemId];
         } else {
           ui.cart[itemId] = next;
         }
@@ -5933,7 +6251,7 @@
 
       window.clearCart = function () {
         ui.cart = {};
-        ui.reviewCustomMessages = { main: null, porcoes: null, pizzas: null };
+        ui.cartPriceOverrides = {};
         renderOrderMenuList();
         renderOrderPresetsAndPizza();
         renderCartBar();
@@ -6018,8 +6336,8 @@
         showPhotoModal('📸 Foto — Pedido #' + ord.number, ord.photoThumb || '', !!returnToQueue);
       };
 
-      window.submitOrder = function (customMessages) {
-        const { entries, subtotal, serviceFee, hasServiceFee, totalAmount } = getCartTotals();
+      window.submitOrder = function (opts) {
+        const { entries, subtotal, totalDiscount, serviceFee, hasServiceFee, totalAmount } = getCartTotals();
         if (entries.length === 0) {
           Bridge.showToast('Adicione pelo menos 1 item ao pedido.');
           return;
@@ -6042,27 +6360,108 @@
         const finalRefPoint = ((refInputEl ? refInputEl.value : '') || ui.draft.referencePoint || '').trim();
         const finalNotes = ((notesInputEl ? notesInputEl.value : '') || ui.draft.notes || '').trim();
 
-        const cleanCustomMessages = {};
-        if (customMessages && typeof customMessages === 'object') {
-          if (typeof customMessages.main === 'string' && customMessages.main.trim()) cleanCustomMessages.main = customMessages.main.trim();
-          if (typeof customMessages.porcoes === 'string' && customMessages.porcoes.trim()) cleanCustomMessages.porcoes = customMessages.porcoes.trim();
-          if (typeof customMessages.pizzas === 'string' && customMessages.pizzas.trim()) cleanCustomMessages.pizzas = customMessages.pizzas.trim();
+        // MODO DE EDIÇÃO: atualiza pedido existente preservando ID, número e ordem no expediente
+        if (ui.editingOrderId) {
+          const existingIdx = (state.orders || []).findIndex(o => String(o.id) === String(ui.editingOrderId));
+          if (existingIdx !== -1) {
+            const existing = state.orders[existingIdx];
+            const updatedOrder = {
+              id: existing.id,
+              number: existing.number,
+              customer: finalCustomerName || ('Cliente #' + existing.number),
+              customerPhone: finalCustomerPhone,
+              sendCopyToCustomer: false,
+              copyToOwner: false,
+              ownerPhone: getLucasOwnPhone(),
+              beachLocation: ui.draft.beachLocation || '',
+              referencePoint: finalRefPoint,
+              notes: finalNotes,
+              payment: ui.draft.payment || 'A definir',
+              items: entries,
+              subtotal: subtotal,
+              totalDiscount: totalDiscount,
+              serviceFee: serviceFee,
+              hasServiceFee: hasServiceFee,
+              total: totalAmount,
+              time: existing.time || getTimeNow(),
+              editedAt: getTimeNow(),
+              dateLabel: existing.dateLabel || getDateLabel(),
+              presetId: targetPreset ? targetPreset.id : '',
+              presetName: routing.mode === 'mixed'
+                ? '🔀 Pedido Misto (Separado)'
+                : (targetPreset ? (targetPreset.icon + ' ' + targetPreset.name) : ''),
+              routedToPizza: isPizza,
+              routeMode: routing.mode,
+              photoFilename: currentPhoto ? String(currentPhoto.filename || '') : '',
+              photoThumb: currentPhoto ? String(currentPhoto.thumb || '') : '',
+              gps: existing.gps || (gpsActive ? {
+                lat: state.gps.lat,
+                lng: state.gps.lng,
+                accuracy: state.gps.accuracy
+              } : null)
+            };
+
+            state.orders[existingIdx] = updatedOrder;
+            persist();
+
+            ui.editingOrderId = null;
+            ui.editingFallbackItems = {};
+            currentPhoto = null;
+            const photoFileEl = document.getElementById('input-photo-fallback');
+            if (photoFileEl) photoFileEl.value = '';
+            ui.cart = {};
+            ui.cartPriceOverrides = {};
+            ui.draft = {
+              customerName: '',
+              customerPhone: '',
+              sendCopyToCustomer: false,
+              beachLocation: '',
+              referencePoint: '',
+              notes: '',
+              payment: 'A definir',
+              hasServiceFee: true
+            };
+            syncDraftInputs();
+            switchTab('financas');
+            Bridge.showToast('✅ ' + updatedOrder.number + 'º Pedido atualizado!');
+
+            if (opts && opts.resendAfterSave) {
+              resendOrder(updatedOrder.id);
+            } else {
+              const savedHtml =
+                '<div style="margin-bottom:12px; padding:10px 12px; background:var(--ocean-light); border:1.5px solid var(--ocean-border); border-radius:10px; font-size:13.5px;">' +
+                  '<div style="font-weight:900; color:var(--ocean-dark);">' + updatedOrder.number + 'º Pedido • ' + escapeHtml(updatedOrder.customer) + '</div>' +
+                  '<div style="margin-top:4px; color:var(--text-secondary);">Novo total: <strong>' + formatMoney(updatedOrder.total) + '</strong> • Pagamento: <strong>' + escapeHtml(updatedOrder.payment) + '</strong></div>' +
+                  '<div style="margin-top:4px; font-size:12.5px; color:var(--text-muted);">Os totais da aba Finanças já foram recalculados.</div>' +
+                '</div>' +
+                '<div style="display:flex; flex-direction:column; gap:8px;">' +
+                  '<button type="button" class="btn btn-wa btn-block" onclick="closeModal(); resendOrder(\'' + escapeHtml(updatedOrder.id) + '\')">📲 Reenviar Pedido Atualizado no WhatsApp</button>' +
+                  '<button type="button" class="btn btn-outline btn-block" onclick="closeModal()">Fechar</button>' +
+                '</div>';
+              openModal('order-edited', '✅ Alterações Salvas', savedHtml);
+            }
+            return;
+          } else {
+            ui.editingOrderId = null;
+            ui.editingFallbackItems = {};
+          }
         }
-        const hasCustomMessages = Object.keys(cleanCustomMessages).length > 0;
 
         const order = {
           id: uid('ord'),
           number: state.nextOrderNumber,
           customer: finalCustomerName || ('Cliente #' + state.nextOrderNumber),
           customerPhone: finalCustomerPhone,
-          sendCopyToCustomer: !!ui.draft.sendCopyToCustomer,
-          copyToOwner: state.copyToOwner !== false,
+          sendCopyToCustomer: false,
+          copyToOwner: false,
           ownerPhone: getLucasOwnPhone(),
+          beachLocation: ui.draft.beachLocation || '',
           referencePoint: finalRefPoint,
           notes: finalNotes,
           payment: ui.draft.payment || 'A definir',
           items: entries,
           subtotal: subtotal,
+          totalDiscount: totalDiscount,
           serviceFee: serviceFee,
           hasServiceFee: hasServiceFee,
           total: totalAmount,
@@ -6074,7 +6473,6 @@
             : (targetPreset ? (targetPreset.icon + ' ' + targetPreset.name) : ''),
           routedToPizza: isPizza,
           routeMode: routing.mode,
-          customMessages: hasCustomMessages ? cleanCustomMessages : null,
           photoFilename: currentPhoto ? String(currentPhoto.filename || '') : '',
           photoThumb: currentPhoto ? String(currentPhoto.thumb || '') : '',
           gps: gpsActive ? {
@@ -6097,15 +6495,16 @@
         const photoFileEl = document.getElementById('input-photo-fallback');
         if (photoFileEl) photoFileEl.value = '';
         ui.cart = {};
-        ui.reviewCustomMessages = { main: null, porcoes: null, pizzas: null };
+        ui.cartPriceOverrides = {};
         ui.draft = {
           customerName: '',
           customerPhone: '',
           sendCopyToCustomer: false,
+          beachLocation: '',
           referencePoint: '',
           notes: '',
           payment: 'A definir',
-          hasServiceFee: false
+          hasServiceFee: true
         };
         syncDraftInputs();
         renderAll();
@@ -6161,18 +6560,15 @@
         const routing = analyzeItemsRouting(allOrderItems);
         const orderHasPizza = allOrderItems.some(it => getItemRouteGroup(it) === 'pizzas_acai');
         const ondaSectorHasPizza = (routing.pizzasAcaiItems || []).length > 0;
-        const customMsgs = (order && order.customMessages) ? order.customMessages : null;
 
         if (routing.mode === 'mixed') {
           const porcoesTotal = sumItemsSubtotal(routing.porcoesItems);
-          const porcoesMsg = (customMsgs && customMsgs.porcoes)
-            ? customMsgs.porcoes
-            : buildOrderMessage(order, false, {
-                items: routing.porcoesItems,
-                total: porcoesTotal,
-                isPartial: true,
-                sectorLabel: '🍤 SETOR: PORÇÕES & PASTÉIS'
-              });
+          const porcoesMsg = buildOrderMessage(order, false, {
+            items: routing.porcoesItems,
+            total: porcoesTotal,
+            isPartial: true,
+            sectorLabel: '🍤 SETOR: PORÇÕES & PASTÉIS'
+          });
           pushPresetTargets(
             targets,
             routing.porcoesPreset,
@@ -6183,14 +6579,12 @@
           );
 
           const pizzaTotal = sumItemsSubtotal(routing.pizzasAcaiItems);
-          const pizzaMsg = (customMsgs && customMsgs.pizzas)
-            ? customMsgs.pizzas
-            : buildOrderMessage(order, false, {
-                items: routing.pizzasAcaiItems,
-                total: pizzaTotal,
-                isPartial: true,
-                sectorLabel: '🍕🍧 SETOR: PIZZAS & AÇAÍ (NA ONDA MANSA)'
-              });
+          const pizzaMsg = buildOrderMessage(order, false, {
+            items: routing.pizzasAcaiItems,
+            total: pizzaTotal,
+            isPartial: true,
+            sectorLabel: '🍕🍧 SETOR: PIZZAS & AÇAÍ (NA ONDA MANSA)'
+          });
           pushPresetTargets(
             targets,
             routing.pizzasAcaiPreset,
@@ -6200,24 +6594,18 @@
             ondaSectorHasPizza
           );
         } else if (routing.mode === 'pizzas_acai') {
-          const pizzaMsg = (customMsgs && customMsgs.main)
-            ? customMsgs.main
-            : buildOrderMessage(order, false, {
-                sectorLabel: '🍕🍧 SETOR: PIZZAS & AÇAÍ (NA ONDA MANSA)'
-              });
+          const pizzaMsg = buildOrderMessage(order, false, {
+            sectorLabel: '🍕🍧 SETOR: PIZZAS & AÇAÍ (NA ONDA MANSA)'
+          });
           pushPresetTargets(targets, routing.pizzasAcaiPreset, pizzaMsg, '', false, ondaSectorHasPizza);
         } else if (routing.mode === 'porcoes') {
-          const porcoesMsg = (customMsgs && customMsgs.main)
-            ? customMsgs.main
-            : buildOrderMessage(order, false, {
-                sectorLabel: '🍤 SETOR: PORÇÕES & PASTÉIS'
-              });
+          const porcoesMsg = buildOrderMessage(order, false, {
+            sectorLabel: '🍤 SETOR: PORÇÕES & PASTÉIS'
+          });
           pushPresetTargets(targets, routing.porcoesPreset, porcoesMsg, '', false, false);
         } else {
           const fallbackPreset = state.presets.find(p => p.id === order.presetId) || routing.defaultPreset;
-          const mainMsg = (customMsgs && customMsgs.main)
-            ? customMsgs.main
-            : buildOrderMessage(order, false, { sectorLabel: '' });
+          const mainMsg = buildOrderMessage(order, false, { sectorLabel: '' });
           pushPresetTargets(targets, fallbackPreset, mainMsg, '', false, orderHasPizza);
         }
 
@@ -6248,10 +6636,6 @@
             else if (routing.mode === 'porcoes') ownerSectorLabel = '🍤 SETOR: PORÇÕES & PASTÉIS — CÓPIA (LUCAS)';
             else ownerSectorLabel = '📲 CÓPIA COMPLETA (LUCAS)';
 
-            const ownerMessage = (routing.mode !== 'mixed' && customMsgs && customMsgs.main)
-              ? customMsgs.main
-              : buildOrderMessage(order, false, { sectorLabel: ownerSectorLabel });
-
             targets.push({
               id: uid('tgt'),
               presetId: '',
@@ -6259,7 +6643,7 @@
               name: 'Minha Cópia (Lucas)',
               phone: ownerPhoneRaw,
               role: '📲 Minha Cópia (Lucas) — Pedido Completo',
-              message: ownerMessage,
+              message: buildOrderMessage(order, false, { sectorLabel: ownerSectorLabel }),
               isPartial: false,
               hasPizza: orderHasPizza,
               sent: false
@@ -6274,10 +6658,8 @@
         const photoFile = (order && order.photoFilename) ? String(order.photoFilename).trim() : '';
         if (photoFile) {
           Bridge.openWhatsAppWithPhoto(target.phone, target.message, photoFile);
-        } else if (target && target.hasPizza) {
-          Bridge.openWhatsAppWithPhoto(target.phone, target.message, 'asset:na-onda-mansa-logo.jpg');
         } else {
-          // Texto sempre via whatsapp://send?phone=55... para abrir DIRETO na conversa do contato pré-definido!
+          // Sem foto: SEMPRE ACTION_VIEW (whatsapp://send / api.whatsapp.com) direto na conversa do número!
           Bridge.openWhatsApp(target.phone, target.message);
         }
       }
@@ -6326,10 +6708,12 @@
           return;
         }
 
-        // 2+ destinatários -> abre a Fila atrás do WhatsApp Business E dispara IMEDIATAMENTE o 1º destinatário!
+        // 2+ destinatários -> abre a Fila atrás do WhatsApp Business E dispara IMEDIATAMENTE o 1º destinatário com número!
         openSendQueueModal(order, targets);
-        Bridge.showToast('Pedido #' + order.number + ' registrado! Abrindo WhatsApp Business para ' + (targets[0].name || '1º destino') + '...');
-        window.sendQueueTarget(0);
+        const firstWithPhoneIdx = targets.findIndex(t => !!cleanPhoneForWhatsApp(t.phone));
+        const launchIdx = firstWithPhoneIdx >= 0 ? firstWithPhoneIdx : 0;
+        Bridge.showToast('Pedido #' + order.number + ' registrado! Abrindo WhatsApp Business para ' + (targets[launchIdx].name || '1º destino') + '...');
+        window.sendQueueTarget(launchIdx);
       }
 
       // =========================================================================
@@ -6435,20 +6819,7 @@
 
       window.copyQueueOrderMessage = function () {
         if (!ui.queueState) return;
-        const ord = ui.queueState.order;
-        const cm = ord && ord.customMessages ? ord.customMessages : null;
-        let text = '';
-        if (cm && cm.main) {
-          text = cm.main;
-        } else if (cm && (cm.porcoes || cm.pizzas)) {
-          const parts = [];
-          if (cm.porcoes) parts.push(cm.porcoes);
-          if (cm.pizzas) parts.push(cm.pizzas);
-          text = parts.join('\n\n');
-        } else {
-          text = buildOrderMessage(ord, false);
-        }
-        Bridge.copyToClipboard(text, 'Texto do pedido copiado!');
+        Bridge.copyToClipboard(buildOrderMessage(ui.queueState.order, false), 'Texto do pedido copiado!');
       };
 
       // =========================================================================
@@ -7066,15 +7437,16 @@
       window.confirmNewShift = function () {
         openConfirmModal(
           'Iniciar Novo Expediente',
-          'Isso vai <strong>zerar os pedidos e despesas de hoje</strong> e reiniciar a numeração em <strong>Pedido #1</strong>.<br><br>✅ Seu cardápio, chave Pix, GPS fixo e contatos fixos serão mantidos intactos!',
+          'Isso vai <strong>arquivar os resultados de hoje no Histórico Mensal/Anual</strong>, zerar a lista do dia e reiniciar a numeração em <strong>Pedido #1</strong>.<br><br>✅ Seu histórico do mês/ano, cardápio, chave Pix, GPS fixo e contatos fixos serão mantidos intactos!',
           'Confirmar Novo Expediente',
           () => {
+            archiveCurrentShiftToHistory();
             state.orders = [];
             state.expenses = [];
             state.nextOrderNumber = 1;
             persist();
             renderAll();
-            Bridge.showToast('Novo expediente iniciado! Caixa zerado.');
+            Bridge.showToast('Expediente arquivado no histórico! Novo dia iniciado.');
           }
         );
       };
