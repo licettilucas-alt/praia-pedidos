@@ -2381,6 +2381,22 @@
       border-color: var(--ocean);
       background: #fff;
     }
+    .allergy-btn {
+      border-color: #FCA5A5;
+      background: #FEF2F2;
+      color: #991B1B;
+    }
+    .allergy-btn.active {
+      border-color: #DC2626 !important;
+      background: #DC2626 !important;
+      color: #FFFFFF !important;
+      box-shadow: 0 3px 10px rgba(220, 38, 38, 0.25);
+    }
+    .badge-allergy {
+      background: #DC2626 !important;
+      color: #FFFFFF !important;
+      font-weight: 900 !important;
+    }
   </style>
 </head>
 <body>
@@ -2396,7 +2412,7 @@
         </svg>
       </div>
       <div class="brand-text">
-        <div class="brand-title" id="header-store-name">Porções Caiobá &amp; Na Onda Mansa</div>
+        <div class="brand-title" id="header-store-name">Porções Caiobá</div>
         <div class="brand-sub" id="header-subtitle">Praia Pedidos v1.3.1 • 100% Offline</div>
       </div>
     </div>
@@ -2518,6 +2534,11 @@
               <span>🏖️ Praia Mansa</span>
             </button>
           </div>
+          <div style="margin-top: 8px;">
+            <button type="button" id="btn-allergy-oil" class="pay-btn allergy-btn" style="width:100%;" onclick="toggleSeparateOilAllergy()">
+              <span>🚨 Óleo separado, cliente alérgico</span>
+            </button>
+          </div>
         </div>
 
         <div class="field">
@@ -2608,7 +2629,7 @@
         <div class="cat-strip" id="order-cat-strip"></div>
 
         <div class="acai-guide-banner" id="order-acai-guide">
-          <div><strong>🫐 Opções do Açaí (Na Onda Mansa):</strong></div>
+          <div><strong>🫐 Opções do Açaí:</strong></div>
           <div>🍓 <strong>Frutas:</strong> Banana, Morango, Uva Verde</div>
           <div>🍯 <strong>Complementos:</strong> Leite em Pó, Leite Condensado, Confete, Paçoca</div>
         </div>
@@ -2629,7 +2650,7 @@
 
         <div class="field">
           <label class="field-label" for="input-store-name">Nome do Quiosque / Barraca</label>
-          <input type="text" id="input-store-name" class="input" placeholder="Ex.: Porções Caiobá & Na Onda Mansa" oninput="updateStoreField('storeName', this.value)">
+          <input type="text" id="input-store-name" class="input" placeholder="Ex.: Porções Caiobá" oninput="updateStoreField('storeName', this.value)">
         </div>
 
         <div class="field">
@@ -2656,13 +2677,26 @@
         <div class="cat-strip" id="manage-cat-strip"></div>
 
         <div class="acai-guide-banner" id="manage-acai-guide">
-          <div><strong>🫐 Opções do Açaí (Na Onda Mansa):</strong></div>
+          <div><strong>🫐 Opções do Açaí:</strong></div>
           <div>🍓 <strong>Frutas:</strong> Banana, Morango, Uva Verde</div>
           <div>🍯 <strong>Complementos:</strong> Leite em Pó, Leite Condensado, Confete, Paçoca</div>
         </div>
 
         <div class="menu-grid" id="manage-menu-list"></div>
       </div>
+
+      <!-- Contatos Fixos dos Restaurantes (movido para Cardápio/Configuração) -->
+      <div class="card" id="cardapio-presets-section" style="background: var(--ocean-light); border-color: var(--ocean-border);">
+        <div class="card-title" style="margin-bottom: 4px;">📌 Contatos Fixos dos Restaurantes</div>
+        <p style="font-size: 13px; color: var(--text-secondary); font-weight: 500;">
+          Pedidos de <strong>Porções, Combos e Pastéis 🍤</strong> vão automaticamente para <strong>Dona Silvia</strong>, e pedidos de <strong>Pizzas e Açaí 🍕🍧</strong> vão automaticamente para <strong>Pizzas &amp; Açaí</strong> (Erick + Maylin).
+        </p>
+        <div style="margin-top: 10px;">
+          <button type="button" class="btn btn-primary btn-block" onclick="openPresetModal(null)">+ Criar Nova Pré-definição</button>
+        </div>
+      </div>
+
+      <div id="presets-list"></div>
 
       <!-- Atalho Discreto para Tela Inicial -->
       <div class="shortcut-footer-card">
@@ -2675,20 +2709,24 @@
 
     </section>
 
-    <!-- ==================== ABA 3: CONTATOS ==================== -->
-    <section class="tab-view" id="view-contatos">
+    <!-- ==================== ABA 3: ENTREGAS ==================== -->
+    <section class="tab-view" id="view-entregas">
 
-      <div class="card" style="background: var(--ocean-light); border-color: var(--ocean-border);">
-        <div class="card-title" style="margin-bottom: 4px;">📌 Contatos Fixos & Pré-definições</div>
-        <p style="font-size: 13px; color: var(--text-secondary); font-weight: 500;">
-          Pedidos de <strong>Porções, Combos e Pastéis 🍤</strong> vão automaticamente para <strong>Dona Silvia</strong>, e pedidos de <strong>Pizzas e Açaí 🍕🍧</strong> vão automaticamente para <strong>Na Onda Mansa</strong> (Erick + Maylin). Em pedidos mistos, o app separa as mensagens automaticamente!
-        </p>
-        <div style="margin-top: 10px;">
-          <button type="button" class="btn btn-primary btn-block" onclick="openPresetModal(null)">+ Criar Nova Pré-definição</button>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📍 Entregas em Andamento</div>
+          <span class="badge badge-pizza" id="entregas-pending-count">0 pendentes</span>
         </div>
+        <div id="entregas-pending-list"></div>
       </div>
 
-      <div id="presets-list"></div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">✅ Entregas Concluídas Hoje</div>
+          <span class="badge badge-success" id="entregas-done-count">0 entregues</span>
+        </div>
+        <div id="entregas-done-list"></div>
+      </div>
 
     </section>
 
@@ -2819,16 +2857,15 @@
       <span>Cardápio</span>
     </button>
 
-    <button type="button" class="nav-btn" data-tab="contatos" onclick="switchTab('contatos')">
+    <button type="button" class="nav-btn" data-tab="entregas" onclick="switchTab('entregas')">
       <span class="nav-icon-wrap">
         <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-          <circle cx="9" cy="7" r="4"/>
-          <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
-          <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+          <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+          <circle cx="12" cy="10" r="3"/>
         </svg>
+        <span class="nav-badge" id="nav-entregas-badge">0</span>
       </span>
-      <span>Contatos</span>
+      <span>Entregas</span>
     </button>
 
     <button type="button" class="nav-btn" data-tab="financas" onclick="switchTab('financas')">
@@ -2934,10 +2971,10 @@
       // 1. UTILITÁRIOS GERAIS
       // =========================================================================
       const STORAGE_KEY = 'praia_pedidos_state_v1';
-      const DEFAULT_STORE_NAME = 'Porções Caiobá & Na Onda Mansa';
+      const DEFAULT_STORE_NAME = 'Porções Caiobá';
       const LEGACY_DEMO_STORE_NAME = 'Quiosque Praia Sol';
       const MENU_SEED_VERSION = 3;
-      const APP_FALLBACK_VERSION = '1.3.7';
+      const APP_FALLBACK_VERSION = '1.3.8';
       const DEFAULT_OWNER_PHONE = '41995512051';
       const AI_KEY_STORAGE_KEY = 'praia_pedidos_ai_key_v1';
       const UPDATE_REPO_OWNER = 'licettilucas-alt';
@@ -3211,6 +3248,17 @@
           } else {
             this.showToast('Câmera nativa disponível no aplicativo Android.');
           }
+        },
+
+        clearAllPhotos() {
+          try {
+            if (this.hasNative() && typeof window.AndroidBridge.clearAllPhotos === 'function') {
+              return Number(window.AndroidBridge.clearAllPhotos()) || 0;
+            }
+          } catch (e) {
+            console.warn('AndroidBridge.clearAllPhotos erro:', e);
+          }
+          return 0;
         },
 
         requestGpsLocation() {
@@ -3935,7 +3983,7 @@
           },
           {
             id: 'pizzas_acai_onda',
-            name: 'Pizzas & Açaí (Na Onda Mansa)',
+            name: 'Pizzas & Açaí',
             icon: '🍕🍧',
             autoRoute: 'pizzas_acai',
             isPizzaDefault: true,
@@ -3995,7 +4043,9 @@
           const merged = {
             version: 1,
             menuSeedVersion: needsMigration ? MENU_SEED_VERSION : parsedSeedVer,
-            storeName: typeof parsed.storeName === 'string' && parsed.storeName.trim() ? parsed.storeName : def.storeName,
+            storeName: (typeof parsed.storeName === 'string' && parsed.storeName.trim() && parsed.storeName.trim().indexOf('Na Onda Mansa') === -1)
+              ? parsed.storeName
+              : def.storeName,
             pixKey: typeof parsed.pixKey === 'string' ? parsed.pixKey : '',
             ownerPhone: typeof parsed.ownerPhone === 'string' && parsed.ownerPhone.trim() ? parsed.ownerPhone.trim() : DEFAULT_OWNER_PHONE,
             copyToOwner: false,
@@ -4079,6 +4129,7 @@
           beachLocation: '',
           referencePoint: '',
           notes: '',
+          separateOilAllergy: false,
           payment: 'A definir',
           hasServiceFee: true
         },
@@ -4316,7 +4367,7 @@
           ? opts.sectorLabel
           : (order.routeMode === 'mixed'
               ? '🔀 PEDIDO MISTO (COMPLETO)'
-              : (order.routedToPizza ? '🍕🍧 SETOR: PIZZAS & AÇAÍ (NA ONDA MANSA)' : ''));
+              : (order.routedToPizza ? '🍕🍧 SETOR: PIZZAS & AÇAÍ' : ''));
         const lines = [];
 
         if (isCustomerCopy) {
@@ -4332,6 +4383,12 @@
         }
 
         lines.push('━━━━━━━━━━━━━━━━━━');
+
+        if (order.separateOilAllergy) {
+          lines.push('🚨🚨🚨 *ATENÇÃO COZINHA — ALERGIA!* 🚨🚨🚨');
+          lines.push('⚠️ *ÓLEO DE FRITURA SEPARADO — CLIENTE ALÉRGICO!* ⚠️');
+          lines.push('🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨');
+        }
 
         if (order.customer) {
           lines.push('👤 *Cliente:* ' + order.customer);
@@ -4488,7 +4545,7 @@
         const catMap = {};
         const sectorMap = {
           porcoes: { key: 'porcoes', label: '🍤 Porções Caiobá (Porções, Combos & Pastéis)', shortLabel: 'Porções Caiobá', qty: 0, total: 0 },
-          pizzas_acai: { key: 'pizzas_acai', label: '🍕🍧 Na Onda Mansa (Pizzas & Açaí)', shortLabel: 'Na Onda Mansa', qty: 0, total: 0 },
+          pizzas_acai: { key: 'pizzas_acai', label: '🍕🍧 Pizzas & Açaí', shortLabel: 'Pizzas & Açaí', qty: 0, total: 0 },
           geral: { key: 'geral', label: '🥥 Outros (Bebidas & Sobremesas)', shortLabel: 'Outros', qty: 0, total: 0 }
         };
 
@@ -4782,7 +4839,7 @@
           pizzaBanner.classList.add('visible');
           if (pizzaBannerIcon) pizzaBannerIcon.textContent = '🍕🍧';
           pizzaBannerText.textContent = 'Pizzas & Açaí — enviando para ' + pizzaNames;
-          if (pizzaBannerSub) pizzaBannerSub.textContent = 'Roteamento automático Na Onda Mansa • fila de 1 toque para ambos.';
+          if (pizzaBannerSub) pizzaBannerSub.textContent = 'Roteamento automático Pizzas & Açaí • fila de 1 toque para ambos.';
         } else if (entries.length > 0 && routing.mode === 'porcoes' && routing.porcoesPreset) {
           const porcoesNames = formatPresetContactsInline(routing.porcoesPreset);
           pizzaBanner.classList.add('visible', 'mode-porcoes');
@@ -5051,7 +5108,7 @@
           const routing = analyzeItemsRouting(getCartEntries());
           let destLabel = ' • ' + ui.draft.payment;
           if (routing.mode === 'mixed') destLabel = ' • 🔀 Envio Separado';
-          else if (routing.mode === 'pizzas_acai') destLabel = ' • 🍕🍧 Na Onda Mansa';
+          else if (routing.mode === 'pizzas_acai') destLabel = ' • 🍕🍧 Pizzas & Açaí';
           else if (routing.mode === 'porcoes') destLabel = ' • 🍤 Dona Silvia';
           document.getElementById('cart-bar-count').textContent = totalQty + (totalQty === 1 ? ' item' : ' itens') + destLabel;
           if (breakdownEl) {
@@ -5126,6 +5183,8 @@
         document.getElementById('input-notes').value = ui.draft.notes;
         const feeChk = document.getElementById('input-service-fee');
         if (feeChk) feeChk.checked = !!ui.draft.hasServiceFee;
+        const allergyBtn = document.getElementById('btn-allergy-oil');
+        if (allergyBtn) allergyBtn.classList.toggle('active', !!ui.draft.separateOilAllergy);
 
         document.querySelectorAll('#payment-selector .pay-btn').forEach(btn => {
           btn.classList.toggle('active', btn.getAttribute('data-pay') === ui.draft.payment);
@@ -5655,6 +5714,7 @@
               '</div>' +
               '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:4px;">' +
                 '<span class="badge">' + escapeHtml(ord.time || '') + '</span>' +
+                (ord.separateOilAllergy ? '<span class="badge badge-allergy">🚨 ÓLEO SEPARADO (ALÉRGICO)</span>' : '') +
                 (ord.beachLocation ? '<span class="badge">🏖️ ' + escapeHtml(ord.beachLocation) + '</span>' : '') +
                 (ord.editedAt ? '<span class="badge badge-sand">✏️ Editado ' + escapeHtml(ord.editedAt) + '</span>' : '') +
                 (Number(ord.totalDiscount) > 0 ? '<span class="badge badge-success">💸 Desc. −' + formatMoney(ord.totalDiscount) + '</span>' : '') +
@@ -5663,7 +5723,7 @@
                 '</button>' +
                 (hasPhoto ? '<span class="badge badge-success" style="cursor:pointer;" onclick="openOrderPhotoPreview(\'' + escapeHtml(ord.id) + '\')">📸 Com foto</span>' : '') +
                 (ord.hasServiceFee && Number(ord.serviceFee) > 0 ? '<span class="badge badge-success">🍽️ +10% (' + formatMoney(ord.serviceFee) + ')</span>' : '') +
-                (ord.routedToPizza ? '<span class="badge badge-pizza">🍕🍧 Na Onda Mansa</span>' : '') +
+                (ord.routedToPizza ? '<span class="badge badge-pizza">🍕🍧 Pizzas & Açaí</span>' : '') +
               '</div>' +
               '<div class="order-history-items">' + escapeHtml(itemsSummary) + '</div>' +
               '<div style="display:flex; gap:6px;">' +
@@ -5801,7 +5861,7 @@
         const routing = analyzeItemsRouting(entries);
         let destText = '🍤 Dona Silvia (Porções)';
         if (routing.mode === 'mixed') destText = '🔀 Envio Separado (Porções + Pizzas/Açaí)';
-        else if (routing.mode === 'pizzas_acai') destText = '🍕🍧 Na Onda Mansa (Pizzas & Açaí)';
+        else if (routing.mode === 'pizzas_acai') destText = '🍕🍧 Pizzas & Açaí';
 
         const nameInputEl = document.getElementById('input-customer-name');
         const phoneInputEl = document.getElementById('input-customer-phone');
@@ -5817,6 +5877,7 @@
           '<div style="margin-top:3px; color:var(--text-secondary);">Pagamento: <strong>' + escapeHtml(ui.draft.payment || 'Pix') + '</strong></div>' +
           (custName ? '<div style="margin-top:2px;">👤 <strong>' + escapeHtml(custName) + '</strong>' + (custPhone ? (' • 📞 ' + escapeHtml(formatPhoneDisplay(custPhone))) : '') + '</div>' : '') +
           (ui.draft.beachLocation ? '<div style="margin-top:2px;">🏖️ <strong>' + escapeHtml(ui.draft.beachLocation) + '</strong></div>' : '') +
+          (ui.draft.separateOilAllergy ? '<div style="margin-top:5px;"><span class="badge badge-allergy">🚨 ÓLEO SEPARADO (ALÉRGICO)</span></div>' : '') +
           (refPoint ? '<div style="margin-top:2px;">⛱️ ' + escapeHtml(refPoint) + '</div>' : '') +
           (notesVal ? '<div style="margin-top:2px;">📝 ' + escapeHtml(notesVal) + '</div>' : '') +
         '</div>';
@@ -5946,6 +6007,12 @@
         });
       };
 
+      window.toggleSeparateOilAllergy = function (forceVal) {
+        ui.draft.separateOilAllergy = (typeof forceVal === 'boolean') ? forceVal : !ui.draft.separateOilAllergy;
+        const btn = document.getElementById('btn-allergy-oil');
+        if (btn) btn.classList.toggle('active', ui.draft.separateOilAllergy);
+      };
+
       function loadOrderIntoEditor(order) {
         if (!order) return;
         ui.editingOrderId = order.id;
@@ -5980,6 +6047,7 @@
           beachLocation: order.beachLocation || '',
           referencePoint: order.referencePoint || '',
           notes: order.notes || '',
+          separateOilAllergy: !!order.separateOilAllergy,
           payment: order.payment || 'A definir',
           hasServiceFee: !!order.hasServiceFee
         };
@@ -6037,6 +6105,7 @@
           beachLocation: '',
           referencePoint: '',
           notes: '',
+          separateOilAllergy: false,
           payment: 'A definir',
           hasServiceFee: true
         };
@@ -6081,8 +6150,97 @@
         Bridge.showToast('Pagamento do ' + ord.number + 'º Pedido atualizado para ' + newPay + '!');
       };
 
+      function updateEntregasBadge() {
+        const badge = document.getElementById('nav-entregas-badge');
+        if (!badge) return;
+        const pendingCount = (state.orders || []).filter(o => !o.delivered).length;
+        if (pendingCount > 0) {
+          badge.textContent = pendingCount;
+          badge.classList.add('visible');
+        } else {
+          badge.classList.remove('visible');
+        }
+      }
+
+      window.openOrderMaps = function (lat, lng) {
+        const latStr = Number(lat).toFixed(6);
+        const lngStr = Number(lng).toFixed(6);
+        const url = 'https://www.google.com/maps/search/?api=1&query=' + latStr + ',' + lngStr;
+        window.location.href = url;
+      };
+
+      window.toggleOrderDelivered = function (orderId, delivered) {
+        const ord = (state.orders || []).find(o => String(o.id) === String(orderId));
+        if (!ord) return;
+        ord.delivered = !!delivered;
+        ord.deliveredAt = delivered ? getTimeNow() : '';
+        persist();
+        renderAll();
+        Bridge.showToast(delivered
+          ? ('✅ ' + ord.number + 'º Pedido marcado como entregue!')
+          : ('↩️ ' + ord.number + 'º Pedido voltou para Entregas em Andamento.'));
+      };
+
+      function renderEntregasTab() {
+        const pendingEl = document.getElementById('entregas-pending-list');
+        const doneEl = document.getElementById('entregas-done-list');
+        const pendingCountEl = document.getElementById('entregas-pending-count');
+        const doneCountEl = document.getElementById('entregas-done-count');
+        if (!pendingEl || !doneEl) return;
+
+        const orders = (state.orders || []).slice().reverse();
+        const pending = orders.filter(o => !o.delivered);
+        const done = orders.filter(o => !!o.delivered);
+
+        if (pendingCountEl) pendingCountEl.textContent = pending.length + (pending.length === 1 ? ' pendente' : ' pendentes');
+        if (doneCountEl) doneCountEl.textContent = done.length + (done.length === 1 ? ' entregue' : ' entregues');
+
+        const renderDeliveryCard = (ord, isDone) => {
+          const itemsSummary = (ord.items || []).map(i => i.qty + 'x ' + i.name).join(', ');
+          const hasGps = !!(ord.gps && ord.gps.lat != null && ord.gps.lng != null);
+          const hasPhoto = !!(ord.photoFilename || ord.photoThumb);
+          return '<div class="order-history-card" style="' + (isDone ? 'opacity:0.82;' : '') + '">' +
+            '<div class="order-history-head">' +
+              '<div style="display:flex; align-items:center; gap:8px; min-width:0; flex:1;">' +
+                (ord.photoThumb
+                  ? '<img src="' + escapeHtml(ord.photoThumb) + '" class="photo-mini-thumb" alt="Foto do guarda-sol" onclick="openOrderPhotoPreview(\'' + escapeHtml(ord.id) + '\')">'
+                  : '') +
+                '<div style="font-weight:900; color:var(--ocean-dark); min-width:0;">' + ord.number + 'º Pedido • ' + escapeHtml(ord.customer || 'Cliente') + '</div>' +
+              '</div>' +
+              '<div style="font-weight:900; color:var(--text); flex-shrink:0;">' + formatMoney(ord.total) + '</div>' +
+            '</div>' +
+            '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:4px;">' +
+              '<span class="badge">' + escapeHtml(ord.time || '') + '</span>' +
+              (ord.separateOilAllergy ? '<span class="badge badge-allergy">🚨 ÓLEO SEPARADO (ALÉRGICO)</span>' : '') +
+              (ord.beachLocation ? '<span class="badge badge-sand">🏖️ ' + escapeHtml(ord.beachLocation) + '</span>' : '') +
+              '<span class="badge ' + ((ord.payment === 'A definir') ? 'badge-pizza' : 'badge-sand') + '">' + ((ord.payment === 'A definir') ? '⏳ ' : '💳 ') + escapeHtml(ord.payment || 'A definir') + '</span>' +
+              (hasPhoto ? '<span class="badge badge-success" style="cursor:pointer;" onclick="openOrderPhotoPreview(\'' + escapeHtml(ord.id) + '\')">📸 Ver foto</span>' : '') +
+              (isDone && ord.deliveredAt ? '<span class="badge badge-success">✅ Entregue ' + escapeHtml(ord.deliveredAt) + '</span>' : '') +
+            '</div>' +
+            (ord.referencePoint ? '<div style="font-size:13px; font-weight:700; color:var(--ocean-dark); margin-bottom:3px;">⛱️ ' + escapeHtml(ord.referencePoint) + '</div>' : '') +
+            (ord.notes ? '<div style="font-size:12.5px; color:var(--text-secondary); margin-bottom:3px;">📝 ' + escapeHtml(ord.notes) + '</div>' : '') +
+            '<div class="order-history-items">' + escapeHtml(itemsSummary) + '</div>' +
+            '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
+              (hasGps ? '<button type="button" class="btn btn-primary btn-sm" style="flex:1;" onclick="openOrderMaps(' + Number(ord.gps.lat) + ', ' + Number(ord.gps.lng) + ')">📍 Abrir Maps</button>' : '') +
+              (isDone
+                ? '<button type="button" class="btn btn-outline btn-sm" style="flex:1;" onclick="toggleOrderDelivered(\'' + escapeHtml(ord.id) + '\', false)">↩️ Desfazer</button>'
+                : '<button type="button" class="btn btn-wa btn-sm" style="flex:1.3;" onclick="toggleOrderDelivered(\'' + escapeHtml(ord.id) + '\', true)">✅ Confirmar Entrega</button>') +
+            '</div>' +
+          '</div>';
+        };
+
+        pendingEl.innerHTML = pending.length
+          ? pending.map(o => renderDeliveryCard(o, false)).join('')
+          : '<div class="empty-state">Nenhuma entrega pendente no momento! 🏖️</div>';
+
+        doneEl.innerHTML = done.length
+          ? done.map(o => renderDeliveryCard(o, true)).join('')
+          : '<div class="empty-state" style="padding:10px;">As entregas confirmadas aparecerão aqui.</div>';
+      }
+
       function renderAll() {
         renderHeader();
+        updateEntregasBadge();
         if (ui.activeTab === 'pedido') {
           renderEditOrderBanner();
           renderOrderPresetsAndPizza();
@@ -6091,8 +6249,9 @@
           renderOrderMenuList();
         } else if (ui.activeTab === 'cardapio') {
           renderCardapioTab();
-        } else if (ui.activeTab === 'contatos') {
           renderContatosTab();
+        } else if (ui.activeTab === 'entregas') {
+          renderEntregasTab();
         } else if (ui.activeTab === 'financas') {
           renderFinancasTab();
         }
@@ -6103,6 +6262,11 @@
       // 9. AÇÕES DA ABA PEDIDO
       // =========================================================================
       window.switchTab = function (tab) {
+        let scrollToPresets = false;
+        if (tab === 'contatos') {
+          tab = 'cardapio';
+          scrollToPresets = true;
+        }
         ui.activeTab = tab;
         document.querySelectorAll('.tab-view').forEach(sec => {
           sec.classList.toggle('active', sec.id === 'view-' + tab);
@@ -6111,6 +6275,13 @@
           btn.classList.toggle('active', btn.getAttribute('data-tab') === tab);
         });
         renderAll();
+        if (scrollToPresets) {
+          const sec = document.getElementById('cardapio-presets-section');
+          if (sec) {
+            sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            return;
+          }
+        }
         window.scrollTo({ top: 0, behavior: 'instant' });
       };
 
@@ -6120,7 +6291,7 @@
         persist();
         const preset = getSelectedPreset();
         renderOrderPresetsAndPizza();
-        if (ui.activeTab === 'contatos') renderContatosTab();
+        if (ui.activeTab === 'cardapio') renderContatosTab();
         renderCartBar();
         Bridge.showToast('Destino fixo salvo: ' + (preset ? (preset.icon + ' ' + preset.name) : ''));
       };
@@ -6376,6 +6547,7 @@
               beachLocation: ui.draft.beachLocation || '',
               referencePoint: finalRefPoint,
               notes: finalNotes,
+              separateOilAllergy: !!ui.draft.separateOilAllergy,
               payment: ui.draft.payment || 'A definir',
               items: entries,
               subtotal: subtotal,
@@ -6385,6 +6557,8 @@
               total: totalAmount,
               time: existing.time || getTimeNow(),
               editedAt: getTimeNow(),
+              delivered: !!existing.delivered,
+              deliveredAt: existing.deliveredAt || '',
               dateLabel: existing.dateLabel || getDateLabel(),
               presetId: targetPreset ? targetPreset.id : '',
               presetName: routing.mode === 'mixed'
@@ -6458,6 +6632,7 @@
           beachLocation: ui.draft.beachLocation || '',
           referencePoint: finalRefPoint,
           notes: finalNotes,
+          separateOilAllergy: !!ui.draft.separateOilAllergy,
           payment: ui.draft.payment || 'A definir',
           items: entries,
           subtotal: subtotal,
@@ -6503,6 +6678,7 @@
           beachLocation: '',
           referencePoint: '',
           notes: '',
+          separateOilAllergy: false,
           payment: 'A definir',
           hasServiceFee: true
         };
@@ -6583,7 +6759,7 @@
             items: routing.pizzasAcaiItems,
             total: pizzaTotal,
             isPartial: true,
-            sectorLabel: '🍕🍧 SETOR: PIZZAS & AÇAÍ (NA ONDA MANSA)'
+            sectorLabel: '🍕🍧 SETOR: PIZZAS & AÇAÍ'
           });
           pushPresetTargets(
             targets,
@@ -6595,7 +6771,7 @@
           );
         } else if (routing.mode === 'pizzas_acai') {
           const pizzaMsg = buildOrderMessage(order, false, {
-            sectorLabel: '🍕🍧 SETOR: PIZZAS & AÇAÍ (NA ONDA MANSA)'
+            sectorLabel: '🍕🍧 SETOR: PIZZAS & AÇAÍ'
           });
           pushPresetTargets(targets, routing.pizzasAcaiPreset, pizzaMsg, '', false, ondaSectorHasPizza);
         } else if (routing.mode === 'porcoes') {
@@ -6667,7 +6843,7 @@
       window.sendPizzaLogoToWhatsApp = function (idx) {
         if (!ui.queueState || !ui.queueState.targets[idx]) return;
         const t = ui.queueState.targets[idx];
-        Bridge.openWhatsAppWithPhoto(t.phone, '🍕 *Na Onda Mansa — Pedido #' + ui.queueState.order.number + '*', 'asset:na-onda-mansa-logo.jpg');
+        Bridge.openWhatsAppWithPhoto(t.phone, '🍕 *Porções Caiobá — Pedido #' + ui.queueState.order.number + '*', 'asset:na-onda-mansa-logo.jpg');
       };
 
       window.openAutoSendSetup = function () {
@@ -6779,7 +6955,7 @@
               '<div style="min-width:0; flex:1;">' +
                 '<div style="font-size:11.5px; font-weight:800; color:var(--ocean-dark);">' + escapeHtml(t.role) + '</div>' +
                 '<div style="font-size:15px; font-weight:800; color:var(--text);">' + escapeHtml(t.name) +
-                  (showPizzaLogoBadge ? ' <span class="badge badge-pizza" style="vertical-align:middle; margin-left:4px;">🍕 Com logo Na Onda Mansa</span>' : '') +
+                  (showPizzaLogoBadge ? ' <span class="badge badge-pizza" style="vertical-align:middle; margin-left:4px;">🍕 Setor Pizzas</span>' : '') +
                 '</div>' +
                 (hasNum
                   ? '<div style="font-size:12.5px; color:var(--text-muted); font-weight:600;">' + escapeHtml(formatPhoneDisplay(t.phone)) + '</div>'
@@ -6991,7 +7167,7 @@
         const bodyHtml =
           '<div class="field">' +
             '<label class="field-label" for="modal-preset-name">Nome da pré-definição</label>' +
-            '<input type="text" id="modal-preset-name" class="input" value="' + escapeHtml(curName) + '" placeholder="Ex.: Porções Dona Silvia, Na Onda Mansa...">' +
+            '<input type="text" id="modal-preset-name" class="input" value="' + escapeHtml(curName) + '" placeholder="Ex.: Porções Dona Silvia, Pizzas & Açaí...">' +
           '</div>' +
           '<div class="field">' +
             '<label class="field-label" for="modal-preset-icon">Ícone (emoji)</label>' +
@@ -7441,12 +7617,16 @@
           'Confirmar Novo Expediente',
           () => {
             archiveCurrentShiftToHistory();
+            Bridge.clearAllPhotos();
+            currentPhoto = null;
+            const photoFileEl = document.getElementById('input-photo-fallback');
+            if (photoFileEl) photoFileEl.value = '';
             state.orders = [];
             state.expenses = [];
             state.nextOrderNumber = 1;
             persist();
             renderAll();
-            Bridge.showToast('Expediente arquivado no histórico! Novo dia iniciado.');
+            Bridge.showToast('Expediente arquivado e fotos limpas! Novo dia iniciado.');
           }
         );
       };
