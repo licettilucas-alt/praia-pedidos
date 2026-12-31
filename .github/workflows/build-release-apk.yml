@@ -1,0 +1,145 @@
+name: Build e Publicar APK Automaticamente
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "AndroidManifest.xml"
+      - "assets/**"
+      - "res/**"
+      - "src/**"
+      - "version.json"
+      - "scripts/build-apk.sh"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-release-apk-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-release:
+    if: ${{ github.event_name == 'workflow_dispatch' || (!contains(github.event.head_commit.message, '[skip ci]') && github.actor != 'github-actions[bot]') }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configurar JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Instalar Android SDK 30 e Build-Tools 30.0.3
+        run: |
+          SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          "$SDKMANAGER" "platforms;android-30" "build-tools;30.0.3"
+
+      - name: Restaurar keystore original a partir dos Secrets
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [[ -z "${ANDROID_KEYSTORE_BASE64:-}" ]]; then
+            echo "::error::Secret ANDROID_KEYSTORE_BASE64 não configurado no repositório."
+            echo "Configure o secret ANDROID_KEYSTORE_BASE64 com sua praia-pedidos.keystore original (em Base64) para gerar o APK assinado automaticamente."
+            exit 1
+          fi
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > praia-pedidos.keystore
+
+      - name: Compilar e assinar APK
+        id: build
+        env:
+          REQUIRE_KEYSTORE: "1"
+          KEYSTORE_PATH: "${{ github.workspace }}/praia-pedidos.keystore"
+          KEYSTORE_ALIAS: ${{ secrets.ANDROID_KEYSTORE_ALIAS || 'praiapedidos' }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS || 'praia123456' }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASS || secrets.ANDROID_KEYSTORE_PASS || 'praia123456' }}
+        run: |
+          chmod +x scripts/build-apk.sh
+          ./scripts/build-apk.sh
+
+          VERSION_NAME="$(python3 -c 'import json; print(json.load(open("version.json", encoding="utf-8"))["versionName"])')"
+          VERSION_CODE="$(python3 -c 'import json; print(json.load(open("version.json", encoding="utf-8"))["versionCode"])')"
+          APK_FILE="dist/praia-pedidos-v${VERSION_NAME}.apk"
+          APK_SIZE_KB="$(python3 -c "import os; print(round(os.path.getsize('$APK_FILE') / 1024, 1))")"
+          APK_SHA256="$(sha256sum "$APK_FILE" | awk '{print toupper($1)}')"
+
+          {
+            echo "version_name=${VERSION_NAME}"
+            echo "version_code=${VERSION_CODE}"
+            echo "apk_file=${APK_FILE}"
+            echo "apk_size_kb=${APK_SIZE_KB}"
+            echo "apk_sha256=${APK_SHA256}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Limpar keystore temporária
+        if: always()
+        run: rm -f praia-pedidos.keystore
+
+      - name: Publicar APK e version.json na branch main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add \
+            "dist/praia-pedidos-v${{ steps.build.outputs.version_name }}.apk" \
+            "dist/praia-pedidos-latest.apk" \
+            "res/values/build_info.xml" \
+            "version.json"
+
+          if git diff --cached --quiet; then
+            echo "Nenhuma alteração nos artefatos de build para commitar."
+          else
+            git commit -m "chore(release): publicar APK v${{ steps.build.outputs.version_name }} [skip ci]"
+            git push origin HEAD:main
+          fi
+
+      - name: Criar ou atualizar GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION_NAME: ${{ steps.build.outputs.version_name }}
+          APK_FILE: ${{ steps.build.outputs.apk_file }}
+          APK_SIZE_KB: ${{ steps.build.outputs.apk_size_kb }}
+          APK_SHA256: ${{ steps.build.outputs.apk_sha256 }}
+          REPO: ${{ github.repository }}
+        run: |
+          TAG="v${VERSION_NAME}"
+          NOTES="$(python3 -c 'import json; print(json.load(open("version.json", encoding="utf-8")).get("notes", ""))')"
+
+          cat > /tmp/release-notes.md <<EOF
+          ## Praia Pedidos ${TAG}
+
+          ${NOTES}
+
+          ### Download do APK Assinado (no repositório)
+          - **APK ${TAG}:** [dist/praia-pedidos-${TAG}.apk](https://github.com/${REPO}/blob/main/dist/praia-pedidos-${TAG}.apk) ([Download direto](https://github.com/${REPO}/raw/main/dist/praia-pedidos-${TAG}.apk))
+          - **APK Latest (sempre atualizado):** [dist/praia-pedidos-latest.apk](https://github.com/${REPO}/blob/main/dist/praia-pedidos-latest.apk) ([Download direto](https://github.com/${REPO}/raw/main/dist/praia-pedidos-latest.apk))
+          - **Manifesto de versão:** [version.json](https://github.com/${REPO}/blob/main/version.json)
+
+          ### Integridade do Artefato
+          - **Arquivo:** \`praia-pedidos-${TAG}.apk\`
+          - **Tamanho:** ${APK_SIZE_KB} KB
+          - **SHA-256:** \`${APK_SHA256}\`
+
+          ### Instalação
+          A atualização aparece automaticamente dentro do aplicativo Praia Pedidos, ou pode ser baixada diretamente pelos links acima.
+          EOF
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" \
+              --title "Praia Pedidos ${TAG}" \
+              --notes-file /tmp/release-notes.md
+            gh release upload "$TAG" "$APK_FILE" dist/praia-pedidos-latest.apk --clobber
+          else
+            gh release create "$TAG" "$APK_FILE" dist/praia-pedidos-latest.apk \
+              --title "Praia Pedidos ${TAG}" \
+              --notes-file /tmp/release-notes.md
+          fi
