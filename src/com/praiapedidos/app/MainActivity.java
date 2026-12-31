@@ -239,7 +239,14 @@ public class MainActivity extends Activity {
         webView.addJavascriptInterface(new AndroidBridge(), "AndroidBridge");
         webView.loadUrl(APP_URL);
 
+        purgeExpiredPhotos(12L * 3600L * 1000L);
         handlePinShortcutIntent(getIntent());
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        purgeExpiredPhotos(12L * 3600L * 1000L);
     }
 
     @Override
@@ -1469,6 +1476,36 @@ public class MainActivity extends Activity {
         return new File(getCacheDir(), "photos");
     }
 
+    private int purgeExpiredPhotos(long maxAgeMs) {
+        int deleted = 0;
+        try {
+            File photosDir = getPhotosDir();
+            if (!photosDir.exists() || !photosDir.isDirectory()) {
+                return 0;
+            }
+            File[] files = photosDir.listFiles();
+            if (files == null) {
+                return 0;
+            }
+            long now = System.currentTimeMillis();
+            for (File f : files) {
+                if (f == null || !f.isFile()) {
+                    continue;
+                }
+                if (ASSET_PIZZA_LOGO_FILENAME.equalsIgnoreCase(f.getName())) {
+                    continue;
+                }
+                if (maxAgeMs <= 0L || (now - f.lastModified()) >= maxAgeMs) {
+                    if (f.delete()) {
+                        deleted++;
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return deleted;
+    }
+
     private File getSafePhotoFile(String rawFilename) {
         if (rawFilename == null) {
             return null;
@@ -2086,6 +2123,11 @@ public class MainActivity extends Activity {
                     launchCameraCapture();
                 }
             });
+        }
+
+        @JavascriptInterface
+        public int clearAllPhotos() {
+            return purgeExpiredPhotos(0L);
         }
 
         @JavascriptInterface
