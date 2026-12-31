@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Suite automatizada de auditoria de QA e seguranca para o projeto Praia Pedidos (v1.3.1).
 
@@ -31,10 +31,10 @@
 [CmdletBinding()]
 param(
     [string]$ProjectRoot = "",
-    [string]$ApkRelativePath = "dist\praia-pedidos-v1.3.5.apk",
+    [string]$ApkRelativePath = "dist\praia-pedidos-v1.3.7.apk",
     [string]$LatestApkRelativePath = "dist\praia-pedidos-latest.apk",
-    [string]$ExpectedVersionName = "1.3.5",
-    [int]$ExpectedVersionCode = 11,
+    [string]$ExpectedVersionName = "1.3.7",
+    [int]$ExpectedVersionCode = 13,
     [string]$SdkPath = "",
     [switch]$CheckDevice
 )
@@ -427,7 +427,7 @@ if (Test-Path -Path $indexHtmlPath -PathType Leaf) {
 
     # 4) GPS / maps.google.com
     $hasGps  = [regex]::IsMatch($htmlContent, '(\bGPS\b|\bGNSS\b|geolocation|getLocation|requestLocation|obterLocalizacao)', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
-    $hasMaps = [regex]::IsMatch($htmlContent, 'maps\.google\.com', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+    $hasMaps = [regex]::IsMatch($htmlContent, '(maps\.google\.com|google\.com/maps)', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
     if ($hasGps -and $hasMaps) {
         Add-AuditResult -Category "Funcionalidades" -Status "PASS" -Check "Funcionalidade 4: GPS/GNSS + maps.google.com" `
             -Details "Integracao de GPS/GNSS e link 'maps.google.com' confirmados."
