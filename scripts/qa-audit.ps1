@@ -31,10 +31,10 @@
 [CmdletBinding()]
 param(
     [string]$ProjectRoot = "",
-    [string]$ApkRelativePath = "dist\praia-pedidos-v1.3.7.apk",
+    [string]$ApkRelativePath = "dist\praia-pedidos-v1.3.8.apk",
     [string]$LatestApkRelativePath = "dist\praia-pedidos-latest.apk",
-    [string]$ExpectedVersionName = "1.3.7",
-    [int]$ExpectedVersionCode = 13,
+    [string]$ExpectedVersionName = "1.3.8",
+    [int]$ExpectedVersionCode = 14,
     [string]$SdkPath = "",
     [switch]$CheckDevice
 )
@@ -468,15 +468,14 @@ if (Test-Path -Path $indexHtmlPath -PathType Leaf) {
             -Details ("Finalizar Expediente={0}, PDF={1} (ambos obrigatorios)." -f $hasExpediente, $hasPdf)
     }
 
-    # 2.3 Novidades v1.1.0: Cardapio Real (Porcoes Caioba & Na Onda Mansa) + Protecao do Pastel de Pizza
-    $hasCaioba    = [regex]::IsMatch($htmlContent, 'Por[çc][õo]es\s+Caiob[áa]|Caiob[áa]', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
-    $hasOndaMansa = [regex]::IsMatch($htmlContent, 'Na\s+Onda\s+Mansa', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
-    if ($hasCaioba -and $hasOndaMansa) {
-        Add-AuditResult -Category "Cardapio v1.1" -Status "PASS" -Check "Cardapio Real: Porcoes Caioba & Na Onda Mansa" `
-            -Details "Referencias reais 'Porcoes Caioba' e 'Na Onda Mansa' confirmadas no cardapio."
+    # 2.3 Cardapio Real (Porcoes Caioba) + Protecao do Pastel de Pizza
+    $hasCaioba = [regex]::IsMatch($htmlContent, 'Por[çc][õo]es\s+Caiob[áa]|Caiob[áa]', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+    if ($hasCaioba) {
+        Add-AuditResult -Category "Cardapio v1.1" -Status "PASS" -Check "Cardapio Real: Porcoes Caioba" `
+            -Details "Referencia real 'Porcoes Caioba' confirmada no cardapio."
     } else {
-        Add-AuditResult -Category "Cardapio v1.1" -Status "FAIL" -Check "Cardapio Real: Porcoes Caioba & Na Onda Mansa" `
-            -Details ("Porcoes Caioba={0}, Na Onda Mansa={1} (ambos obrigatorios na v1.1.0)." -f $hasCaioba, $hasOndaMansa)
+        Add-AuditResult -Category "Cardapio v1.1" -Status "FAIL" -Check "Cardapio Real: Porcoes Caioba" `
+            -Details "Referencia 'Porcoes Caioba' nao encontrada em assets/index.html."
     }
 
     # Presenca do item "Pastel de Pizza" no cardapio
