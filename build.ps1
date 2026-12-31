@@ -1,4 +1,4 @@
-# Script de build completo do APK Praia Pedidos (Android SDK 30, sem Gradle/AndroidX)
+﻿# Script de build completo do APK Praia Pedidos (Android SDK 30, sem Gradle/AndroidX)
 # Uso: .\build.ps1
 
 $ErrorActionPreference = "Stop"
@@ -7,11 +7,11 @@ $projectRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $projectRoot
 
 Write-Host "==========================================" -ForegroundColor Cyan
-Write-Host "  Praia Pedidos - Build APK Android v1.3.5" -ForegroundColor Cyan
+Write-Host "  Praia Pedidos - Build APK Android v1.3.7" -ForegroundColor Cyan
 Write-Host "==========================================" -ForegroundColor Cyan
 
-$versionCode = 11
-$versionName = "1.3.5"
+$versionCode = 13
+$versionName = "1.3.7"
 
 # 1. Localizar Android SDK
 $sdkCandidates = @(
