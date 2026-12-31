@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     Publica o projeto Praia Pedidos no GitHub (repositorio publico) e cria/atualiza a Release com links diretos dos APKs no repositorio.
 
@@ -21,11 +21,11 @@
 param(
     [string]$Repo = "licettilucas-alt/praia-pedidos",
     [string]$Branch = "main",
-    [string]$ReleaseTag = "v1.3.4",
-    [string]$ReleaseTitle = "Praia Pedidos v1.3.4",
-    [string]$ApkRelativePath = "dist\praia-pedidos-v1.3.4.apk",
+    [string]$ReleaseTag = "v1.3.5",
+    [string]$ReleaseTitle = "Praia Pedidos v1.3.5",
+    [string]$ApkRelativePath = "dist\praia-pedidos-v1.3.5.apk",
     [string]$LatestApkRelativePath = "dist\praia-pedidos-latest.apk",
-    [string]$CommitMessage = "feat: Praia Pedidos v1.3.4 (pagamento A definir + edicao de pagamento pos-pedido)",
+    [string]$CommitMessage = "feat: Praia Pedidos v1.3.5 (revisar e editar pedido antes de enviar)",
     [switch]$ForceApi
 )
 
