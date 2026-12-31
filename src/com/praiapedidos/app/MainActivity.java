@@ -88,7 +88,7 @@ public class MainActivity extends Activity {
     private static final String PREFS_KEY_STATE = "app_state";
     private static final String PREFS_KEY_AI_API_KEY = "ai_api_key";
     private static final String APP_URL = "file:///android_asset/index.html";
-    private static final String APP_VERSION_NAME = "1.3.5";
+    private static final String APP_VERSION_NAME = "1.3.4";
     private static final String UPDATE_APK_FILENAME = "praia-pedidos-update.apk";
     private static final String STATE_PENDING_PHOTO_FILENAME = "pending_photo_filename";
 
@@ -122,7 +122,12 @@ public class MainActivity extends Activity {
     private static final int GPS_AUTO_LOCK_MIN_SAMPLES = 5;
     private static final float GPS_AUTO_LOCK_ACCURACY_M = 3.5f;
     private static final float GPS_OUTLIER_BASELINE_M = 12f;
-    private static final float GPS_OUTLIER_REJECT_M = 18f;
+    private static final float GPS_OUTLIER_REJECT_M = 15f;
+    private static final float GPS_MAX_ACCEPT_ACCURACY_M = 15f;
+    private static final float GPS_WINDOW_CLEANUP_THRESHOLD_M = 12f;
+    private static final int GPS_WARMUP_DISCARD_FIXES = 2;
+    private static final long GPS_LAST_KNOWN_MAX_AGE_MS = 60000L;
+    private static final float GPS_LAST_KNOWN_MAX_ACCURACY_M = 20f;
 
     private WebView webView;
     private Handler mainHandler;
@@ -135,6 +140,7 @@ public class MainActivity extends Activity {
     private boolean pendingGpsAfterPermission = false;
 
     // Acumulador GNSS de alta precisão (média ponderada por inverso da variância)
+    private int rawSatFixCount = 0;
     private int sampleCount = 0;
     private double sumW = 0.0;
     private double sumLatW = 0.0;
@@ -144,6 +150,7 @@ public class MainActivity extends Activity {
     private final double[] satLatWindow = new double[GPS_MAX_WINDOW_SAMPLES];
     private final double[] satLngWindow = new double[GPS_MAX_WINDOW_SAMPLES];
     private final double[] satWeightWindow = new double[GPS_MAX_WINDOW_SAMPLES];
+    private final float[] satAccWindow = new float[GPS_MAX_WINDOW_SAMPLES];
     private int satWindowCursor = 0;
     private int satWindowCount = 0;
     private double lastFusedLat = 0.0;
@@ -539,6 +546,7 @@ public class MainActivity extends Activity {
     }
 
     private void resetGnssAccumulator() {
+        rawSatFixCount = 0;
         sampleCount = 0;
         sumW = 0.0;
         sumLatW = 0.0;
@@ -582,35 +590,31 @@ public class MainActivity extends Activity {
         fallbackBestLocation = null;
 
         boolean gpsEnabled = false;
-        boolean networkEnabled = false;
         try {
             gpsEnabled = locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER);
         } catch (Exception ignored) {
         }
-        try {
-            networkEnabled = locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER);
-        } catch (Exception ignored) {
-        }
 
+        // Apenas cache de GPS_PROVIDER recente (<= 60s) e preciso (<= 20m); ignora NETWORK_PROVIDER
         Location lastGps = null;
-        Location lastNet = null;
         try {
             lastGps = locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER);
         } catch (Exception ignored) {
         }
-        try {
-            lastNet = locationManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);
-        } catch (Exception ignored) {
+        if (lastGps != null) {
+            long ageMs = Math.abs(System.currentTimeMillis() - lastGps.getTime());
+            boolean validAcc = lastGps.hasAccuracy() && lastGps.getAccuracy() > 0f && lastGps.getAccuracy() <= GPS_LAST_KNOWN_MAX_ACCURACY_M;
+            if (ageMs <= GPS_LAST_KNOWN_MAX_AGE_MS && validAcc) {
+                fallbackBestLocation = lastGps;
+            }
         }
 
-        fallbackBestLocation = pickBetterLocation(lastGps, lastNet);
-
-        if (!gpsEnabled && !networkEnabled) {
+        if (!gpsEnabled) {
             gpsRequestInProgress = false;
             if (fallbackBestLocation != null) {
                 sendGpsLocationFallback(fallbackBestLocation, true);
             } else {
-                sendGpsError("Localização/GPS desativado. Ative o GPS do aparelho e tente novamente.");
+                sendGpsError("GPS de satélite desativado. Ative o GPS em Alta Precisão e tente novamente.");
             }
             return;
         }
@@ -638,57 +642,14 @@ public class MainActivity extends Activity {
             }
         };
 
-        networkLocationListener = new LocationListener() {
-            @Override
-            public void onLocationChanged(Location location) {
-                if (!gpsRequestInProgress || location == null || hasSatFix) {
-                    return;
-                }
-                fallbackBestLocation = pickBetterLocation(location, fallbackBestLocation);
-                hasAnyLiveFix = true;
-                sendGpsResult(
-                        location.getLatitude(),
-                        location.getLongitude(),
-                        location.getAccuracy(),
-                        LocationManager.NETWORK_PROVIDER,
-                        0,
-                        false
-                );
-            }
-
-            @Override
-            @SuppressWarnings("deprecation")
-            public void onStatusChanged(String provider, int status, Bundle extras) {
-            }
-
-            @Override
-            public void onProviderEnabled(String provider) {
-            }
-
-            @Override
-            public void onProviderDisabled(String provider) {
-            }
-        };
-
         try {
-            if (gpsEnabled) {
-                locationManager.requestLocationUpdates(
-                        LocationManager.GPS_PROVIDER,
-                        GPS_MIN_TIME_MS,
-                        GPS_MIN_DISTANCE_M,
-                        gpsLocationListener,
-                        Looper.getMainLooper()
-                );
-            }
-            if (networkEnabled) {
-                locationManager.requestLocationUpdates(
-                        LocationManager.NETWORK_PROVIDER,
-                        1000L,
-                        0f,
-                        networkLocationListener,
-                        Looper.getMainLooper()
-                );
-            }
+            locationManager.requestLocationUpdates(
+                    LocationManager.GPS_PROVIDER,
+                    GPS_MIN_TIME_MS,
+                    GPS_MIN_DISTANCE_M,
+                    gpsLocationListener,
+                    Looper.getMainLooper()
+            );
         } catch (Exception e) {
             stopGpsUpdates();
             if (fallbackBestLocation != null) {
@@ -727,24 +688,55 @@ public class MainActivity extends Activity {
     }
 
     private void handleSatelliteFix(Location location) {
+        if (!location.hasAccuracy() || location.getAccuracy() <= 0f) {
+            return;
+        }
+        float rawAcc = location.getAccuracy();
+
+        // Rejeita qualquer leitura de satélite com precisão pior que 15m
+        if (rawAcc > GPS_MAX_ACCEPT_ACCURACY_M) {
+            return;
+        }
+
+        // Descarta os 2 primeiros fixes de aquecimento do receptor GNSS (cold start)
+        rawSatFixCount++;
+        if (rawSatFixCount <= GPS_WARMUP_DISCARD_FIXES) {
+            return;
+        }
+
         if (!hasSatFix) {
             hasSatFix = true;
             removeNetworkListenerOnly();
         }
 
-        float rawAcc = (location.hasAccuracy() && location.getAccuracy() > 0f) ? location.getAccuracy() : 25f;
-
-        // Filtro anti-degradação: descarta outlier > 18m quando já possuímos leitura melhor que 12m
-        if (bestAccuracy < GPS_OUTLIER_BASELINE_M && rawAcc > GPS_OUTLIER_REJECT_M) {
+        // Filtro anti-degradação: descarta amostras > 12m quando já temos leitura melhor que 12m
+        if (bestAccuracy <= GPS_WINDOW_CLEANUP_THRESHOLD_M && rawAcc > GPS_WINDOW_CLEANUP_THRESHOLD_M) {
             return;
         }
 
         double accForWeight = Math.max(1.5d, (double) rawAcc);
         double w = 1.0d / (accForWeight * accForWeight);
 
+        // Se chegou uma leitura <= 12m, limpa da janela qualquer amostra anterior > 12m
+        if (rawAcc <= GPS_WINDOW_CLEANUP_THRESHOLD_M && satWindowCount > 0) {
+            int kept = 0;
+            for (int i = 0; i < satWindowCount; i++) {
+                if (satAccWindow[i] <= GPS_WINDOW_CLEANUP_THRESHOLD_M) {
+                    satLatWindow[kept] = satLatWindow[i];
+                    satLngWindow[kept] = satLngWindow[i];
+                    satWeightWindow[kept] = satWeightWindow[i];
+                    satAccWindow[kept] = satAccWindow[i];
+                    kept++;
+                }
+            }
+            satWindowCount = kept;
+            satWindowCursor = kept % GPS_MAX_WINDOW_SAMPLES;
+        }
+
         satLatWindow[satWindowCursor] = location.getLatitude();
         satLngWindow[satWindowCursor] = location.getLongitude();
         satWeightWindow[satWindowCursor] = w;
+        satAccWindow[satWindowCursor] = rawAcc;
         satWindowCursor = (satWindowCursor + 1) % GPS_MAX_WINDOW_SAMPLES;
         if (satWindowCount < GPS_MAX_WINDOW_SAMPLES) {
             satWindowCount++;
@@ -1827,6 +1819,7 @@ public class MainActivity extends Activity {
 
     private static String normalizeBrPhoneDigits(String phone) {
         String digits = phone != null ? phone.replaceAll("[^0-9]", "") : "";
+        digits = digits.replaceFirst("^0+", "");
         if (digits.length() == 10 || digits.length() == 11) {
             digits = "55" + digits;
         }
@@ -2014,11 +2007,20 @@ public class MainActivity extends Activity {
                         if (!digits.isEmpty()) {
                             String encodedText = URLEncoder.encode(safeMessage, "UTF-8").replace("+", "%20");
                             Uri waUri = Uri.parse("whatsapp://send?phone=" + digits + "&text=" + encodedText);
+                            Uri webUri = Uri.parse("https://api.whatsapp.com/send?phone=" + digits + "&text=" + encodedText);
 
                             try {
                                 Intent waBusinessIntent = new Intent(Intent.ACTION_VIEW, waUri);
                                 waBusinessIntent.setPackage("com.whatsapp.w4b");
                                 startActivity(waBusinessIntent);
+                                return;
+                            } catch (ActivityNotFoundException | SecurityException ignored) {
+                            }
+
+                            try {
+                                Intent waBusinessWeb = new Intent(Intent.ACTION_VIEW, webUri);
+                                waBusinessWeb.setPackage("com.whatsapp.w4b");
+                                startActivity(waBusinessWeb);
                                 return;
                             } catch (ActivityNotFoundException | SecurityException ignored) {
                             }
@@ -2031,7 +2033,14 @@ public class MainActivity extends Activity {
                             } catch (ActivityNotFoundException | SecurityException ignored) {
                             }
 
-                            Uri webUri = Uri.parse("https://api.whatsapp.com/send?phone=" + digits + "&text=" + encodedText);
+                            try {
+                                Intent waWeb = new Intent(Intent.ACTION_VIEW, webUri);
+                                waWeb.setPackage("com.whatsapp");
+                                startActivity(waWeb);
+                                return;
+                            } catch (ActivityNotFoundException | SecurityException ignored) {
+                            }
+
                             Intent webIntent = new Intent(Intent.ACTION_VIEW, webUri);
                             startActivity(webIntent);
                         } else {
