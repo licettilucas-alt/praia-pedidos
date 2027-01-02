@@ -31,10 +31,10 @@
 [CmdletBinding()]
 param(
     [string]$ProjectRoot = "",
-    [string]$ApkRelativePath = "dist\praia-pedidos-v1.3.8.apk",
+    [string]$ApkRelativePath = "dist\praia-pedidos-v1.3.9.apk",
     [string]$LatestApkRelativePath = "dist\praia-pedidos-latest.apk",
-    [string]$ExpectedVersionName = "1.3.8",
-    [int]$ExpectedVersionCode = 14,
+    [string]$ExpectedVersionName = "1.3.9",
+    [int]$ExpectedVersionCode = 15,
     [string]$SdkPath = "",
     [switch]$CheckDevice
 )
