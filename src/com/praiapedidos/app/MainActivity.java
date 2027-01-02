@@ -2042,9 +2042,13 @@ public class MainActivity extends Activity {
                         String digits = normalizeBrPhoneDigits(phone);
 
                         if (!digits.isEmpty()) {
-                            String encodedText = URLEncoder.encode(safeMessage, "UTF-8").replace("+", "%20");
-                            Uri waUri = Uri.parse("whatsapp://send?phone=" + digits + "&text=" + encodedText);
-                            Uri webUri = Uri.parse("https://api.whatsapp.com/send?phone=" + digits + "&text=" + encodedText);
+                            String querySuffix = "";
+                            if (!safeMessage.trim().isEmpty()) {
+                                String encodedText = URLEncoder.encode(safeMessage, "UTF-8").replace("+", "%20");
+                                querySuffix = "&text=" + encodedText;
+                            }
+                            Uri waUri = Uri.parse("whatsapp://send?phone=" + digits + querySuffix);
+                            Uri webUri = Uri.parse("https://api.whatsapp.com/send?phone=" + digits + querySuffix);
 
                             try {
                                 Intent waBusinessIntent = new Intent(Intent.ACTION_VIEW, waUri);
